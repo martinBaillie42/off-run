@@ -1665,7 +1665,7 @@ function frame(now) {
     acc -= STEP;
   }
   render();
-  postFrame(ctx, cvs, W, H);
+  postFrame(ctx, cvs, W, H, { speed: state === 'title' ? 0 : speed / MAX, boosting, cx: W / 2, cy });
   if (state !== 'title' && state !== 'results') updateHud();
   requestAnimationFrame(frame);
 }

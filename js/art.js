@@ -1223,7 +1223,7 @@ export function drawSky(theme, w, h) {
     }
     g.drawImage(sc, sx - R - 1, sy - R - 1);
   }
-  return fxSky(c);
+  return fxSky(c, theme);
 }
 
 function hexA(h, a) {
