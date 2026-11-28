@@ -3,6 +3,7 @@ import {
   makeLayer, drawSky, rng, LAYER_W, LAYER_H,
 } from './art.js?v=__BUILD__';
 import { AudioSys, STATIONS } from './audio.js?v=__BUILD__';
+import { STYLE, postFrame } from './style.js?v=__BUILD__';
 
 // The deploy workflow replaces the build placeholder with the commit SHA (here and in the
 // asset URLs) so each deploy gets fresh URLs that no cache has seen.
@@ -1087,6 +1088,12 @@ function drawSegment(seg, fogC, f) {
   strip((h) => -h - 0.16, 0.16, rc);
   strip((h) => h + 0.16, 0.16, rc);
   quad(p1.x, y1, u1 * hw1, p2.x, y2, u2 * hw2, rgbStr(seg.road, fogC, f));
+  // thin ink lines along the road and rumble edges
+  const ic = rgbStr(STYLE.ink, fogC, f);
+  for (const sg of [-1, 1]) {
+    strip((h) => sg * h, STYLE.inkW, ic);
+    strip((h) => sg * (h + 0.32), STYLE.inkW, ic);
+  }
 
   const lc = rgbStr(seg.lane, fogC, f);
   const yc = rgbStr(YELLOW, fogC, f);
@@ -1130,6 +1137,9 @@ function drawBarrier(seg, fogC, f) {
   ctx.lineTo(p1.x + face * b1 * 0.35, y1 - h1);
   ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = rgbStr(STYLE.ink, fogC, f);
+  ctx.lineWidth = Math.max(1, p1.u * STYLE.inkW * 0.5);
+  ctx.stroke();
   ctx.fillStyle = rgbStr([222, 220, 214], fogC, f);
   ctx.beginPath();
   ctx.moveTo(p1.x - b1 * 0.35, y1 - h1);
@@ -1651,6 +1661,7 @@ function frame(now) {
     acc -= STEP;
   }
   render();
+  postFrame(ctx, W, H, { speed: state === 'title' ? 0 : speed / MAX, boosting, cx: W / 2, cy });
   if (state !== 'title' && state !== 'results') updateHud();
   requestAnimationFrame(frame);
 }
@@ -1661,4 +1672,4 @@ toTitle();
 requestAnimationFrame(frame);
 
 // expose for debugging/tests
-window.__offrun = { get state() { return state; }, get cars() { return cars; }, get speed() { return speed; }, get position() { return position; }, get stages() { return stages; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get playerX() { return playerX; }, set playerX(v) { playerX = v; }, get turbo() { return turbo; }, get tilt() { return [tiltRaw, tiltSteer]; }, get horizon() { return [horizonAngle, horizonTarget, tiltListening, settings.tilt]; }, get wipeT() { return wipeT; }, segAt: (z) => findSegment(z), setRoad: (t) => { setRoad(0, segments.length, t, t); spawnTraffic(); }, get pz() { return position + PLAYER_Z; }, set position(v) { position = v; } };
+window.__offrun = { get state() { return state; }, get cars() { return cars; }, get speed() { return speed; }, get position() { return position; }, get stages() { return stages; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get playerX() { return playerX; }, set playerX(v) { playerX = v; }, get turbo() { return turbo; }, get tilt() { return [tiltRaw, tiltSteer]; }, get horizon() { return [horizonAngle, horizonTarget, tiltListening, settings.tilt]; }, get wipeT() { return wipeT; }, segAt: (z) => findSegment(z), setRoad: (t) => { setRoad(0, segments.length, t, t); spawnTraffic(); }, setTheme: (t) => { for (const sg of segments) { sg.sprites.length = 0; sg.ta = sg.tb = t; } colorize(0, segments.length, t, t, 0, 1); decorate(0, segments.length, t, 1, 7); }, get pz() { return position + PLAYER_Z; }, set position(v) { position = v; } };
