@@ -212,6 +212,13 @@ export class AudioSys {
     this.noiseHit(0.6, 0.7, 900);
     this.tone(120, 0.4, 'sine', 0.5, 0, 40);
   }
+  turbo() {
+    this.noiseHit(0.7, 0.35, 2400, 'highpass');
+    this.tone(180, 0.6, 'sawtooth', 0.12, 0, 720);
+  }
+  swish() {
+    this.noiseHit(0.22, 0.3, 1800, 'bandpass');
+  }
   bump() {
     this.noiseHit(0.2, 0.4, 600);
     this.tone(90, 0.15, 'sine', 0.3, 0, 50);
