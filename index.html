@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Off-Run">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#160b38">
+  <meta name="description" content="Off-Run — a sunset arcade road racer for the browser.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <title>Off-Run</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-block left"><div class="lbl">SCORE</div><div id="score" class="val">0000000</div></div>
+      <div class="hud-block center"><div class="lbl">TIME</div><div id="time" class="val big">75</div></div>
+      <div class="hud-block right">
+        <div class="lbl">STAGE <span id="stage">1</span></div>
+        <div class="lbl">LAP</div><div id="lap" class="val small">0'00"00</div>
+      </div>
+    </div>
+    <button id="pauseBtn" aria-label="Pause">❚❚</button>
+    <div id="fork" class="hidden"><span id="forkL"></span><span id="forkR"></span></div>
+    <div id="msg"></div>
+    <div id="speedo">
+      <div class="speedrow"><span id="speed">0</span><span class="unit">KM/H</span><span class="gearbox">G<span id="gear">1</span></span></div>
+      <div id="rev"><div id="revFill"></div></div>
+    </div>
+  </div>
+
+  <div id="controls" class="hidden">
+    <div class="tbtn" id="tLeft">◀</div>
+    <div class="tbtn" id="tRight">▶</div>
+    <div class="tbtn" id="tBrake">BRAKE</div>
+    <div class="tbtn" id="tGas">GAS</div>
+  </div>
+
+  <div id="title" class="screen">
+    <div class="panel">
+      <h1 class="logo">OFF-RUN</h1>
+      <div class="tag">SUNSET ARCADE RACER</div>
+      <button id="startBtn" class="big-btn">START</button>
+      <div class="section-lbl">RADIO</div>
+      <div class="row">
+        <button data-station="0" class="chip">STATION 1</button>
+        <button data-station="1" class="chip">STATION 2</button>
+        <button data-station="2" class="chip">STATION 3</button>
+      </div>
+      <div class="row">
+        <button id="optGas" class="chip">AUTO-GAS</button>
+        <button id="optSteer" class="chip">STEERING</button>
+        <button id="optMusic" class="chip">MUSIC</button>
+        <button id="optSfx" class="chip">SOUND FX</button>
+      </div>
+      <div id="best" class="best">BEST 0000000</div>
+      <div id="kbHint" class="hint">← → steer · ↑ / SPACE gas · ↓ brake · P pause · M music</div>
+      <div class="hint">Beat the clock. At each fork keep LEFT or RIGHT to pick your route — right is tougher.</div>
+      <div id="a2hs" class="hint hidden">Tip: Share → <b>Add to Home Screen</b> to play full-screen.</div>
+    </div>
+  </div>
+
+  <div id="pause" class="screen hidden">
+    <div class="panel">
+      <h2>PAUSED</h2>
+      <div id="pauseMap" class="map"></div>
+      <button id="pResume" class="big-btn">RESUME</button>
+      <div class="row">
+        <button id="pRestart" class="chip">RESTART</button>
+        <button id="pMusic" class="chip">MUSIC</button>
+        <button id="pQuit" class="chip">QUIT</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="results" class="screen hidden">
+    <div class="panel">
+      <h2 id="resTitle">GOAL!</h2>
+      <div id="resScore" class="res-score">0000000</div>
+      <div id="resBest" class="best"></div>
+      <div class="res-body">
+        <div id="resMap" class="map"></div>
+        <div id="resTimes" class="times"></div>
+      </div>
+      <button id="rAgain" class="big-btn">PLAY AGAIN</button>
+      <div class="row"><button id="rTitle" class="chip">TITLE</button></div>
+    </div>
+  </div>
+
+  <div id="rotate" class="rotate-hint">↻ Rotate for widescreen</div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
