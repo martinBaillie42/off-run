@@ -7,7 +7,7 @@ A sunset arcade road racer that runs in the browser. It uses plain HTML, CSS and
 - **Goal:** reach each checkpoint before the timer runs out. Each checkpoint adds time.
 - **Roads:** US highways, so you drive on the right. Each stage mixes 2-lane roads (one lane each way, dashed yellow centre), 4-lane undivided roads, divided highways (2 + 2 with a central barrier) and freeways (3 + 3 with a central barrier).
 - **Traffic:** cars and semis mostly keep to their lanes. Faster drivers now and then overtake slower ones, either in the next lane or, on 2-lane roads, by pulling into the oncoming lane.
-- **Crashes:** hit an oncoming car and you wipe out. Rear-end a car going your way and you lose speed while it gets knocked off the road (+500). Scraping the central barrier slows you down.
+- **Crashes:** hit an oncoming car, or a lorry from any direction, and you wipe out (the lorry doesn't budge). Rear-end a car going your way and you lose most of your speed while it gets knocked off the road (+500). Scraping the central barrier slows you down.
 - **Turbo:** hold turbo for a big burst of speed. The gauge refills slowly, gets a little for each car you pass, and gets a big top-up at each checkpoint.
 - **Routes:** just before every checkpoint the road forks. Take the **left** or **right** lanes of your side as you pass the signs to choose the next stage. Right-hand routes are tougher. There are 5 stages and 15 themed regions.
 - **Don't:** hit traffic or roadside objects, or take curves too fast. The road pushes you outward.
@@ -17,7 +17,7 @@ A sunset arcade road racer that runs in the browser. It uses plain HTML, CSS and
 | | Keyboard / gamepad | iPhone (touch) |
 |---|---|---|
 | Steer | ← → / A D / stick | ◀ ▶ buttons (left side) or **tilt** |
-| Gas | ↑ / W / Space / A button | GAS button, or **Auto-gas** (default on touch) |
+| Gas | ↑ / W / Space / A button | GAS button, or **Auto-gas** (default on touch): touch anywhere away from the buttons to lift off and coast |
 | Brake | ↓ / S / B button | BRAKE button |
 | Turbo | Shift / X / X button or RB | TURBO button (above the pedals) |
 | Pause | P / Esc | ❚❚ button |
@@ -29,7 +29,7 @@ The title screen lets you pick one of three original radio stations and switch a
 
 - Play in landscape for the widest view. Portrait also works.
 - In Safari, tap **Share → Add to Home Screen** and launch from the icon to get full-screen play with no browser bars.
-- Tilt steering asks for motion-sensor permission the first time you turn it on.
+- Tilt steering asks for motion-sensor permission the first time you turn it on. Turn the phone like a wheel or tip it like a tray: it steers from how far the screen is tipped from level.
 
 ## Run locally
 
