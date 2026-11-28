@@ -1,6 +1,8 @@
 // Procedural art for Off-Run: themes, roadside sprites, cars and parallax layers.
 // Everything is drawn with canvas primitives at load time, so the game ships no image assets.
 
+import { fxTheme, fxSprite, fxLayer, fxSky } from './style.js?v=__BUILD__';
+
 const TAU = Math.PI * 2;
 
 export function rng(seed) {
@@ -110,6 +112,7 @@ export const PYRAMID = [
 
 for (const t of THEMES) {
   t.fog = t.fog || t.sky[2];
+  fxTheme(t);
   t.rgb = {
     road: t.road.map(hex),
     rumble: t.rumble.map(hex),
@@ -587,6 +590,7 @@ export function getSprite(key, side = 1) {
     case 'windmill': s = drawWindmill(); break;
     default: s = drawBush('#ff00ff');
   }
+  s = { ...s, img: fxSprite(s.img) };
   if (s.anchor === undefined) s.anchor = side < 0 ? -1 : 0;
   if (side < 0 && s.flips) s = { ...s, img: flip(s.img) };
   cache.set(ck, s);
@@ -707,7 +711,7 @@ let playerCache = null;
 export function playerSprites() {
   if (playerCache) return playerCache;
   playerCache = {};
-  for (const t of [-1, 0, 1]) for (const b of [0, 1]) playerCache[t + ':' + b] = drawPlayer(t, !!b);
+  for (const t of [-1, 0, 1]) for (const b of [0, 1]) playerCache[t + ':' + b] = fxSprite(drawPlayer(t, !!b));
   return playerCache;
 }
 export const PLAYER_WW = 880;
@@ -938,7 +942,8 @@ export function carModels() {
     [1, '#e63946'], [2, '#00bbf9'], [3, '#c0c0c8'], [0, '#f15bb5'], [2, '#fee440'], [0, '#4d908e'],
     [4, '#2a9df4'], [4, '#e63946'], [3, '#1d3557'], [0, '#e9e9ee'],
   ];
-  carCache = specs.map(([k, col]) => ({ rear: rear[k](col), front: front[k](col), truck: k === 4 }));
+  const fx = (s) => ({ ...s, img: fxSprite(s.img) });
+  carCache = specs.map(([k, col]) => ({ rear: fx(rear[k](col)), front: fx(front[k](col)), truck: k === 4 }));
   return carCache;
 }
 
@@ -949,6 +954,11 @@ export function carModels() {
 export const LAYER_W = 1024, LAYER_H = 220;
 
 export function makeLayer(spec, seed) {
+  const c = makeLayerRaw(spec, seed);
+  return spec ? fxLayer(c) : c;
+}
+
+function makeLayerRaw(spec, seed) {
   const W = LAYER_W, H = LAYER_H;
   const [c, g] = canvas(W, H);
   if (!spec) return c;
@@ -1213,7 +1223,7 @@ export function drawSky(theme, w, h) {
     }
     g.drawImage(sc, sx - R - 1, sy - R - 1);
   }
-  return c;
+  return fxSky(c);
 }
 
 function hexA(h, a) {
