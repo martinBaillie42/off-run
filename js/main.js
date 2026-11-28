@@ -1287,7 +1287,7 @@ function drawSpeedLines() {
   ctx.stroke();
 }
 
-// In tilt mode, rotate the scene about the screen centre opposite to the device roll so the
+// In tilt mode, rotate the scene about the player's car opposite to the device roll so the
 // horizon stays level with the real one, and widen the drawable extent to cover the corners.
 function applyHorizonLock() {
   const target = settings.tilt && tiltListening && state !== 'title' && state !== 'results' ? horizonTarget : 0;
@@ -1297,14 +1297,23 @@ function applyHorizonLock() {
     X0 = 0; Y0 = 0; X1 = W; Y1 = H;
     return;
   }
-  const cx = W / 2, cyc = H / 2;
-  ctx.translate(cx, cyc);
+  // Pivot: the middle of the player's car as drawPlayer places it.
+  const img = playerSprites()['0:0'];
+  const dw = PLAYER_WW * (CAM_DEPTH / PLAYER_Z) * xk;
+  const dh = (dw * img.height) / img.width;
+  const px = W / 2, py = cy + yk - dh / 2;
+  ctx.translate(px, py);
   ctx.rotate(horizonAngle);
-  ctx.translate(-cx, -cyc);
-  // Bounding box of the screen rectangle seen in the rotated scene frame.
-  const c = Math.abs(Math.cos(horizonAngle)), s = Math.abs(Math.sin(horizonAngle));
-  const hw = (cx * c + cyc * s) + 2, hh = (cx * s + cyc * c) + 2;
-  X0 = cx - hw; X1 = cx + hw; Y0 = cyc - hh; Y1 = cyc + hh;
+  ctx.translate(-px, -py);
+  // Bounding box of the screen's corners seen in the rotated scene frame.
+  const c = Math.cos(-horizonAngle), sn = Math.sin(-horizonAngle);
+  X0 = Y0 = Infinity; X1 = Y1 = -Infinity;
+  for (const [qx, qy] of [[0, 0], [W, 0], [0, H], [W, H]]) {
+    const dx = qx - px, dy = qy - py;
+    const x = px + dx * c - dy * sn, y = py + dx * sn + dy * c;
+    X0 = Math.min(X0, x - 2); X1 = Math.max(X1, x + 2);
+    Y0 = Math.min(Y0, y - 2); Y1 = Math.max(Y1, y + 2);
+  }
 }
 
 // Sky beyond the canvas edges: the same vertical gradient (padded with its end colours).
@@ -1672,4 +1681,4 @@ toTitle();
 requestAnimationFrame(frame);
 
 // expose for debugging/tests
-window.__offrun = { get state() { return state; }, get cars() { return cars; }, get speed() { return speed; }, get position() { return position; }, get stages() { return stages; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get playerX() { return playerX; }, set playerX(v) { playerX = v; }, get turbo() { return turbo; }, get wipeT() { return wipeT; }, segAt: (z) => findSegment(z), setRoad: (t) => { setRoad(0, segments.length, t, t); spawnTraffic(); }, get pz() { return position + PLAYER_Z; }, set position(v) { position = v; } };
+window.__offrun = { get state() { return state; }, get cars() { return cars; }, get speed() { return speed; }, get position() { return position; }, get stages() { return stages; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get playerX() { return playerX; }, set playerX(v) { playerX = v; }, get turbo() { return turbo; }, get horizon() { return [horizonAngle, horizonTarget, tiltListening, settings.tilt]; }, get wipeT() { return wipeT; }, segAt: (z) => findSegment(z), setRoad: (t) => { setRoad(0, segments.length, t, t); spawnTraffic(); }, get pz() { return position + PLAYER_Z; }, set position(v) { position = v; } };
