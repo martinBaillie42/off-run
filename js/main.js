@@ -374,9 +374,11 @@ function resetRun() {
 // ---------------------------------------------------------------------------
 // Traffic
 // ---------------------------------------------------------------------------
+// Traffic scales with the number of lanes, so a 2-lane road isn't as packed as a freeway.
 function trafficCount() {
   const st = stages[stageIdx] || stages[0];
-  return Math.round(16 + st.diff * 16);
+  const seg = findSegment(position + PLAYER_Z + 150 * SEG);
+  return Math.round((3 + st.diff * 3) * 2 * seg.n + 2);
 }
 
 function makeCar(z, dir) {
@@ -528,12 +530,14 @@ function updateCars(dt) {
     }
     const rel = c.z - pz;
     const gone = c.state === 'drive' ? rel < -40 * SEG || rel > 650 * SEG : rel < -20 * SEG || rel > 650 * SEG;
-    if (gone || c.z > trackEnd - SEG * 5) {
+    if (gone && cars.length > want) {
+      c.remove = true; // too many for this road: drop it while it's out of sight
+    } else if (gone || c.z > trackEnd - SEG * 5) {
       Object.assign(c, makeCar(pz + (DRAW - 10 + Math.random() * 120) * SEG));
       if (c.z > trackEnd - SEG * 5) c.z = c.zp = pz - 60 * SEG; // park behind until track grows
     }
   }
-  if (cars.length > want + 4) cars.length = want;
+  if (cars.some((c) => c.remove)) cars = cars.filter((c) => !c.remove);
 }
 
 // ---------------------------------------------------------------------------
