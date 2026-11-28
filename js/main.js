@@ -39,6 +39,9 @@ const $ = (id) => document.getElementById(id);
 const cvs = $('game');
 const ctx = cvs.getContext('2d', { alpha: false });
 let W = 0, H = 0, xk = 0, yk = 0, cy = 0;
+// Drawable extent in scene coordinates. Normally the canvas itself; grows past it when the
+// scene is rotated to stay level with the real horizon, so the rotated corners are filled.
+let X0 = 0, Y0 = 0, X1 = 0, Y1 = 0;
 const sound = new AudioSys();
 
 // ---------------------------------------------------------------------------
@@ -80,6 +83,7 @@ const lastY = () => (segments.length ? segments[segments.length - 1].p2.world.y 
 const easeIn = (a, b, p) => a + (b - a) * p * p;
 const easeInOut = (a, b, p) => a + (b - a) * (-Math.cos(p * Math.PI) / 2 + 0.5);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const DEG = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
 
 function addSegment(curve, y) {
@@ -346,6 +350,9 @@ function updateCars(dt) {
 const keys = {};
 const touch = { left: false, right: false, gas: false, brake: false };
 let tiltSteer = 0, tiltNeutral = null, tiltRaw = 0, tiltListening = false;
+// Screen roll relative to gravity (radians, + = device rolled left) and the smoothed value the
+// renderer counter-rotates by so the road stays level with the real horizon.
+let horizonTarget = 0, horizonAngle = 0;
 
 addEventListener('keydown', (e) => {
   keys[e.code] = true;
@@ -401,6 +408,20 @@ function onOrient(e) {
   if (tiltNeutral === null) tiltNeutral = v;
   const d = v - tiltNeutral;
   tiltSteer = Math.abs(d) < 2 ? 0 : clamp((d - Math.sign(d) * 2) / 18, -1, 1);
+  updateHorizon(e.beta, e.gamma, angle);
+}
+
+// World "up" in device coordinates is (-cos(b)sin(g), sin(b), cos(b)cos(g)); rotate it into
+// screen coordinates and measure how far it leans from the screen's up direction.
+function updateHorizon(beta, gamma, screenAngle) {
+  if (beta === null || gamma === null) return;
+  const b = beta * DEG, g = gamma * DEG, a = screenAngle * DEG;
+  const ux = -Math.cos(b) * Math.sin(g), uy = Math.sin(b);
+  const sx = ux * Math.cos(a) - uy * Math.sin(a);
+  const sy = ux * Math.sin(a) + uy * Math.cos(a);
+  // Near flat the screen-plane component vanishes and the angle is noise: hold the last value.
+  if (Math.hypot(sx, sy) < 0.25) return;
+  horizonTarget = clamp(Math.atan2(sx, sy), -1.05, 1.05);
 }
 
 async function enableTilt() {
@@ -690,8 +711,9 @@ function drawBackground(theme, alpha) {
     const dh = Math.ceil(H * hf * (i ? 1 : 1.1));
     const dw = Math.ceil((LAYER_W * dh) / LAYER_H);
     let x = -(((bgOff[i] % 1) + 1) % 1) * dw;
+    if (x > X0) x -= Math.ceil((x - X0) / dw) * dw;
     const y = horizon - dh;
-    for (; x < W; x += dw) ctx.drawImage(img, Math.floor(x), y, dw + 1, dh);
+    for (; x < X1; x += dw) ctx.drawImage(img, Math.floor(x), y, dw + 1, dh);
   }
   ctx.globalAlpha = 1;
 }
@@ -730,9 +752,9 @@ function drawSegment(seg, fogC, f) {
   const mid1 = p1.x, mid2 = p2.x;
   const mid = Math.round((mid1 + mid2) / 2);
   ctx.fillStyle = rgbStr(seg.gl, fogC, f);
-  ctx.fillRect(0, y2, mid, y1 - y2 + 1);
+  ctx.fillRect(X0, y2, mid - X0, y1 - y2 + 1);
   ctx.fillStyle = rgbStr(seg.gr, fogC, f);
-  ctx.fillRect(mid, y2, W - mid, y1 - y2 + 1);
+  ctx.fillRect(mid, y2, X1 - mid, y1 - y2 + 1);
 
   if (seg.gridA > 0.05) {
     const gc = rgbStr(seg.gridC, fogC, Math.max(f, 1 - seg.gridA));
@@ -764,7 +786,7 @@ function drawSprite(img, ww, scale, x, y, anchor, alpha) {
   const dh = (dw * img.height) / img.width;
   const dx = x + dw * anchor;
   const dy = y - dh;
-  if (dx > W || dx + dw < 0 || dy > H) return;
+  if (dx > X1 || dx + dw < X0 || dy > Y1) return;
   if (alpha < 1) ctx.globalAlpha = alpha;
   ctx.drawImage(img, dx, dy, dw, dh);
   if (alpha < 1) ctx.globalAlpha = 1;
@@ -781,14 +803,16 @@ function render() {
 
   ctx.save();
   if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+  applyHorizonLock();
 
   // background with theme cross-fade
+  if (X0 < 0 || Y0 < 0) fillSkyOverscan(pSeg.ta);
   drawBackground(pSeg.ta, 1);
   if (pSeg.bl > 0 && pSeg.tb !== pSeg.ta) drawBackground(pSeg.tb, pSeg.bl);
   const fogC = mix3(THEMES[pSeg.ta].rgb.fog, THEMES[pSeg.tb].rgb.fog, pSeg.bl);
   // base ground fill below horizon
   ctx.fillStyle = rgbStr(pSeg.gr, fogC, 0.6);
-  ctx.fillRect(0, cy, W, H - cy);
+  ctx.fillRect(X0, cy, X1 - X0, Y1 - cy);
 
   // project front to back
   visible.length = 0;
@@ -852,9 +876,40 @@ function render() {
 
   if (flash > 0) {
     ctx.fillStyle = `rgba(255,255,255,${flash * 0.5})`;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
   }
   ctx.restore();
+}
+
+// In tilt mode, rotate the scene about the screen centre opposite to the device roll so the
+// horizon stays level with the real one, and widen the drawable extent to cover the corners.
+function applyHorizonLock() {
+  const target = settings.tilt && tiltListening && state !== 'title' && state !== 'results' ? horizonTarget : 0;
+  horizonAngle += (target - horizonAngle) * 0.25;
+  if (Math.abs(horizonAngle) < 0.002) horizonAngle = 0;
+  if (horizonAngle === 0) {
+    X0 = 0; Y0 = 0; X1 = W; Y1 = H;
+    return;
+  }
+  const cx = W / 2, cyc = H / 2;
+  ctx.translate(cx, cyc);
+  ctx.rotate(horizonAngle);
+  ctx.translate(-cx, -cyc);
+  // Bounding box of the screen rectangle seen in the rotated scene frame.
+  const c = Math.abs(Math.cos(horizonAngle)), s = Math.abs(Math.sin(horizonAngle));
+  const hw = (cx * c + cyc * s) + 2, hh = (cx * s + cyc * c) + 2;
+  X0 = cx - hw; X1 = cx + hw; Y0 = cyc - hh; Y1 = cyc + hh;
+}
+
+// Sky beyond the canvas edges: the same vertical gradient (padded with its end colours).
+function fillSkyOverscan(theme) {
+  const sk = THEMES[theme].sky;
+  const grad = ctx.createLinearGradient(0, 0, 0, Math.ceil(cy) + 2);
+  grad.addColorStop(0, sk[0]);
+  grad.addColorStop(0.55, sk[1]);
+  grad.addColorStop(1, sk[2]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(X0, Y0, X1 - X0, cy + 2 - Y0);
 }
 
 function drawRain() {
@@ -864,8 +919,8 @@ function drawRain() {
   ctx.beginPath();
   const t = performance.now() / 1000;
   for (const r of rain) {
-    const y = ((r[1] + t * r[2] * 1.4) % 1) * H;
-    const x = ((r[0] + t * 0.05 - steerVal * 0.02) % 1 + 1) % 1 * W;
+    const y = Y0 + ((r[1] + t * r[2] * 1.4) % 1) * (Y1 - Y0);
+    const x = X0 + ((r[0] + t * 0.05 - steerVal * 0.02) % 1 + 1) % 1 * (X1 - X0);
     ctx.moveTo(x, y);
     ctx.lineTo(x - 3, y + 14 * r[2]);
   }
@@ -898,6 +953,7 @@ function resize() {
   H = Math.round(vh / s);
   cvs.width = W;
   cvs.height = H;
+  X0 = 0; Y0 = 0; X1 = W; Y1 = H;
   const portrait = H > W;
   xk = Math.min(0.667 * H, 0.62 * W);
   yk = xk * 0.75;
