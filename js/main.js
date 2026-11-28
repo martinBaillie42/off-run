@@ -1470,8 +1470,20 @@ function renderRouteMap(el) {
   });
 }
 
+// Keep the screen awake (tilt steering means long stretches with no touches).
+// The browser drops the lock whenever the page is hidden, so it is re-requested on return.
+let wakeLock = null;
+async function keepAwake() {
+  if (wakeLock || document.hidden || !('wakeLock' in navigator)) return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch (e) { wakeLock = null; }
+}
+
 function startGame() {
   sound.init();
+  keepAwake();
   resetRun();
   state = 'countdown';
   countdown = 3;
@@ -1622,10 +1634,13 @@ function bindUI() {
       if (sound.ctx) sound.ctx.suspend();
     } else {
       if (sound.ctx) sound.ctx.resume();
+      keepAwake();
       checkForUpdate();
     }
   });
   window.addEventListener('pageshow', checkForUpdate);
+  keepAwake();
+  document.addEventListener('pointerdown', keepAwake, { passive: true });
   // iOS can interrupt audio (calls, Siri); resume on next touch.
   document.addEventListener('touchend', () => { if (sound.ctx && sound.ctx.state !== 'running') sound.ctx.resume(); }, { passive: true });
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
