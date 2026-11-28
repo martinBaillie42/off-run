@@ -1,6 +1,6 @@
-// Art-style layer: recolours themes, post-processes every procedural canvas at load time and
-// adds an optional per-frame pass. The base art in art.js stays the same; a style changes how
-// it is finished.
+// Off-Run's art style: a mature, cel-animated anime look. Themes are colour-graded, every
+// procedural canvas from art.js is finished with hard two-tone cel shading and thin linework at
+// load time, skies get painted clouds, and each frame gets speed lines, a vignette and grain.
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -12,17 +12,9 @@ function rng(seed) {
   };
 }
 
-const STYLES = ['classic', 'pixel', 'comic', 'neon', 'watercolor', 'anime'];
-const param = new URLSearchParams(location.search).get('style');
-export const STYLE_NAME = STYLES.includes(param) ? param : 'classic';
 export const STYLE = {
-  name: STYLE_NAME,
-  res: STYLE_NAME === 'pixel' ? 352 : 960, // internal render resolution (long side)
-  smooth: STYLE_NAME !== 'pixel',
-  ink: STYLE_NAME === 'anime' ? [30, 22, 40] : STYLE_NAME === 'comic' ? [24, 14, 36] : STYLE_NAME === 'watercolor' ? [92, 64, 48] : null,
-  inkW: STYLE_NAME === 'comic' ? 0.03 : STYLE_NAME === 'anime' ? 0.008 : 0.016,
-  // central barrier: [face, top] colours, or null for concrete
-  barrier: STYLE_NAME === 'neon' ? [[14, 8, 26], [255, 60, 220]] : null,
+  ink: [30, 22, 40], // line colour
+  inkW: 0.008, // road and barrier line width (road units)
 };
 
 // ---------------------------------------------------------------------------
@@ -58,14 +50,9 @@ function hslToRgb([h, s, l]) {
   return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255];
 }
 const hsl = (h, fn) => rgbToHex(hslToRgb(fn(rgbToHsl(hexToRgb(h)))));
-const PAPER = [246, 236, 216];
-
-// Neon accent of a colour: full saturation, bright. Greys get a magenta default.
-const neonize = (h) => hsl(h, ([hh, s]) => (s < 0.15 ? [0.88, 1, 0.62] : [hh, 1, 0.6]));
-const darkTint = (h, l) => hsl(h, ([hh, s, ll]) => [hh, Math.min(1, s * 1.2 + 0.1), Math.min(ll, l)]);
 
 // ---------------------------------------------------------------------------
-// Theme recolouring
+// Theme grading
 // ---------------------------------------------------------------------------
 function mapColors(o, fn) {
   if (typeof o === 'string') return o[0] === '#' ? fn(o) : o;
@@ -77,34 +64,9 @@ function mapColors(o, fn) {
 }
 
 export function fxTheme(t) {
-  if (STYLE_NAME === 'comic') {
-    mapColors(t, (h) => hsl(h, ([a, s, l]) => [a, Math.min(1, s * 1.25), l]));
-  } else if (STYLE_NAME === 'anime') {
-    // film grade: a touch less saturation, deeper upper sky
-    mapColors(t, (h) => hsl(h, ([a, s, l]) => [a, s * 0.88, l]));
-    t.sky[0] = hsl(t.sky[0], ([a, s, l]) => [a, Math.min(1, s * 1.15), l * 0.8]);
-  } else if (STYLE_NAME === 'watercolor') {
-    mapColors(t, (h) => {
-      const c = hexToRgb(hsl(h, ([a, s, l]) => [a, s * 0.72, l]));
-      return rgbToHex(c.map((v, i) => v + (PAPER[i] - v) * 0.3));
-    });
-  } else if (STYLE_NAME === 'neon') {
-    const accent = neonize(t.rumble[1]);
-    const accent2 = neonize(t.far && t.far.edge ? t.far.edge : t.sky[2]);
-    t.sky = [darkTint(t.sky[0], 0.04), darkTint(t.sky[1], 0.1), darkTint(t.sky[2], 0.24)];
-    t.stars = Math.max(t.stars || 0, 0.7);
-    if (t.sun) t.sun = { c1: neonize(t.sun.c1 === '#ffffff' ? '#ffe14d' : t.sun.c1), c2: accent, r: Math.max(0.14, t.sun.r), stripes: true };
-    if (t.far) Object.assign(t.far, { color: darkTint(t.far.color, 0.08), edge: accent2, snow: t.far.snow ? darkTint(t.far.color, 0.14) : undefined, lit: t.far.lit ? neonize(t.far.lit) : undefined });
-    if (t.near) Object.assign(t.near, { color: darkTint(t.near.color, 0.05), edge: accent, lit: t.near.lit ? neonize(t.near.lit) : undefined });
-    t.grass = [darkTint(t.grass[0], 0.06), darkTint(t.grass[0], 0.06)];
-    if (t.water) t.water.c = [darkTint(t.water.c[0], 0.12), darkTint(t.water.c[0], 0.1)];
-    t.road = [darkTint(t.road[0], 0.1), darkTint(t.road[0], 0.085)];
-    t.rumble = [accent, rgbToHex(hexToRgb(accent).map((v) => v * 0.55))];
-    t.lane = accent2;
-    t.grid = accent;
-    t.fog = darkTint(t.sky[2], 0.12);
-    t.rain = false;
-  }
+  // film grade: a touch less saturation, deeper upper sky
+  mapColors(t, (h) => hsl(h, ([a, s, l]) => [a, s * 0.88, l]));
+  t.sky[0] = hsl(t.sky[0], ([a, s, l]) => [a, Math.min(1, s * 1.15), l * 0.8]);
 }
 
 // ---------------------------------------------------------------------------
@@ -157,135 +119,6 @@ function dilate(m, w, h, r) {
   }
   return cur;
 }
-
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => v / 16 - 0.5);
-function ditherPosterize(c, levels, ditherAmt) {
-  const [g, img] = pixels(c);
-  const d = img.data, w = c.width;
-  const step = 255 / (levels - 1);
-  for (let i = 0; i < d.length; i += 4) {
-    const p = i / 4, x = p % w, y = (p / w) | 0;
-    const t = BAYER[(y & 3) * 4 + (x & 3)] * step * ditherAmt;
-    for (let k = 0; k < 3; k++) d[i + k] = Math.round(clamp(d[i + k] + t, 0, 255) / step) * step;
-    d[i + 3] = d[i + 3] > 110 ? 255 : 0;
-  }
-  g.putImageData(img, 0, 0);
-  return c;
-}
-
-// ---------------------------------------------------------------------------
-// Per-style canvas finishing
-// ---------------------------------------------------------------------------
-function pixelSprite(src) {
-  // Halve the resolution, crush the palette and add a 1px dark outline.
-  const w = Math.max(2, Math.round(src.width / 2)), h = Math.max(2, Math.round(src.height / 2));
-  const [c, g] = canvas(w + 2, h + 2);
-  g.imageSmoothingEnabled = true;
-  g.drawImage(src, 1, 1, w, h);
-  ditherPosterize(c, 6, 0.6);
-  const [g2, img] = pixels(c);
-  const d = img.data, W = c.width, H = c.height;
-  const out = new Uint8ClampedArray(d);
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4;
-      if (d[i + 3]) continue;
-      let hit = -1;
-      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
-        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-        const j = (ny * W + nx) * 4;
-        if (d[j + 3]) { hit = j; break; }
-      }
-      if (hit >= 0) {
-        out[i] = d[hit] * 0.25; out[i + 1] = d[hit + 1] * 0.2; out[i + 2] = d[hit + 2] * 0.3 + 20; out[i + 3] = 255;
-      }
-    }
-  img.data.set(out);
-  g2.putImageData(img, 0, 0);
-  return c;
-}
-
-function inkSprite(src, ink, thick, alphaInk = 1, wash = false) {
-  const [c, g] = canvas(src.width, src.height);
-  g.drawImage(src, 0, 0);
-  const [, img] = pixels(c);
-  const d = img.data, w = c.width, h = c.height;
-  const m = dilate(edgeMask(d, w, h, wash ? 120 : 70), w, h, thick - 1);
-  const r = rng(w * 31 + h);
-  for (let p = 0; p < w * h; p++) {
-    const i = p * 4;
-    if (wash) {
-      // pastel wash, paper granulation and pigment pooling at the edges
-      if (d[i + 3] < 110) { d[i + 3] = 0; continue; }
-      const n = 1 + (r() - 0.5) * 0.12;
-      for (let k = 0; k < 3; k++) d[i + k] = (d[i + k] + (PAPER[k] - d[i + k]) * 0.2) * n;
-      d[i + 3] = 255;
-    } else if (d[i + 3] > 0) d[i + 3] = d[i + 3] > 110 ? 255 : 0;
-    if (m[p] && d[i + 3]) {
-      const a = alphaInk * (wash && m[p] === 1 ? 0.55 : 1);
-      for (let k = 0; k < 3; k++) d[i + k] = d[i + k] + (ink[k] - d[i + k]) * a;
-    }
-  }
-  if (wash) {
-    // second, softer pooled rim just inside the silhouette
-    const rim = dilate(edgeMask(d, w, h, 9999), w, h, 3);
-    for (let p = 0; p < w * h; p++) if (rim[p] === 2) for (let k = 0; k < 3; k++) d[p * 4 + k] *= 0.88;
-  }
-  g.putImageData(img, 0, 0);
-  return c;
-}
-
-// Flat comic colouring: lightness snapped to three tones, saturation pushed up.
-function celShade(src) {
-  const [c, g] = canvas(src.width, src.height);
-  g.drawImage(src, 0, 0);
-  const [, img] = pixels(c);
-  const d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
-    if (!d[i + 3]) continue;
-    const [h, s, l] = rgbToHsl([d[i], d[i + 1], d[i + 2]]);
-    const L = l < 0.3 ? 0.18 : l < 0.62 ? 0.46 : l < 0.86 ? 0.72 : 0.95;
-    const o = hslToRgb([h, Math.min(1, s * 1.3), L * 0.7 + l * 0.3]);
-    d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2];
-  }
-  g.putImageData(img, 0, 0);
-  return c;
-}
-
-function neonSprite(src) {
-  const [c, g] = canvas(src.width, src.height);
-  g.drawImage(src, 0, 0);
-  const [, img] = pixels(c);
-  const d = img.data, w = c.width, h = c.height;
-  const m = dilate(edgeMask(d, w, h, 50), w, h, 1);
-  const src2 = new Uint8ClampedArray(d);
-  for (let p = 0; p < w * h; p++) {
-    const i = p * 4;
-    if (!src2[i + 3]) continue;
-    const lum = 0.3 * src2[i] + 0.59 * src2[i + 1] + 0.11 * src2[i + 2];
-    if (m[p]) {
-      const n = hexToRgb(neonize(rgbToHex([src2[i], src2[i + 1], src2[i + 2]])));
-      d[i] = n[0]; d[i + 1] = n[1]; d[i + 2] = n[2]; d[i + 3] = 255;
-    } else if (lum > 200) {
-      // lights and lit windows keep burning
-    } else {
-      const k = 0.16;
-      d[i] *= k; d[i + 1] *= k; d[i + 2] *= k * 1.4 + 0.02;
-      d[i + 3] = src2[i + 3] > 110 ? 255 : src2[i + 3];
-    }
-  }
-  g.putImageData(img, 0, 0);
-  // soft halo
-  const [o, og] = canvas(w, h);
-  const [s, sg] = canvas(Math.max(1, w >> 2), Math.max(1, h >> 2));
-  sg.drawImage(c, 0, 0, s.width, s.height);
-  og.globalAlpha = 0.9;
-  og.drawImage(s, 0, 0, w, h);
-  og.globalAlpha = 1;
-  og.drawImage(c, 0, 0);
-  return o;
-}
-
 
 // Mature cel animation: hard two-tone shading (cool shadow side, warm rim light from the
 // upper left), lightness flattened to flat paint, and a thin dark line on colour edges.
@@ -379,164 +212,67 @@ function animeClouds(c, theme) {
 }
 
 export function fxSprite(src) {
-  switch (STYLE_NAME) {
-    case 'pixel': return pixelSprite(src);
-    case 'comic': return inkSprite(celShade(src), STYLE.ink, Math.max(2, Math.round(Math.min(src.width, src.height) / 70)));
-    case 'watercolor': return inkSprite(src, STYLE.ink, 1, 0.8, true);
-    case 'neon': return neonSprite(src);
-    case 'anime': return animeSprite(src, src.width > 200 ? 2 : 1);
-    default: return src;
-  }
+  return animeSprite(src, src.width > 200 ? 2 : 1);
 }
 
 export function fxLayer(c) {
-  switch (STYLE_NAME) {
-    case 'pixel': return ditherPosterize(c, 7, 0.9);
-    case 'comic': return inkSprite(celShade(c), STYLE.ink, 3);
-    case 'watercolor': return inkSprite(c, STYLE.ink, 1, 0.5, true);
-    case 'anime': return animeSprite(c, 1);
-    default: return c;
-  }
+  return animeSprite(c, 1);
 }
 
 export function fxSky(c, theme) {
-  const w = c.width, h = c.height;
-  if (STYLE_NAME === 'anime') { animeClouds(c, theme); return c; }
-  if (STYLE_NAME === 'pixel') return ditherPosterize(c, 7, 1);
-  if (STYLE_NAME === 'comic') {
-    // cel bands + pop-art halftone
-    const [g, img] = pixels(c);
-    const d = img.data, step = 255 / 5;
-    for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) d[i + k] = Math.round(d[i + k] / step) * step * 0.9 + d[i + k] * 0.1;
-    g.putImageData(img, 0, 0);
-    g.fillStyle = 'rgba(24,14,36,0.3)';
-    const cell = 7;
-    for (let y = 0; y < h; y += cell)
-      for (let x = (y / cell) % 2 ? cell / 2 : 0; x < w; x += cell) {
-        const r = (1 - y / h) * cell * 0.42;
-        if (r < 0.4) continue;
-        g.beginPath();
-        g.arc(x, y, r, 0, Math.PI * 2);
-        g.fill();
-      }
-    return c;
-  }
-  if (STYLE_NAME === 'watercolor') {
-    const [g, img] = pixels(c);
-    const d = img.data, r = rng(5);
-    // soft blotches: a few random low-frequency waves
-    const waves = Array.from({ length: 5 }, () => [r() * 0.02 + 0.004, r() * 0.03 + 0.006, r() * 6, r() * 6]);
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        let v = 0;
-        for (const [fx, fy, px, py] of waves) v += Math.sin(x * fx + px + Math.sin(y * fy + py) * 2);
-        const k = 1 + v * 0.018 + (r() - 0.5) * 0.04;
-        const i = (y * w + x) * 4;
-        for (let q = 0; q < 3; q++) d[i + q] *= k;
-      }
-    g.putImageData(img, 0, 0);
-    return c;
-  }
+  animeClouds(c, theme);
   return c;
 }
 
 // ---------------------------------------------------------------------------
 // Per-frame finishing
 // ---------------------------------------------------------------------------
-let bloomA = null, bloomB = null, paper = null, paperKey = '';
 let grain = null, vignette = null, vigKey = '';
 
-export function postFrame(ctx, cvs, W, H, info = {}) {
-  if (STYLE_NAME === 'anime') {
-    // speed lines
-    const sp = info.speed || 0;
-    const amt = Math.max(0, (sp - 0.8) / 0.2) * 0.7 + (info.boosting ? 1 : 0);
-    if (amt > 0) {
-      ctx.save();
-      ctx.fillStyle = `rgba(255,255,255,${Math.min(0.6, amt * 0.45)})`;
-      const R = Math.hypot(W, H);
-      ctx.beginPath();
-      for (let i = 0; i < 26; i++) {
-        const a = Math.random() * Math.PI * 2, wd = 0.004 + Math.random() * 0.01;
-        const r0 = 0.36 + Math.random() * 0.16;
-        ctx.moveTo(info.cx + Math.cos(a) * W * r0, info.cy + Math.sin(a) * H * r0);
-        ctx.lineTo(info.cx + Math.cos(a - wd) * R, info.cy + Math.sin(a - wd) * R);
-        ctx.lineTo(info.cx + Math.cos(a + wd) * R, info.cy + Math.sin(a + wd) * R);
-      }
-      ctx.fill();
-      ctx.restore();
-    }
-    // vignette + film grain
-    const k = W + 'x' + H;
-    if (vigKey !== k) {
-      vigKey = k;
-      const [c, g] = canvas(W, H);
-      const gr = g.createRadialGradient(W / 2, H * 0.48, Math.min(W, H) * 0.35, W / 2, H * 0.48, Math.hypot(W, H) * 0.62);
-      gr.addColorStop(0, 'rgba(10,6,20,0)');
-      gr.addColorStop(1, 'rgba(10,6,20,0.45)');
-      g.fillStyle = gr;
-      g.fillRect(0, 0, W, H);
-      vignette = c;
-      const [n, ng] = canvas(128, 128);
-      const img = ng.createImageData(128, 128), r = rng(3);
-      for (let i = 0; i < img.data.length; i += 4) {
-        const v = r() < 0.5 ? 0 : 255;
-        img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
-        img.data[i + 3] = r() * 22;
-      }
-      ng.putImageData(img, 0, 0);
-      grain = ctx.createPattern(n, 'repeat');
-    }
-    ctx.drawImage(vignette, 0, 0);
+export function postFrame(ctx, W, H, info) {
+  // speed lines
+  const sp = info.speed || 0;
+  const amt = Math.max(0, (sp - 0.8) / 0.2) * 0.7 + (info.boosting ? 1 : 0);
+  if (amt > 0) {
     ctx.save();
-    ctx.translate(-Math.random() * 128, -Math.random() * 128);
-    ctx.fillStyle = grain;
-    ctx.fillRect(0, 0, W + 128, H + 128);
-    ctx.restore();
-    return;
-  }
-  if (STYLE_NAME === 'neon') {
-    const bw = Math.max(1, W >> 3), bh = Math.max(1, H >> 3);
-    if (!bloomA || bloomA[0].width !== bw * 2) {
-      bloomA = canvas(bw * 2, bh * 2);
-      bloomB = canvas(bw, bh);
+    ctx.fillStyle = `rgba(255,255,255,${Math.min(0.6, amt * 0.45)})`;
+    const R = Math.hypot(W, H);
+    ctx.beginPath();
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() * Math.PI * 2, wd = 0.004 + Math.random() * 0.01;
+      const r0 = 0.36 + Math.random() * 0.16;
+      ctx.moveTo(info.cx + Math.cos(a) * W * r0, info.cy + Math.sin(a) * H * r0);
+      ctx.lineTo(info.cx + Math.cos(a - wd) * R, info.cy + Math.sin(a - wd) * R);
+      ctx.lineTo(info.cx + Math.cos(a + wd) * R, info.cy + Math.sin(a + wd) * R);
     }
-    bloomA[1].drawImage(cvs, 0, 0, bw * 2, bh * 2);
-    bloomB[1].drawImage(bloomA[0], 0, 0, bw, bh);
-    ctx.save();
-    ctx.imageSmoothingEnabled = true;
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 0.35;
-    ctx.drawImage(bloomA[0], 0, 0, W, H);
-    ctx.globalAlpha = 0.45;
-    ctx.drawImage(bloomB[0], 0, 0, W, H);
-    ctx.restore();
-    // scanlines
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
-  } else if (STYLE_NAME === 'watercolor') {
-    const k = W + 'x' + H;
-    if (paperKey !== k) {
-      paperKey = k;
-      const [c, g] = canvas(W, H);
-      const img = g.createImageData(W, H);
-      const d = img.data, r = rng(11);
-      for (let y = 0; y < H; y++)
-        for (let x = 0; x < W; x++) {
-          const i = (y * W + x) * 4;
-          const fib = Math.sin(x * 0.9 + Math.sin(y * 0.13) * 3) * 6;
-          const stain = Math.sin(x * 0.011 + Math.sin(y * 0.017) * 2.5) * Math.sin(y * 0.009 + x * 0.004) * 14;
-          const v = 232 + (r() - 0.5) * 34 + fib + stain;
-          const dx = (x - W / 2) / (W / 2), dy = (y - H / 2) / (H / 2);
-          const vig = 1 - Math.max(0, dx * dx * 0.5 + dy * dy * 0.6 - 0.25) * 0.35;
-          d[i] = v * vig + 10; d[i + 1] = v * vig + 4; d[i + 2] = v * vig - 8; d[i + 3] = 255;
-        }
-      g.putImageData(img, 0, 0);
-      paper = c;
-    }
-    ctx.save();
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.drawImage(paper, 0, 0);
+    ctx.fill();
     ctx.restore();
   }
+  // vignette + film grain
+  const k = W + 'x' + H;
+  if (vigKey !== k) {
+    vigKey = k;
+    const [c, g] = canvas(W, H);
+    const gr = g.createRadialGradient(W / 2, H * 0.48, Math.min(W, H) * 0.35, W / 2, H * 0.48, Math.hypot(W, H) * 0.62);
+    gr.addColorStop(0, 'rgba(10,6,20,0)');
+    gr.addColorStop(1, 'rgba(10,6,20,0.45)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, W, H);
+    vignette = c;
+    const [n, ng] = canvas(128, 128);
+    const img = ng.createImageData(128, 128), r = rng(3);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = r() < 0.5 ? 0 : 255;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = r() * 22;
+    }
+    ng.putImageData(img, 0, 0);
+    grain = ctx.createPattern(n, 'repeat');
+  }
+  ctx.drawImage(vignette, 0, 0);
+  ctx.save();
+  ctx.translate(-Math.random() * 128, -Math.random() * 128);
+  ctx.fillStyle = grain;
+  ctx.fillRect(0, 0, W + 128, H + 128);
+  ctx.restore();
 }

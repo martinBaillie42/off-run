@@ -61,7 +61,7 @@ const TAIL = 440;
 const TIME_START = 75;
 const TIME_BONUS = [0, 66, 64, 62, 60];
 const GEARS = [0, 0.16, 0.34, 0.54, 0.76, 1.0001];
-const LONG_SIDE = STYLE.res; // internal render resolution (long side)
+const LONG_SIDE = 960;      // internal render resolution (long side)
 
 // ---------------------------------------------------------------------------
 // DOM + canvas
@@ -1088,12 +1088,11 @@ function drawSegment(seg, fogC, f) {
   strip((h) => -h - 0.16, 0.16, rc);
   strip((h) => h + 0.16, 0.16, rc);
   quad(p1.x, y1, u1 * hw1, p2.x, y2, u2 * hw2, rgbStr(seg.road, fogC, f));
-  if (STYLE.ink) {
-    const ic = rgbStr(STYLE.ink, fogC, f);
-    for (const sg of [-1, 1]) {
-      strip((h) => sg * h, STYLE.inkW, ic);
-      strip((h) => sg * (h + 0.32), STYLE.inkW, ic);
-    }
+  // thin ink lines along the road and rumble edges
+  const ic = rgbStr(STYLE.ink, fogC, f);
+  for (const sg of [-1, 1]) {
+    strip((h) => sg * h, STYLE.inkW, ic);
+    strip((h) => sg * (h + 0.32), STYLE.inkW, ic);
   }
 
   const lc = rgbStr(seg.lane, fogC, f);
@@ -1110,7 +1109,7 @@ function drawSegment(seg, fogC, f) {
   }
   // centre
   if (seg.center === 'barrier' || m1 > 0.01) {
-    strip(() => 0, m1, rgbStr(STYLE.barrier ? STYLE.barrier[0] : mix3(seg.road, [190, 188, 182], 0.45), fogC, f));
+    strip(() => 0, m1, rgbStr(mix3(seg.road, [190, 188, 182], 0.45), fogC, f));
     strip((h, m) => -m - 0.035, 0.014, yc);
     strip((h, m) => m + 0.035, 0.014, yc);
   } else if (seg.center === 'double') {
@@ -1129,7 +1128,7 @@ function drawBarrier(seg, fogC, f) {
   const h1 = p1.scale * BARRIER_H * yk, h2 = p2.scale * BARRIER_H * yk;
   const b1 = p1.u * 0.06, b2 = p2.u * 0.06;
   const face = p1.x < W / 2 ? 1 : -1;
-  const col = STYLE.barrier ? STYLE.barrier[0] : seg.alt ? [178, 176, 170] : [168, 166, 160];
+  const col = seg.alt ? [178, 176, 170] : [168, 166, 160];
   ctx.fillStyle = rgbStr(col, fogC, f);
   ctx.beginPath();
   ctx.moveTo(p1.x + face * b1, y1);
@@ -1138,12 +1137,10 @@ function drawBarrier(seg, fogC, f) {
   ctx.lineTo(p1.x + face * b1 * 0.35, y1 - h1);
   ctx.closePath();
   ctx.fill();
-  if (STYLE.ink) {
-    ctx.strokeStyle = rgbStr(STYLE.ink, fogC, f);
-    ctx.lineWidth = Math.max(1, p1.u * STYLE.inkW * 0.5);
-    ctx.stroke();
-  }
-  ctx.fillStyle = rgbStr(STYLE.barrier ? STYLE.barrier[1] : [222, 220, 214], fogC, f);
+  ctx.strokeStyle = rgbStr(STYLE.ink, fogC, f);
+  ctx.lineWidth = Math.max(1, p1.u * STYLE.inkW * 0.5);
+  ctx.stroke();
+  ctx.fillStyle = rgbStr([222, 220, 214], fogC, f);
   ctx.beginPath();
   ctx.moveTo(p1.x - b1 * 0.35, y1 - h1);
   ctx.lineTo(p1.x + b1 * 0.35, y1 - h1);
@@ -1392,10 +1389,9 @@ function resize() {
   xk = Math.min(0.667 * H, 0.62 * W);
   yk = xk * 0.75;
   cy = H - yk - (portrait ? H * 0.2 : 0);
-  ctx.imageSmoothingEnabled = STYLE.smooth;
+  ctx.imageSmoothingEnabled = true;
   skyCache.clear();
   document.body.classList.toggle('portrait', portrait);
-  document.body.classList.toggle('pixelated', !STYLE.smooth);
   // Landscape only: turning a phone upright mid-race pauses it behind the rotate screen.
   if (portrait && isTouch && (state === 'playing' || state === 'countdown')) togglePause();
 }
@@ -1665,7 +1661,7 @@ function frame(now) {
     acc -= STEP;
   }
   render();
-  postFrame(ctx, cvs, W, H, { speed: state === 'title' ? 0 : speed / MAX, boosting, cx: W / 2, cy });
+  postFrame(ctx, W, H, { speed: state === 'title' ? 0 : speed / MAX, boosting, cx: W / 2, cy });
   if (state !== 'title' && state !== 'results') updateHud();
   requestAnimationFrame(frame);
 }

@@ -271,8 +271,3 @@ body.touch.portrait .rotate-lock { display: flex; }
   .res-body .times { flex: 1; margin: 0; }
   .best { margin: 2px 0; font-size: 14px; }
 }
-
-body.pixelated #game {
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-}
