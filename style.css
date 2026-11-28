@@ -93,6 +93,12 @@ body { position: fixed; inset: 0; }
 .gearbox { font-size: 14px; color: var(--cyan); margin-left: 6px; }
 #rev { height: 7px; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.5); border-radius: 4px; overflow: hidden; }
 #revFill { height: 100%; width: 100%; transform-origin: left; background: linear-gradient(90deg, #2ae8ff, #fff27a 70%, #ff2e88); transform: scaleX(0); }
+#turbo { position: relative; height: 12px; margin-top: 5px; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.5); border-radius: 4px; overflow: hidden; }
+#turboFill { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(90deg, #1e6bff, #2ae8ff); transform: scaleX(1); }
+#turbo span { position: relative; display: block; font-size: 9px; line-height: 12px; letter-spacing: 2px; text-align: center; color: #fff; text-shadow: 1px 1px 0 #000; }
+#turbo.ready { border-color: #2ae8ff; }
+#turbo.on { box-shadow: 0 0 10px #2ae8ff; }
+#turbo.on #turboFill { background: linear-gradient(90deg, #ff8c42, #fff27a); }
 
 #fork {
   position: absolute;
@@ -153,6 +159,9 @@ body:not(.portrait) .tbtn { width: 15vh; height: 15vh; max-width: 110px; max-hei
 #controls.tilt #tLeft, #controls.tilt #tRight { display: none; }
 #controls.tilt #tBrake { left: calc(var(--sal) + 16px); right: auto; }
 #controls.tilt #tGas { display: flex; left: auto; right: calc(var(--sar) + 16px); }
+/* Turbo sits above the bottom-left pedal in every layout. */
+#tTurbo { left: calc(var(--sal) + 16px); bottom: calc(var(--sab) + 18px + var(--tb) + var(--tg)); font-size: 12px; border-color: rgba(42,232,255,.8); }
+#tTurbo.on { background: rgba(42,232,255,.55); }
 
 body.touch #speedo { bottom: calc(var(--sab) + 18px + max(64px, min(15vh, 110px)) + 12px); width: 150px; }
 body.touch.portrait #speedo { bottom: calc(var(--sab) + 18px + max(64px, min(19vw, 120px)) + 16px); left: 50%; right: auto; transform: translateX(-50%); }

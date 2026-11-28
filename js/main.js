@@ -1,5 +1,5 @@
 import {
-  THEMES, PYRAMID, getSprite, variantKey, playerSprites, PLAYER_WW, carSprites,
+  THEMES, PYRAMID, getSprite, variantKey, playerSprites, PLAYER_WW, carModels,
   makeLayer, drawSky, rng, LAYER_W, LAYER_H,
 } from './art.js?v=__BUILD__';
 import { AudioSys, STATIONS } from './audio.js?v=__BUILD__';
@@ -34,22 +34,27 @@ async function checkForUpdate() {
 // ---------------------------------------------------------------------------
 const SEG = 200;            // segment length (world units)
 const RUMBLE = 3;           // segments per rumble strip
-const ROAD_W = 2000;        // half road width
-const LANES = 3;
+const ROAD_W = 2000;        // world units per road unit (lateral offsets are in road units)
+const LANE = 0.7;           // lane width (road units)
 const CAM_H = 1000;
 const FOV = 100;
 const DRAW = 300;           // segments drawn
 const FOG = 5;
 const CAM_DEPTH = 1 / Math.tan(((FOV / 2) * Math.PI) / 180);
 const PLAYER_Z = CAM_H * CAM_DEPTH;
-const MAX = 12000;          // top speed (world units / s)
+const MAX = 15000;          // top speed (world units / s)
+const TURBO_TOP = MAX * 1.35;
+const TURBO_BURN = 1 / 3.2; // gauge per second while boosting (full tank = 3.2 s)
+const TURBO_REFILL = 0.045; // gauge per second while not boosting
+const PLEN = SEG * 0.7;     // player car length (z)
+const BARRIER_H = 380;      // central barrier height (world units)
 const BRAKE = MAX / 1.1;
 const DECEL = MAX / 7;
 const OFF_DECEL = MAX / 1.8;
 const OFF_LIMIT = MAX / 4;
 const CENTRIFUGAL = 0.26;
 const PLAYER_W = PLAYER_WW / ROAD_W;
-const STAGE_BODY = 2700;
+const STAGE_BODY = 3300;
 const LEADIN = 200;
 const TAIL = 440;
 const TIME_START = 75;
@@ -119,6 +124,7 @@ function addSegment(curve, y) {
     p2: { world: { y, z: (n + 1) * SEG }, camera: {}, screen: {} },
     curve, sprites: [], cars: [],
     ta: 0, tb: 0, bl: 0,
+    rt: 'two', n: 1, med: 0, hw: LANE, barrier: false, center: 'dash',
   });
 }
 
@@ -147,7 +153,8 @@ function colorize(from, to, a, b, blendStart, blendLen) {
     s.ta = a; s.tb = b; s.bl = t;
     s.road = mix3(A.rgb.road[alt], B.rgb.road[alt], t);
     s.rumble = mix3(A.rgb.rumble[alt], B.rgb.rumble[alt], t);
-    s.lane = alt ? null : mix3(A.rgb.lane, B.rgb.lane, t);
+    s.alt = alt;
+    s.lane = mix3(A.rgb.lane, B.rgb.lane, t);
     s.gl = mix3(groundColor(A, -1, alt), groundColor(B, -1, alt), t);
     s.gr = mix3(groundColor(A, 1, alt), groundColor(B, 1, alt), t);
     const ga = (A.grid ? 1 - t : 0) + (B.grid ? t : 0);
@@ -229,6 +236,11 @@ function buildStage(st) {
   addRoad(90, TAIL - 180, 90, final ? 0 : (r() < 0.5 ? -1.5 : 1.5), 0);
   st.end = segments.length;
 
+  st.roads = pickRoads(st, r);
+  const mid = st.start + Math.floor((st.cp - LEADIN - st.start) * (0.4 + r() * 0.2));
+  setRoad(st.start, mid, st.roads[0], st.roads[0]);
+  setRoad(mid, st.end, st.roads[0], st.roads[1]);
+
   colorize(st.start, st.end, st.theme, st.theme, 0, 1);
   decorate(st.start + (st.row === 0 ? 20 : 0), st.cp - LEADIN + 20, st.theme, 1, r() * 1e9);
   if (st.row === 0) addSprite(10, 'arch:START', 0);
@@ -264,6 +276,8 @@ function decideFork(st, goRight) {
   decorate(st.cp + 290, st.end, next.theme, 0.8, trackSeed * 77 + st.row);
   buildStage(next);
   stages.push(next);
+  // Out of sight past the checkpoint, change over to the next stage's road.
+  setRoad(st.cp + 230, st.end, st.roads[1], next.roads[0]);
   sound.click();
 }
 
@@ -273,6 +287,57 @@ function resetTrack() {
   stages = [newStage(0, 0)];
   buildStage(stages[0]);
 }
+
+// ---------------------------------------------------------------------------
+// Road types (US: traffic drives on the right; the player's side is +x)
+// ---------------------------------------------------------------------------
+const ROADS = {
+  two: { n: 1, med: 0, center: 'dash' },          // 2-lane, one each way, passing allowed
+  four: { n: 2, med: 0, center: 'double' },       // 4-lane undivided
+  dual: { n: 2, med: 0.17, center: 'barrier' },   // divided highway: 2 + 2 with a barrier
+  freeway: { n: 3, med: 0.22, center: 'barrier' }, // 3 + 3 with a central barrier
+};
+const roadHW = (t) => t.med + t.n * LANE;
+
+// Lay a road type over segments [from, to), blending in from type a over `trans` segments.
+function setRoad(from, to, a, b, trans = 70) {
+  const A = ROADS[a], B = ROADS[b];
+  for (let i = from; i < to && i < segments.length; i++) {
+    const s = segments[i];
+    const t = a === b ? 1 : clamp((i - from) / trans, 0, 1);
+    const e = easeInOut(0, 1, t);
+    const T = t < 0.5 ? A : B;
+    s.rt = t < 0.5 ? a : b;
+    s.n = T.n;
+    s.med = lerp(A.med, B.med, e);
+    s.hw = lerp(roadHW(A), roadHW(B), e);
+    s.barrier = s.med > 0.07;
+    s.center = s.barrier ? 'barrier' : (T.center === 'barrier' ? 'double' : T.center);
+  }
+}
+
+function pickRoads(st, r) {
+  const d = st.diff;
+  const w = { freeway: Math.max(0.2, 1.6 - d), dual: 1.1, four: 0.6 + d * 0.6, two: 0.3 + d * 1.3 };
+  const pick = (except) => {
+    const keys = Object.keys(w).filter((k) => k !== except);
+    let x = r() * keys.reduce((a, k) => a + w[k], 0);
+    for (const k of keys) if ((x -= w[k]) <= 0) return k;
+    return keys[0];
+  };
+  const a = st.row === 0 ? 'freeway' : pick();
+  let b = pick(a);
+  // The fork comes at the end of the second section; it needs at least two lanes your way.
+  if (b === 'two') b = a === 'two' ? 'four' : a;
+  return a === b ? [a, b === 'dual' ? 'freeway' : 'dual'] : [a, b];
+}
+
+// Lateral position of a lane centre. side +1 = the player's carriageway, lane 0 = innermost.
+const laneX = (seg, side, lane) => side * (seg.med + (Math.min(lane, seg.n - 1) + 0.5) * LANE);
+// Roadside sprite offsets are stored relative to a road of half-width 1: keep their distance past the edge.
+const sprX = (seg, off) => (off === 0 ? 0 : Math.sign(off) * (seg.hw + Math.abs(off) - 1));
+// Where the fork splits your carriageway: keep to the left lanes or the right lanes.
+const forkSplit = (seg) => seg.med + LANE * Math.ceil(seg.n / 2);
 
 const findSegment = (z) => segments[clamp(Math.floor(z / SEG), 0, segments.length - 1)];
 
@@ -292,12 +357,17 @@ let gear = 1, rpm = 0;
 let lastBeep = 0;
 let braking = false;
 let rain = [];
+let turbo = 1, boosting = false, wipeT = 0, invuln = 0, scrapeT = 0, pzPrev = 0;
+let speedLines = [];
 
 function resetRun() {
   resetTrack();
   position = 0; speed = 0; playerX = 0; steerVal = 0;
   timeLeft = TIME_START; score = 0; stageIdx = 0; stageTime = 0; totalTime = 0; stageTimes = [];
   crashTimer = 0; shake = 0; particles = []; bgOff = [0, 0];
+  turbo = 1; boosting = false; wipeT = 0; invuln = 0;
+  playerX = laneX(segments[0], 1, 0);
+  pzPrev = PLAYER_Z;
   spawnTraffic();
 }
 
@@ -306,64 +376,161 @@ function resetRun() {
 // ---------------------------------------------------------------------------
 function trafficCount() {
   const st = stages[stageIdx] || stages[0];
-  return Math.round(12 + st.diff * 14);
+  return Math.round(16 + st.diff * 16);
 }
 
-function makeCar(z) {
-  const sprs = carSprites();
-  const lane = Math.floor(Math.random() * LANES) - 1;
-  const spr = sprs[Math.floor(Math.random() * sprs.length)];
+function makeCar(z, dir) {
+  const models = carModels();
+  const m = models[Math.floor(Math.random() * models.length)];
+  const seg = findSegment(z);
+  if (dir === undefined) dir = Math.random() < 0.42 ? -1 : 1;
+  // Lorries and slow cars keep right (the outer lanes); quicker cars spread across.
+  const slow = m.truck || Math.random() < 0.35;
+  const lane = slow ? seg.n - 1 : Math.floor(Math.random() * seg.n);
+  const base = MAX * (m.truck ? 0.28 + Math.random() * 0.1 : slow ? 0.33 + Math.random() * 0.1 : 0.42 + Math.random() * 0.22);
+  const spr = dir > 0 ? m.rear : m.front;
   return {
-    z, offset: lane * 0.66 + (Math.random() - 0.5) * 0.1, target: lane * 0.66,
-    speed: MAX * (0.3 + Math.random() * 0.3), base: 0, spr, w: spr.ww / ROAD_W,
-    timer: 2 + Math.random() * 6,
+    z, zp: z, dir, side: dir, lane, home: lane, spr, w: spr.ww / ROAD_W,
+    len: m.truck ? SEG * 1.6 : SEG * 0.5,
+    speed: base, base, offset: laneX(seg, dir, lane),
+    eager: Math.random() < 0.65, cool: 1 + Math.random() * 4, passT: 0,
+    state: 'drive', kz: 0, vx: 0, rot: 0, vr: 0,
   };
 }
 
 function spawnTraffic() {
   cars = [];
   const n = trafficCount();
-  for (let i = 0; i < n; i++) {
-    const c = makeCar(PLAYER_Z + (40 + (i * 520) / n + Math.random() * 20) * SEG);
-    c.base = c.speed;
-    cars.push(c);
+  for (let i = 0; i < n; i++) cars.push(makeCar(PLAYER_Z + (40 + (i * 520) / n + Math.random() * 20) * SEG));
+}
+
+// The player, as traffic sees it.
+const me = { z: 0, offset: 0, dir: 1, speed: 0, state: 'drive', player: true };
+
+// Is lane (side, lane) free from `back` to `fwd` segments around car c (measured along c's travel)?
+function laneClear(c, seg, side, lane, back, fwd) {
+  const x = laneX(seg, side, lane);
+  for (const o of cars) {
+    if (o === c || o.state !== 'drive' || Math.abs(o.offset - x) > 0.6) continue;
+    const d = ((o.z - c.z) * c.dir) / SEG;
+    if (d > back && d < fwd) return false;
   }
+  const d = ((me.z - c.z) * c.dir) / SEG;
+  return !(Math.abs(me.offset - x) < 0.7 && d > back && d < fwd);
+}
+
+// Before pulling into the oncoming lane of a 2-lane road: nothing coming for a long way.
+function oncomingClear(c, seg) {
+  const x = laneX(seg, -c.dir, 0);
+  for (const o of cars) {
+    if (o.dir === c.dir || o.state !== 'drive' || Math.abs(o.offset - x) > 0.6) continue;
+    const d = ((o.z - c.z) * c.dir) / SEG;
+    if (d > -3 && d < 170) return false;
+  }
+  // The player closes fast; only pull out when they're near the horizon or behind.
+  const d = ((me.z - c.z) * c.dir) / SEG;
+  return !(d > -3 && d < (c.dir < 0 ? 230 : 170));
+}
+
+function tryOvertake(c, seg, ahead) {
+  c.cool = 0.6;
+  if (!c.eager) return;
+  if (seg.n >= 2 && ahead.n >= 2) {
+    // Pass on the left (toward the centre); now and then on the right.
+    const opts = [];
+    if (c.lane > 0) opts.push(c.lane - 1);
+    if (c.lane < seg.n - 1 && (c.lane === 0 || Math.random() < 0.25)) opts.push(c.lane + 1);
+    for (const lane of opts) {
+      if (laneClear(c, seg, c.side, lane, -5, 14)) {
+        c.lane = lane; c.passT = 0;
+        return;
+      }
+    }
+  } else if (seg.n === 1 && ahead.n === 1 && !seg.barrier && !ahead.barrier && Math.random() < 0.35) {
+    if (laneClear(c, seg, -c.dir, 0, -4, 12) && oncomingClear(c, seg)) {
+      c.side = -c.dir; c.passT = 0;
+      return;
+    }
+    c.cool = 1 + Math.random() * 2;
+  }
+}
+
+function updateWreck(c, dt) {
+  c.z += c.kz * dt;
+  c.kz *= Math.exp(-1.6 * dt);
+  c.offset += c.vx * dt;
+  c.vx *= Math.exp(-1.1 * dt);
+  c.rot += c.vr * dt;
+  c.vr *= Math.exp(-1.8 * dt);
+  const seg = findSegment(c.z);
+  const sd = Math.sign(c.offset - c.vx * dt) || 1;
+  // Slam into the central barrier and stop there.
+  if (seg.barrier && Math.sign(c.vx) === -sd && Math.abs(c.offset) < seg.med + c.w / 2) {
+    c.offset = sd * (seg.med + c.w / 2);
+    c.vx = 0; c.vr *= 0.3;
+  }
+  if (Math.abs(c.offset) > seg.hw + 1.4) c.vx = 0;
 }
 
 function updateCars(dt) {
   const pz = position + PLAYER_Z;
+  me.z = pz; me.offset = playerX; me.speed = speed;
   const trackEnd = segments.length * SEG;
   const want = trafficCount();
-  while (cars.length < want) {
-    const c = makeCar(pz + (DRAW - 10 + Math.random() * 100) * SEG);
-    c.base = c.speed;
-    cars.push(c);
-  }
+  while (cars.length < want) cars.push(makeCar(pz + (DRAW - 10 + Math.random() * 100) * SEG));
   for (const c of cars) {
-    // follow slower cars in the same lane
-    let sp = c.base;
-    for (const o of cars) {
-      if (o === c) continue;
-      const dz = o.z - c.z;
-      if (dz > 0 && dz < SEG * 12 && Math.abs(o.offset - c.offset) < 0.5) {
-        sp = Math.min(sp, o.speed);
-        if (c.timer > 1) c.timer = 0.5;
+    c.zp = c.z;
+    if (c.state !== 'drive') {
+      updateWreck(c, dt);
+    } else {
+      const seg = findSegment(c.z);
+      const ahead = findSegment(c.z + c.dir * 45 * SEG);
+      // A lane is ending: merge in.
+      const nMax = Math.min(seg.n, ahead.n);
+      if (c.lane >= nMax) { c.lane = nMax - 1; c.home = Math.min(c.home, c.lane); }
+      const wrongSide = c.side !== c.dir;
+      if (wrongSide && (seg.n > 1 || seg.barrier || ahead.barrier)) c.side = c.dir;
+
+      // Nearest thing ahead in my lane.
+      let lead = null, leadD = Infinity, threat = Infinity;
+      const look = (o) => {
+        if (o === c || o.state !== 'drive' || Math.abs(o.offset - c.offset) > 0.55) return;
+        const d = (o.z - c.z) * c.dir;
+        if (d <= 0) return;
+        if (o.dir === c.dir) { if (d < leadD) { lead = o; leadD = d; } } else threat = Math.min(threat, d);
+      };
+      for (const o of cars) look(o);
+      look(me);
+
+      const passing = c.side !== c.dir || c.lane !== c.home;
+      let target = c.base * (passing ? 1.15 : 1);
+      if (lead && leadD < 12 * SEG) {
+        target = Math.min(target, lead.speed * (leadD < 4 * SEG ? 0.85 : 1));
+        if (c.cool <= 0 && !lead.player && c.base > lead.speed * 1.08) tryOvertake(c, seg, ahead);
       }
+      // Something heading straight for me while I'm in the oncoming lane: duck back in.
+      if (c.side !== c.dir && threat < 90 * SEG) { c.side = c.dir; target *= 0.8; }
+
+      if (passing) {
+        c.passT += dt;
+        const back = c.side !== c.dir ? 0 : -3;
+        if ((c.passT > 1.2 && laneClear(c, seg, c.dir, c.home, back - 3, 5)) || c.passT > 8) {
+          if (c.side !== c.dir || Math.random() < 0.7) { c.side = c.dir; c.lane = Math.min(c.home, seg.n - 1); }
+          else c.home = c.lane; // happy to stay in this lane
+          c.cool = 3 + Math.random() * 7;
+        }
+      }
+      c.speed = lerp(c.speed, target, dt * (target < c.speed ? 3 : 1.2));
+      c.z += c.dir * c.speed * dt;
+      c.cool -= dt;
+      const tx = laneX(seg, c.side, c.lane);
+      c.offset += clamp(tx - c.offset, -0.85 * dt, 0.85 * dt);
     }
-    c.speed = lerp(c.speed, sp, dt * 2);
-    c.z += c.speed * dt;
-    c.timer -= dt;
-    if (c.timer <= 0) {
-      c.timer = 3 + Math.random() * 6;
-      const lane = Math.round(c.target / 0.66) + (Math.random() < 0.5 ? -1 : 1);
-      c.target = clamp(lane, -1, 1) * 0.66;
-    }
-    c.offset += clamp(c.target - c.offset, -0.45 * dt, 0.45 * dt);
     const rel = c.z - pz;
-    if (rel < -40 * SEG || rel > 650 * SEG || c.z > trackEnd - SEG * 5) {
+    const gone = c.state === 'drive' ? rel < -40 * SEG || rel > 650 * SEG : rel < -20 * SEG || rel > 650 * SEG;
+    if (gone || c.z > trackEnd - SEG * 5) {
       Object.assign(c, makeCar(pz + (DRAW - 10 + Math.random() * 120) * SEG));
-      c.base = c.speed;
-      if (c.z > trackEnd - SEG * 5) c.z = pz - 60 * SEG; // park behind until track grows
+      if (c.z > trackEnd - SEG * 5) c.z = c.zp = pz - 60 * SEG; // park behind until track grows
     }
   }
   if (cars.length > want + 4) cars.length = want;
@@ -373,7 +540,7 @@ function updateCars(dt) {
 // Input
 // ---------------------------------------------------------------------------
 const keys = {};
-const touch = { left: false, right: false, gas: false, brake: false };
+const touch = { left: false, right: false, gas: false, brake: false, turbo: false };
 let tiltSteer = 0, tiltNeutral = null, tiltRaw = 0, tiltListening = false;
 // Screen roll relative to gravity (radians, + = device rolled left) and the smoothed value the
 // renderer counter-rotates by so the road stays level with the real horizon.
@@ -398,13 +565,13 @@ addEventListener('keyup', (e) => (keys[e.code] = false));
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 const controls = $('controls');
-const TBTNS = [['tLeft', 'left'], ['tRight', 'right'], ['tBrake', 'brake'], ['tGas', 'gas']];
+const TBTNS = [['tLeft', 'left'], ['tRight', 'right'], ['tBrake', 'brake'], ['tGas', 'gas'], ['tTurbo', 'turbo']];
 // Each touch goes to the nearest visible button on the same half of the screen, so a press on a
 // button always hits that button, the split between two neighbours sits halfway between them,
 // and a slightly missed thumb still counts.
 function readTouches(e) {
   e.preventDefault();
-  touch.left = touch.right = touch.gas = touch.brake = false;
+  touch.left = touch.right = touch.gas = touch.brake = touch.turbo = false;
   const half = innerWidth / 2;
   const btns = [];
   for (const [id, key] of TBTNS) {
@@ -470,7 +637,9 @@ async function enableTilt() {
 }
 
 function readInput() {
-  let steer = 0, gas = false, brake = false;
+  let steer = 0, gas = false, brake = false, boost = false;
+  if (keys.ShiftLeft || keys.ShiftRight || keys.KeyX || keys.KeyN) boost = true;
+  if (touch.turbo) boost = true;
   if (keys.ArrowLeft || keys.KeyA) steer -= 1;
   if (keys.ArrowRight || keys.KeyD) steer += 1;
   if (keys.ArrowUp || keys.KeyW || keys.Space) gas = true;
@@ -488,9 +657,11 @@ function readInput() {
     if (p.buttons[15] && p.buttons[15].pressed) steer += 1;
     if ((p.buttons[0] && p.buttons[0].pressed) || (p.buttons[7] && p.buttons[7].value > 0.2)) gas = true;
     if ((p.buttons[1] && p.buttons[1].pressed) || (p.buttons[6] && p.buttons[6].value > 0.2)) brake = true;
+    if ((p.buttons[2] && p.buttons[2].pressed) || (p.buttons[5] && p.buttons[5].pressed)) boost = true;
   }
   if (isTouch && settings.autoGas && !brake && controls.classList.contains('active')) gas = true;
-  return { steer: clamp(steer, -1, 1), gas, brake };
+  if (boost) gas = true;
+  return { steer: clamp(steer, -1, 1), gas, brake, boost };
 }
 
 // ---------------------------------------------------------------------------
@@ -504,14 +675,15 @@ function overlap(x1, w1, x2, w2, pct = 1) {
 function update(dt) {
   const inp = readInput();
   const playing = state === 'playing';
-  let { steer, gas, brake } = inp;
+  let { steer, gas, brake, boost } = inp;
 
   if (state === 'title') {
-    // attract mode: auto-drive
+    // attract mode: auto-drive in the right-hand lane
     const seg = findSegment(position + PLAYER_Z);
-    steer = clamp(-playerX * 2 + seg.curve * 0.5, -1, 1);
+    steer = clamp((laneX(seg, 1, seg.n - 1) - playerX) * 2 + seg.curve * 0.5, -1, 1);
     gas = speed < MAX * 0.6;
     brake = false;
+    boost = false;
     if (position > (segments.length - DRAW - 50) * SEG) { position = 0; spawnTraffic(); }
   } else if (state === 'countdown') {
     countdown -= dt;
@@ -526,8 +698,10 @@ function update(dt) {
     return;
   } else if (state === 'timeup' || state === 'goal') {
     gas = false;
+    boost = false;
     brake = state === 'goal' && speed > MAX * 0.3;
-    steer = clamp(-playerX * 1.5, -1, 1);
+    const seg = findSegment(position + PLAYER_Z);
+    steer = clamp((laneX(seg, 1, 0) - playerX) * 1.5, -1, 1);
     endTimer += dt;
     if (endTimer > (state === 'goal' ? 4 : 3) && speed < MAX * 0.4) showResults(state === 'goal');
   } else if (state !== 'playing') {
@@ -537,13 +711,34 @@ function update(dt) {
   if (crashTimer > 0) {
     crashTimer -= dt;
     gas = false;
+    boost = false;
     steer = 0;
-    if (crashTimer <= 0) playerX = clamp(playerX, -0.9, 0.9);
+    if (crashTimer <= 0) {
+      const s0 = findSegment(position + PLAYER_Z);
+      playerX = clamp(playerX, -s0.hw + 0.3, s0.hw - 0.3);
+    }
   }
+  if (wipeT > 0) {
+    wipeT -= dt;
+    gas = false; boost = false; brake = false; steer = 0;
+    speed = Math.max(0, speed - MAX * 1.1 * dt);
+    if (wipeT <= 0) respawnAfterWipeout();
+  }
+  invuln = Math.max(0, invuln - dt);
+
+  // turbo
+  boosting = boost && turbo > 0.02 && speed > MAX * 0.15;
+  if (boosting) {
+    if (!lastBoost) sound.turbo();
+    turbo = Math.max(0, turbo - TURBO_BURN * dt);
+  } else if (playing) {
+    turbo = Math.min(1, turbo + TURBO_REFILL * dt);
+  }
+  lastBoost = boosting;
 
   const seg = findSegment(position + PLAYER_Z);
   const sp = speed / MAX;
-  const dx = dt * 2 * sp;
+  const dx = dt * 2 * Math.min(sp, 1.1);
 
   // smooth digital steering
   const rate = steer === 0 ? 10 : 7;
@@ -554,17 +749,19 @@ function update(dt) {
   playerX += dx * steerVal * 1.05;
   playerX -= dx * sp * seg.curve * CENTRIFUGAL;
 
-  const accel = MAX * (0.34 - 0.24 * sp);
-  if (gas) speed += accel * dt;
+  const top = boosting ? TURBO_TOP : MAX;
+  const accel = boosting ? MAX * 0.55 : MAX * (0.34 - 0.24 * Math.min(sp, 1));
+  if (gas && speed < top) speed += accel * dt;
   else if (brake) speed -= BRAKE * dt;
   else speed -= DECEL * dt;
+  if (speed > top) speed -= DECEL * 1.5 * dt; // bleed off after a boost
   braking = brake && speed > 0;
 
   // slope: lose a little speed uphill, gain downhill
   const slope = (seg.p2.world.y - seg.p1.world.y) / SEG;
   speed -= slope * MAX * 0.12 * dt;
 
-  const offroad = Math.abs(playerX) > 1;
+  const offroad = Math.abs(playerX) > seg.hw;
   if (offroad) {
     if (speed > OFF_LIMIT) speed -= OFF_DECEL * dt;
     if (speed > 400) {
@@ -575,7 +772,7 @@ function update(dt) {
     for (const s of seg.sprites) {
       if (!s.s.cw) continue;
       const sw = (s.s.ww / ROAD_W) * s.s.cw;
-      const sx = s.offset + Math.sign(s.offset) * (s.s.ww / ROAD_W) * 0.5;
+      const sx = sprX(seg, s.offset) + Math.sign(s.offset) * (s.s.ww / ROAD_W) * 0.5;
       if (overlap(playerX, PLAYER_W, sx, sw)) {
         if (speed > MAX * 0.45 && crashTimer <= 0) {
           crashTimer = 1.3;
@@ -594,24 +791,45 @@ function update(dt) {
     }
   }
 
-  // traffic collisions
-  const pz = position + PLAYER_Z;
-  for (const c of cars) {
-    const rel = c.z - pz;
-    if (rel > -SEG * 0.3 && rel < SEG * 0.7 && speed > c.speed && overlap(playerX, PLAYER_W, c.offset, c.w, 0.8)) {
-      if (state !== 'title') sound.bump();
-      shake = 8;
-      sparks(8);
-      speed = c.speed * 0.75;
-      position = c.z - PLAYER_Z - SEG * 0.75;
-      playerX += playerX < c.offset ? -0.08 : 0.08;
-      if (speed < MAX * 0.2 && crashTimer <= 0 && sp > 0.7) crashTimer = 0.6;
-      break;
+  // central barrier: scrape along it, never through it
+  scrapeT = Math.max(0, scrapeT - dt);
+  if (seg.barrier) {
+    const lim = seg.med + PLAYER_W * 0.5;
+    if (Math.abs(playerX) < lim) {
+      playerX = (playerX >= 0 ? 1 : -1) * lim;
+      if (speed > MAX * 0.15) {
+        speed -= speed * 0.9 * dt;
+        shake = Math.max(shake, 4);
+        if (Math.random() < 0.5) sparks(2, -Math.sign(playerX));
+        if (scrapeT <= 0 && state !== 'title') { sound.bump(); scrapeT = 0.35; }
+      }
     }
   }
 
-  playerX = clamp(playerX, -3, 3);
-  speed = clamp(speed, 0, MAX);
+  // traffic collisions (swept, so fast closing speeds can't tunnel through)
+  const pz = position + PLAYER_Z;
+  if (state !== 'title' && wipeT <= 0) {
+    for (const c of cars) {
+      if (c.state !== 'drive') continue;
+      const relNow = c.z - pz, relPrev = c.zp - pzPrev;
+      // Overtook a car going our way: a little turbo for the trouble.
+      if (c.dir > 0 && relPrev > 0 && relNow <= 0 && Math.abs(c.offset - playerX) < 1.1) turbo = Math.min(1, turbo + 0.04);
+      if (c.dir < 0 && relPrev > 0 && relNow <= 0 && Math.abs(c.offset - playerX) < 1.2) sound.swish();
+      if (invuln > 0) continue;
+      if (Math.max(relNow, relPrev) <= -c.len || Math.min(relNow, relPrev) >= PLEN) continue;
+      if (!overlap(playerX, PLAYER_W, c.offset, c.w, 0.8)) continue;
+      if (c.dir < 0) { wipeout(c); break; }
+      if (relPrev > PLEN * 0.4 && speed > c.speed) { rearEnd(c); break; }
+      // side-swipe: bounce apart
+      playerX += playerX < c.offset ? -0.06 : 0.06;
+      speed *= 0.96;
+      if (scrapeT <= 0) { sound.bump(); scrapeT = 0.3; shake = 4; }
+    }
+  }
+  pzPrev = pz;
+
+  playerX = clamp(playerX, -seg.hw - 2, seg.hw + 2);
+  speed = clamp(speed, 0, TURBO_TOP);
 
   updateCars(dt);
 
@@ -621,16 +839,16 @@ function update(dt) {
   bgOff[1] = (bgOff[1] + seg.curve * travelled * 0.0016) % 1;
 
   // gears & audio
-  const s2 = speed / MAX;
+  const s2 = Math.min(1, speed / MAX);
   gear = 1;
   while (gear < 5 && s2 >= GEARS[gear]) gear++;
   const lo = GEARS[gear - 1], hi = GEARS[gear];
-  const target = (gear === 1 ? 0.15 : 0.35) + 0.65 * clamp((s2 - lo) / (hi - lo), 0, 1);
+  const target = (gear === 1 ? 0.15 : 0.35) + 0.65 * clamp((s2 - lo) / (hi - lo), 0, 1) + (speed > MAX ? (speed - MAX) / MAX : 0);
   rpm = lerp(rpm, target, dt * 10);
   const audible = state !== 'title';
   sound.engine(rpm, gas ? 1 : 0, audible);
-  const skidAmt = Math.abs(seg.curve) * s2 > 2.6 || (Math.abs(steerVal) > 0.8 && s2 > 0.85 && Math.abs(seg.curve) > 1.5) ? 1 : 0;
-  sound.skid(audible && !offroad ? skidAmt * s2 : 0);
+  const skidAmt = wipeT > 0 || Math.abs(seg.curve) * s2 > 2.6 || (Math.abs(steerVal) > 0.8 && s2 > 0.85 && Math.abs(seg.curve) > 1.5) ? 1 : 0;
+  sound.skid(audible && !offroad ? skidAmt * Math.max(s2, wipeT > 0 ? 0.8 : 0) : 0);
   sound.rumble(audible && offroad ? s2 : 0);
 
   if (playing) {
@@ -655,15 +873,70 @@ function update(dt) {
     p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.life -= dt;
   }
   particles = particles.filter((p) => p.life > 0);
+  // a touch of shake at the very top end
+  if (state !== 'title' && speed > MAX * 0.9) shake = Math.max(shake, (speed / MAX - 0.9) * (boosting ? 9 : 4));
   shake = Math.max(0, shake - dt * 20);
   flash = Math.max(0, flash - dt * 2);
+}
+let lastBoost = false;
+
+// Rear-ending a car going your way: you lose speed, they get shoved off the road.
+function rearEnd(c) {
+  const v = speed;
+  speed = Math.max(c.speed * 0.8, speed * 0.55);
+  sound.bump();
+  sound.crash();
+  shake = 10;
+  sparks(12);
+  c.state = 'knocked';
+  c.kz = Math.max(c.speed, v * 0.85);
+  const sd = c.offset >= playerX - 0.05 ? 1 : -1;
+  c.vx = sd * (2.4 + Math.random() * 1.2);
+  c.vr = sd * (2 + Math.random() * 2);
+  score += 500;
+  showMsg('TAKEDOWN +500', 900);
+}
+
+// Head-on with oncoming traffic: total wipeout.
+function wipeout(c) {
+  sound.crash();
+  setTimeout(() => sound.crash(), 120);
+  shake = 18;
+  flash = 0.5;
+  sparks(30);
+  smoke(18);
+  wipeT = 2.4;
+  boosting = false;
+  c.state = 'wreck';
+  c.kz = speed * 0.25;
+  c.vx = -(1.4 + Math.random());
+  c.vr = 5 + Math.random() * 3;
+  speed *= 0.3;
+  showMsg('WIPEOUT!', 1800);
+}
+
+function respawnAfterWipeout() {
+  const seg = findSegment(position + PLAYER_Z);
+  let lane = 0;
+  for (let i = 0; i < seg.n; i++) if (Math.abs(laneX(seg, 1, i) - playerX) < Math.abs(laneX(seg, 1, lane) - playerX)) lane = i;
+  playerX = laneX(seg, 1, lane);
+  steerVal = 0;
+  invuln = 2;
+  // Clear the road right around the restart point.
+  const pz = position + PLAYER_Z;
+  for (const c of cars) {
+    const rel = (c.z - pz) / SEG;
+    if (c.state === 'drive' && rel > -6 && rel < 30 && (c.dir < 0 ? c.side > 0 : true)) {
+      Object.assign(c, makeCar(pz + (DRAW - 10 + Math.random() * 100) * SEG));
+    }
+  }
 }
 
 function checkProgress() {
   const st = stages[stageIdx];
   const pz = position + PLAYER_Z;
   const final = st.row === PYRAMID.length - 1;
-  if (!final && !st.decided && pz >= st.decide * SEG) decideFork(st, playerX > 0);
+  if (!final && !st.decided && pz >= st.decide * SEG) decideFork(st, playerX > forkSplit(findSegment(pz)));
   if (!st.passed && pz >= st.cp * SEG) {
     st.passed = true;
     stageTimes.push(stageTime);
@@ -682,6 +955,7 @@ function checkProgress() {
       timeLeft += bonus;
       stageTime = 0;
       sound.checkpoint();
+      turbo = Math.min(1, turbo + 0.5);
       flash = 0.6;
       showMsg(`CHECKPOINT +${bonus}s`, 2200);
       setTimeout(() => {
@@ -697,9 +971,13 @@ function spawnDust() {
   const side = Math.random() < 0.5 ? -1 : 1;
   particles.push({ x: W / 2 + side * xk * 0.32, y: cy + yk - 4, vx: (Math.random() - 0.5) * 80, vy: -40 - Math.random() * 60, g: 120, life: 0.5, max: 0.5, c, r: 3 + Math.random() * 4 });
 }
-function sparks(n) {
+function sparks(n, side = 0) {
   for (let i = 0; i < n; i++)
-    particles.push({ x: W / 2 + (Math.random() - 0.5) * xk * 0.5, y: cy + yk - 20, vx: (Math.random() - 0.5) * 400, vy: -100 - Math.random() * 250, g: 600, life: 0.6, max: 0.6, c: Math.random() < 0.5 ? '#ffe066' : '#ff8c42', r: 2 });
+    particles.push({ x: W / 2 + (side ? side * xk * 0.22 : (Math.random() - 0.5) * xk * 0.5), y: cy + yk - 20, vx: (side ? side * 150 : 0) + (Math.random() - 0.5) * 400, vy: -100 - Math.random() * 250, g: 600, life: 0.6, max: 0.6, c: Math.random() < 0.5 ? '#ffe066' : '#ff8c42', r: 2 });
+}
+function smoke(n) {
+  for (let i = 0; i < n; i++)
+    particles.push({ x: W / 2 + (Math.random() - 0.5) * xk * 0.4, y: cy + yk - 30, vx: (Math.random() - 0.5) * 80, vy: -30 - Math.random() * 60, g: -10, life: 1.6, max: 1.6, c: Math.random() < 0.5 ? '#555' : '#888', r: 8 + Math.random() * 10 });
 }
 function confetti() {
   for (let i = 0; i < 160; i++)
@@ -772,16 +1050,19 @@ function project(p, camX, camY, camZ) {
   const s = (p.screen.scale = CAM_DEPTH / p.camera.z);
   p.screen.x = W / 2 + s * p.camera.x * xk;
   p.screen.y = cy - s * p.camera.y * yk;
-  p.screen.w = s * ROAD_W * xk;
+  p.screen.u = s * ROAD_W * xk; // pixels per road unit
 }
 
+const YELLOW = [255, 196, 36];
 function drawSegment(seg, fogC, f) {
   const p1 = seg.p1.screen, p2 = seg.p2.screen;
   const y1 = Math.ceil(p1.y), y2 = Math.floor(p2.y);
   if (y1 <= y2) return;
+  const nx = segments[seg.index + 1] || seg;
+  const u1 = p1.u, u2 = p2.u;
+  const hw1 = seg.hw, hw2 = nx.hw, m1 = seg.med, m2 = nx.med;
   // ground split at road centre (allows sea on one side)
-  const mid1 = p1.x, mid2 = p2.x;
-  const mid = Math.round((mid1 + mid2) / 2);
+  const mid = Math.round((p1.x + p2.x) / 2);
   ctx.fillStyle = rgbStr(seg.gl, fogC, f);
   ctx.fillRect(X0, y2, mid - X0, y1 - y2 + 1);
   ctx.fillStyle = rgbStr(seg.gr, fogC, f);
@@ -791,27 +1072,72 @@ function drawSegment(seg, fogC, f) {
     const gc = rgbStr(seg.gridC, fogC, Math.max(f, 1 - seg.gridA));
     for (let k = 1; k <= 7; k++) {
       for (const sgn of [-1, 1]) {
-        const o = sgn * (1.25 + k * 1.3);
-        quad(p1.x + p1.w * o, y1, Math.max(0.5, p1.w * 0.02), p2.x + p2.w * o, y2, Math.max(0.5, p2.w * 0.02), gc);
+        const o1 = sgn * (hw1 + 0.25 + k * 1.3), o2 = sgn * (hw2 + 0.25 + k * 1.3);
+        quad(p1.x + u1 * o1, y1, Math.max(0.5, u1 * 0.02), p2.x + u2 * o2, y2, Math.max(0.5, u2 * 0.02), gc);
       }
     }
   }
 
-  const r1 = p1.w / 6, r2 = p2.w / 6;
+  // a strip at offset o (from the two ends' half-width/median), half-width wd
+  const strip = (fn, wd, col) => quad(p1.x + u1 * fn(hw1, m1), y1, u1 * wd, p2.x + u2 * fn(hw2, m2), y2, u2 * wd, col);
   const rc = rgbStr(seg.rumble, fogC, f);
-  quad(p1.x - p1.w - r1, y1, r1, p2.x - p2.w - r2, y2, r2, rc);
-  quad(p1.x + p1.w + r1, y1, r1, p2.x + p2.w + r2, y2, r2, rc);
-  quad(p1.x, y1, p1.w, p2.x, y2, p2.w, rgbStr(seg.road, fogC, f));
-  if (seg.lane) {
-    const l1 = p1.w / 32, l2 = p2.w / 32;
-    const lc = rgbStr(seg.lane, fogC, f);
-    const lw1 = (p1.w * 2) / LANES, lw2 = (p2.w * 2) / LANES;
-    let lx1 = p1.x - p1.w + lw1, lx2 = p2.x - p2.w + lw2;
-    for (let lane = 1; lane < LANES; lane++, lx1 += lw1, lx2 += lw2) quad(lx1, y1, l1, lx2, y2, l2, lc);
+  strip((h) => -h - 0.16, 0.16, rc);
+  strip((h) => h + 0.16, 0.16, rc);
+  quad(p1.x, y1, u1 * hw1, p2.x, y2, u2 * hw2, rgbStr(seg.road, fogC, f));
+
+  const lc = rgbStr(seg.lane, fogC, f);
+  const yc = rgbStr(YELLOW, fogC, f);
+  // solid edge lines
+  strip((h) => -h + 0.06, 0.016, lc);
+  strip((h) => h - 0.06, 0.016, lc);
+  // dashed lane dividers
+  if (!seg.alt) {
+    for (let k = 1; k < seg.n; k++) {
+      if (m1 + k * LANE > hw1 - 0.15) break;
+      for (const d of [-1, 1]) strip((h, m) => d * (m + k * LANE), 0.018, lc);
+    }
+  }
+  // centre
+  if (seg.center === 'barrier' || m1 > 0.01) {
+    strip(() => 0, m1, rgbStr(mix3(seg.road, [190, 188, 182], 0.45), fogC, f));
+    strip((h, m) => -m - 0.035, 0.014, yc);
+    strip((h, m) => m + 0.035, 0.014, yc);
+  } else if (seg.center === 'double') {
+    strip(() => -0.03, 0.012, yc);
+    strip(() => 0.03, 0.012, yc);
+  } else if (!seg.alt) {
+    strip(() => 0, 0.016, yc);
   }
 }
 
-function drawSprite(img, ww, scale, x, y, anchor, alpha) {
+// Concrete barrier down the middle: a wall with a top, showing the face toward the camera.
+function drawBarrier(seg, fogC, f) {
+  const p1 = seg.p1.screen, p2 = seg.p2.screen;
+  const y1 = p1.y, y2 = p2.y;
+  if (y1 <= y2) return;
+  const h1 = p1.scale * BARRIER_H * yk, h2 = p2.scale * BARRIER_H * yk;
+  const b1 = p1.u * 0.06, b2 = p2.u * 0.06;
+  const face = p1.x < W / 2 ? 1 : -1;
+  const col = seg.alt ? [178, 176, 170] : [168, 166, 160];
+  ctx.fillStyle = rgbStr(col, fogC, f);
+  ctx.beginPath();
+  ctx.moveTo(p1.x + face * b1, y1);
+  ctx.lineTo(p2.x + face * b2, y2);
+  ctx.lineTo(p2.x + face * b2 * 0.35, y2 - h2);
+  ctx.lineTo(p1.x + face * b1 * 0.35, y1 - h1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = rgbStr([222, 220, 214], fogC, f);
+  ctx.beginPath();
+  ctx.moveTo(p1.x - b1 * 0.35, y1 - h1);
+  ctx.lineTo(p1.x + b1 * 0.35, y1 - h1);
+  ctx.lineTo(p2.x + b2 * 0.35, y2 - h2);
+  ctx.lineTo(p2.x - b2 * 0.35, y2 - h2);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawSprite(img, ww, scale, x, y, anchor, alpha, rot = 0) {
   const dw = ww * scale * xk;
   if (dw < 1.5) return;
   const dh = (dw * img.height) / img.width;
@@ -819,7 +1145,15 @@ function drawSprite(img, ww, scale, x, y, anchor, alpha) {
   const dy = y - dh;
   if (dx > X1 || dx + dw < X0 || dy > Y1) return;
   if (alpha < 1) ctx.globalAlpha = alpha;
-  ctx.drawImage(img, dx, dy, dw, dh);
+  if (rot) {
+    ctx.save();
+    ctx.translate(dx + dw / 2, y - dh * 0.4);
+    ctx.rotate(rot);
+    ctx.drawImage(img, -dw / 2, -dh * 0.6, dw, dh);
+    ctx.restore();
+  } else {
+    ctx.drawImage(img, dx, dy, dw, dh);
+  }
   if (alpha < 1) ctx.globalAlpha = 1;
 }
 
@@ -854,7 +1188,7 @@ function render() {
     if (idx >= segments.length) break;
     const seg = segments[idx];
     seg.fog = 1 / Math.pow(Math.E, (n / DRAW) * (n / DRAW) * FOG);
-    seg.n = n;
+    seg.dn = n;
     project(seg.p1, playerX * ROAD_W - x, camY, position);
     project(seg.p2, playerX * ROAD_W - x - dx, camY, position);
     x += dx;
@@ -867,33 +1201,32 @@ function render() {
   // bucket cars into segments
   for (const c of cars) {
     const s = segments[Math.floor(c.z / SEG)];
-    if (s && s.n !== undefined && s.index >= base.index && s.index < base.index + DRAW) s.cars.push(c);
+    if (s && s.dn !== undefined && s.index >= base.index && s.index < base.index + DRAW) s.cars.push(c);
   }
 
   // draw back to front (painter's algorithm) with sprites interleaved
+  const camSide = playerX >= 0 ? 1 : -1;
   for (let i = visible.length - 1; i >= 0; i--) {
     const seg = visible[i];
     const f = 1 - seg.fog;
-    if (seg.p2.screen.y < seg.p1.screen.y) drawSegment(seg, fogC, f);
-    const alpha = seg.n > DRAW * 0.8 ? clamp((DRAW - seg.n) / (DRAW * 0.2), 0, 1) : 1;
-    const sc = seg.p1.screen.scale;
-    for (const sp of seg.sprites) {
-      const sx = seg.p1.screen.x + sc * sp.offset * ROAD_W * xk;
-      drawSprite(sp.s.img, sp.s.ww, sc, sx, seg.p1.screen.y, sp.s.anchor, alpha);
-    }
-    if (seg.cars.length > 1) seg.cars.sort((a, b) => a.z - b.z);
-    for (const c of seg.cars) {
-      const pct = (c.z % SEG) / SEG;
-      const s = lerp(seg.p1.screen.scale, seg.p2.screen.scale, pct);
-      const cx = lerp(seg.p1.screen.x, seg.p2.screen.x, pct) + s * c.offset * ROAD_W * xk;
-      const cyy = lerp(seg.p1.screen.y, seg.p2.screen.y, pct);
-      drawSprite(c.spr.img, c.spr.ww, s, cx, cyy, -0.5, alpha);
+    const shown = seg.p2.screen.y < seg.p1.screen.y;
+    if (shown) drawSegment(seg, fogC, f);
+    const alpha = seg.dn > DRAW * 0.8 ? clamp((DRAW - seg.dn) / (DRAW * 0.2), 0, 1) : 1;
+    if (seg.cars.length > 1) seg.cars.sort((a, b) => b.z - a.z);
+    if (seg.barrier && shown) {
+      // things on the far side of the barrier go behind it
+      drawSegItems(seg, alpha, (x) => x * camSide < 0);
+      drawBarrier(seg, fogC, f);
+      drawSegItems(seg, alpha, (x) => x * camSide >= 0);
+    } else {
+      drawSegItems(seg, alpha, null);
     }
   }
 
   // weather
   const T = THEMES[pSeg.bl > 0.5 ? pSeg.tb : pSeg.ta];
   if (T.rain) drawRain();
+  drawSpeedLines();
 
   // particles behind car (dust) and the player car
   for (const p of particles) {
@@ -910,6 +1243,48 @@ function render() {
     ctx.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
   }
   ctx.restore();
+}
+
+function drawSegItems(seg, alpha, keep) {
+  const sc = seg.p1.screen.scale;
+  for (const sp of seg.sprites) {
+    const ox = sprX(seg, sp.offset);
+    if (keep && !keep(ox)) continue;
+    const sx = seg.p1.screen.x + sc * ox * ROAD_W * xk;
+    const ww = sp.offset === 0 ? sp.s.ww * (seg.hw + 0.17) / 1.17 : sp.s.ww; // arches span the road
+    drawSprite(sp.s.img, ww, sc, sx, seg.p1.screen.y, sp.s.anchor, alpha);
+  }
+  for (const c of seg.cars) {
+    if (keep && !keep(c.offset)) continue;
+    const pct = (c.z % SEG) / SEG;
+    const s = lerp(seg.p1.screen.scale, seg.p2.screen.scale, pct);
+    const cx = lerp(seg.p1.screen.x, seg.p2.screen.x, pct) + s * c.offset * ROAD_W * xk;
+    const cyy = lerp(seg.p1.screen.y, seg.p2.screen.y, pct);
+    drawSprite(c.spr.img, c.spr.ww, s, cx, cyy, -0.5, alpha, c.rot);
+  }
+}
+
+// Streaks rushing out from the vanishing point; they grow with speed and go wild on turbo.
+function drawSpeedLines() {
+  const k = clamp((speed / MAX - 0.55) / 0.45, 0, 1.6) + (boosting ? 0.6 : 0);
+  if (k <= 0 || state === 'title') return;
+  if (speedLines.length === 0) for (let i = 0; i < 48; i++) speedLines.push({ a: Math.random() * Math.PI * 2, r: Math.random() });
+  const cx = W / 2, cyc = cy - yk * 0.15;
+  const R = Math.hypot(X1 - X0, Y1 - Y0) * 0.6;
+  const n = Math.round(Math.min(48, 14 + k * 20));
+  ctx.lineWidth = boosting ? 2 : 1.5;
+  ctx.strokeStyle = boosting ? `rgba(170,230,255,${0.22 * k})` : `rgba(255,255,255,${0.16 * k})`;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const l = speedLines[i];
+    l.r += (0.02 + 0.03 * k) * (0.5 + l.r);
+    if (l.r > 1) { l.r = 0.25 + Math.random() * 0.2; l.a = Math.random() * Math.PI * 2; }
+    const r1 = R * l.r, r2 = R * Math.min(1.2, l.r + 0.08 + 0.12 * k);
+    const ca = Math.cos(l.a), sa = Math.sin(l.a);
+    ctx.moveTo(cx + ca * r1, cyc + sa * r1 * 0.75);
+    ctx.lineTo(cx + ca * r2, cyc + sa * r2 * 0.75);
+  }
+  ctx.stroke();
 }
 
 // In tilt mode, rotate the scene about the screen centre opposite to the device roll so the
@@ -963,15 +1338,42 @@ function drawPlayer(pSeg) {
   const sprs = playerSprites();
   let turn = steerVal < -0.3 ? -1 : steerVal > 0.3 ? 1 : 0;
   if (crashTimer > 0) turn = Math.floor(crashTimer * 10) % 2 ? -1 : 1;
+  if (wipeT > 0) turn = Math.floor(wipeT * 14) % 3 - 1;
   const img = sprs[turn + ':' + (braking ? 1 : 0)];
   const scale = CAM_DEPTH / PLAYER_Z;
   const dw = PLAYER_WW * scale * xk;
   const dh = (dw * img.height) / img.width;
   const sp = speed / MAX;
-  const bounce = (Math.random() - 0.5) * 2 * sp * (Math.abs(playerX) > 1 ? 3 : 0.8);
+  const bounce = (Math.random() - 0.5) * 2 * sp * (Math.abs(playerX) > pSeg.hw ? 3 : 0.8);
   const dx = W / 2 - dw / 2;
   const dy = cy + yk - dh + bounce;
+  if (invuln > 0 && Math.floor(invuln * 10) % 2) return; // blink after a restart
+  if (wipeT > 0) {
+    // spin out
+    ctx.save();
+    ctx.translate(W / 2, dy + dh * 0.6);
+    ctx.rotate(Math.sin(wipeT * 9) * 0.5 * Math.min(1, wipeT));
+    ctx.drawImage(img, -dw / 2, -dh * 0.6, dw, dh);
+    ctx.restore();
+    return;
+  }
   ctx.drawImage(img, dx, dy, dw, dh);
+  if (boosting) {
+    // exhaust flames
+    for (const ex of [36 / 160, 124 / 160]) {
+      const fx = dx + dw * ex, fy = dy + dh * (66 / 74);
+      const r = dw * (0.05 + Math.random() * 0.03);
+      const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, r * 1.8);
+      g.addColorStop(0, 'rgba(255,255,255,0.95)');
+      g.addColorStop(0.3, 'rgba(120,200,255,0.9)');
+      g.addColorStop(0.6, 'rgba(255,140,40,0.6)');
+      g.addColorStop(1, 'rgba(255,60,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(fx, fy + r * 0.3, r * 1.8, r * 1.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -999,7 +1401,7 @@ addEventListener('orientationchange', () => setTimeout(resize, 200));
 // ---------------------------------------------------------------------------
 // HUD + UI
 // ---------------------------------------------------------------------------
-const hud = { score: $('score'), time: $('time'), stage: $('stage'), lap: $('lap'), speed: $('speed'), gear: $('gear'), rev: $('revFill'), fork: $('fork'), forkL: $('forkL'), forkR: $('forkR') };
+const hud = { turbo: $('turboFill'), turboBox: $('turbo'), score: $('score'), time: $('time'), stage: $('stage'), lap: $('lap'), speed: $('speed'), gear: $('gear'), rev: $('revFill'), fork: $('fork'), forkL: $('forkL'), forkR: $('forkR') };
 const lastHud = {};
 function setText(el, key, v) {
   if (lastHud[key] !== v) {
@@ -1019,7 +1421,10 @@ function updateHud() {
   const st = stages[stageIdx];
   setText(hud.stage, 'stage', st ? `${st.row + 1}` : '1');
   setText(hud.lap, 'lap', fmtTime(stageTime));
-  setText(hud.speed, 'speed', String(Math.round((speed / MAX) * 293)));
+  setText(hud.speed, 'speed', String(Math.round((speed / MAX) * 180)));
+  hud.turbo.style.transform = `scaleX(${clamp(turbo, 0, 1).toFixed(3)})`;
+  hud.turboBox.classList.toggle('on', boosting);
+  hud.turboBox.classList.toggle('ready', turbo > 0.25);
   setText(hud.gear, 'gear', speed < 5 && state !== 'playing' ? 'N' : String(gear));
   hud.rev.style.transform = `scaleX(${clamp(rpm, 0, 1).toFixed(3)})`;
   // fork hint
@@ -1027,11 +1432,12 @@ function updateHud() {
   if (st && state === 'playing' && !st.decided && st.row < PYRAMID.length - 1) {
     const pz = (position + PLAYER_Z) / SEG;
     if (pz > st.cp - LEADIN - 120) {
+      const right = playerX > forkSplit(findSegment(pz * SEG));
       showFork = true;
       setText(hud.forkL, 'fl', '◀ ' + THEMES[PYRAMID[st.row + 1][st.col]].name);
       setText(hud.forkR, 'fr', THEMES[PYRAMID[st.row + 1][st.col + 1]].name + ' ▶');
-      hud.forkL.classList.toggle('sel', playerX <= 0);
-      hud.forkR.classList.toggle('sel', playerX > 0);
+      hud.forkL.classList.toggle('sel', !right);
+      hud.forkR.classList.toggle('sel', right);
     }
   }
   hud.fork.classList.toggle('hidden', !showFork);
@@ -1266,4 +1672,4 @@ toTitle();
 requestAnimationFrame(frame);
 
 // expose for debugging/tests
-window.__offrun = { get state() { return state; }, get cars() { return cars; }, get speed() { return speed; }, get position() { return position; }, get stages() { return stages; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get playerX() { return playerX; }, set position(v) { position = v; } };
+window.__offrun = { get state() { return state; }, get cars() { return cars; }, get speed() { return speed; }, get position() { return position; }, get stages() { return stages; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get playerX() { return playerX; }, set playerX(v) { playerX = v; }, get turbo() { return turbo; }, get wipeT() { return wipeT; }, segAt: (z) => findSegment(z), setRoad: (t) => { setRoad(0, segments.length, t, t); spawnTraffic(); }, get pz() { return position + PLAYER_Z; }, set position(v) { position = v; } };
