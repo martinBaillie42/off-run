@@ -1,8 +1,33 @@
 import {
   THEMES, PYRAMID, getSprite, variantKey, playerSprites, PLAYER_WW, carSprites,
   makeLayer, drawSky, rng, LAYER_W, LAYER_H,
-} from './art.js';
-import { AudioSys, STATIONS } from './audio.js';
+} from './art.js?v=__BUILD__';
+import { AudioSys, STATIONS } from './audio.js?v=__BUILD__';
+
+// The deploy workflow replaces the build placeholder with the commit SHA (here and in the
+// asset URLs) so each deploy gets fresh URLs that no cache has seen.
+const BUILD = '__BUILD__';
+
+// iOS home-screen apps keep their own cache and often just resume a suspended
+// page, so they can miss a deploy that Safari already picked up. Compare our
+// build with the live version.json and reload onto the new one when it's safe.
+async function checkForUpdate() {
+  if (BUILD.startsWith('__')) return; // local dev, not a deployed build
+  try {
+    const res = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const { build } = await res.json();
+    if (!build || build === BUILD) return;
+    if (state !== 'title' && state !== 'results') return; // never interrupt a race
+    // Guard against a reload loop if the CDN briefly serves the old page.
+    try {
+      if (sessionStorage.getItem('offrun-reload') === build) return;
+      sessionStorage.setItem('offrun-reload', build);
+    } catch (e) { /* storage unavailable */ }
+    // A new URL sidesteps any cached copy of index.html.
+    location.replace(`./?v=${encodeURIComponent(build)}`);
+  } catch (e) { /* offline: keep running the current build */ }
+}
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -1197,8 +1222,12 @@ function bindUI() {
     if (document.hidden) {
       if (state === 'playing' || state === 'countdown') togglePause();
       if (sound.ctx) sound.ctx.suspend();
-    } else if (sound.ctx) sound.ctx.resume();
+    } else {
+      if (sound.ctx) sound.ctx.resume();
+      checkForUpdate();
+    }
   });
+  window.addEventListener('pageshow', checkForUpdate);
   // iOS can interrupt audio (calls, Siri); resume on next touch.
   document.addEventListener('touchend', () => { if (sound.ctx && sound.ctx.state !== 'running') sound.ctx.resume(); }, { passive: true });
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
