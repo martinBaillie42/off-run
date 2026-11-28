@@ -132,10 +132,8 @@ body { position: fixed; inset: 0; }
 #controls { position: fixed; inset: 0; z-index: 4; touch-action: none; }
 .tbtn {
   position: absolute;
-  bottom: calc(var(--sab) + 18px);
-  width: 19vw; max-width: 120px;
-  height: 19vw; max-height: 120px;
-  min-width: 64px; min-height: 64px;
+  width: var(--tb);
+  height: var(--tb);
   border-radius: 50%;
   border: 3px solid rgba(255,255,255,.55);
   background: rgba(0,0,0,.25);
@@ -146,25 +144,14 @@ body { position: fixed; inset: 0; }
   pointer-events: none;
 }
 .tbtn.on { background: rgba(255,46,136,.55); border-color: #fff; }
-/* Steering on the right, pedals on the left. --tb is the button size, --tg the gap. */
-#controls { --tb: max(64px, min(19vw, 120px)); --tg: 14px; }
-body:not(.portrait) #controls { --tb: max(64px, min(15vh, 110px)); }
-body:not(.portrait) .tbtn { width: 15vh; height: 15vh; max-width: 110px; max-height: 110px; }
-#tRight { right: calc(var(--sar) + 16px); }
-#tLeft { right: calc(var(--sar) + 16px + var(--tb) + var(--tg)); }
-#tGas { left: calc(var(--sal) + 16px); font-size: 15px; }
-#tBrake { left: calc(var(--sal) + 16px + var(--tb) + var(--tg)); font-size: 13px; }
+/* Landscape only, tilt steering. Gas above brake on the right, turbo on the left, all in the
+   top half of the screen so the lower half stays clear. --tb is the button size, --tg the gap. */
+#controls { --tb: max(56px, min(13vh, 96px)); --tg: 8px; }
+#tGas { right: calc(var(--sar) + 16px); top: calc(50% - 2 * var(--tb) - var(--tg)); font-size: 15px; }
+#tBrake { right: calc(var(--sar) + 16px); top: calc(50% - var(--tb)); font-size: 13px; }
 #controls.autogas #tGas { display: none; }
-#controls.autogas #tBrake { left: calc(var(--sal) + 16px); }
-#controls.tilt #tLeft, #controls.tilt #tRight { display: none; }
-#controls.tilt #tBrake { left: calc(var(--sal) + 16px); right: auto; }
-#controls.tilt:not(.autogas) #tGas { display: flex; left: auto; right: calc(var(--sar) + 16px); }
-/* Turbo sits above the bottom-left pedal in every layout. */
-#tTurbo { left: calc(var(--sal) + 16px); bottom: calc(var(--sab) + 18px + var(--tb) + var(--tg)); font-size: 12px; border-color: rgba(42,232,255,.8); }
+#tTurbo { left: calc(var(--sal) + 16px); top: calc(50% - 1.5 * var(--tb) - var(--tg) / 2); font-size: 12px; border-color: rgba(42,232,255,.8); }
 #tTurbo.on { background: rgba(42,232,255,.55); }
-
-body.touch #speedo { bottom: calc(var(--sab) + 18px + max(64px, min(15vh, 110px)) + 12px); width: 150px; }
-body.touch.portrait #speedo { bottom: calc(var(--sab) + 18px + max(64px, min(19vw, 120px)) + 16px); left: 50%; right: auto; transform: translateX(-50%); }
 
 /* ---------------- Screens ---------------- */
 .screen {
@@ -252,18 +239,24 @@ button { font-family: inherit; font-style: inherit; font-weight: inherit; touch-
 .times { font-size: 13px; max-width: 380px; margin: 0 auto 8px; }
 .times div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,.15); }
 
-.rotate-hint {
+/* Landscape only: on a phone held upright, cover everything and ask for a turn. */
+.rotate-lock {
   display: none;
   position: fixed;
-  bottom: calc(var(--sab) + 10px);
-  left: 0; right: 0;
+  inset: 0;
+  z-index: 20;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  z-index: 11;
-  font-size: 13px;
-  color: rgba(255,255,255,.8);
-  pointer-events: none;
+  padding: 24px;
+  background: #160b38;
+  color: var(--yellow);
+  font-size: 20px;
+  letter-spacing: 1px;
+  text-shadow: 2px 2px 0 var(--pink);
 }
-body.portrait #title:not(.hidden) ~ .rotate-hint { display: block; }
+.rotate-icon { font-size: 64px; margin-bottom: 12px; color: var(--cyan); text-shadow: none; }
+body.touch.portrait .rotate-lock { display: flex; }
 
 @media (max-height: 430px) {
   .logo { font-size: 58px; }

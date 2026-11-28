@@ -96,7 +96,7 @@ const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 const settings = {
   station: store.get('station', 0),
   autoGas: store.get('autoGas', isTouch),
-  tilt: store.get('tilt', false),
+  tilt: isTouch, // on touch devices tilt is the only way to steer
   music: store.get('music', true),
   sfx: store.get('sfx', true),
 };
@@ -377,7 +377,7 @@ function resetRun() {
 function trafficCount() {
   const st = stages[stageIdx] || stages[0];
   const seg = findSegment(position + PLAYER_Z + 150 * SEG);
-  return Math.round((3 + st.diff * 3) * 2 * seg.n + 2);
+  return Math.round(((3 + st.diff * 3) * 2 * seg.n + 2) * 0.85);
 }
 
 function makeCar(z, dir) {
@@ -543,7 +543,7 @@ function updateCars(dt) {
 // Input
 // ---------------------------------------------------------------------------
 const keys = {};
-const touch = { left: false, right: false, gas: false, brake: false, turbo: false, lift: false };
+const touch = { gas: false, brake: false, turbo: false, lift: false };
 let tiltSteer = 0, tiltRaw = 0, tiltListening = false;
 // Screen roll relative to gravity (radians, + = device rolled left) and the smoothed value the
 // renderer counter-rotates by so the road stays level with the real horizon.
@@ -568,21 +568,22 @@ addEventListener('keyup', (e) => (keys[e.code] = false));
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 const controls = $('controls');
-const TBTNS = [['tLeft', 'left'], ['tRight', 'right'], ['tBrake', 'brake'], ['tGas', 'gas'], ['tTurbo', 'turbo']];
+const TBTNS = [['tGas', 'gas'], ['tBrake', 'brake'], ['tTurbo', 'turbo']];
 // Each touch goes to the nearest visible button on the same half of the screen, so a press on a
 // button always hits that button, the split between two neighbours sits halfway between them,
-// and a slightly missed thumb still counts.
+// and a slightly missed thumb still counts. A touch well clear of every button presses nothing
+// (so a thumb resting on the screen while you tilt doesn't fire turbo); with auto-gas on it lifts
+// off the gas instead.
 function readTouches(e) {
   e.preventDefault();
-  touch.left = touch.right = touch.gas = touch.brake = touch.turbo = touch.lift = false;
+  touch.gas = touch.brake = touch.turbo = touch.lift = false;
   const half = innerWidth / 2;
   const btns = [];
   let reach = Infinity;
   for (const [id, key] of TBTNS) {
     const r = $(id).getBoundingClientRect();
     if (r.width) btns.push({ key, x: r.left + r.width / 2, y: r.top + r.height / 2, side: r.left + r.width / 2 < half });
-    // With auto-gas on, a touch well clear of every button lifts off the gas instead.
-    if (r.width && settings.autoGas) reach = Math.min(reach, (r.width * 0.85) ** 2);
+    if (r.width) reach = Math.min(reach, (r.width * (settings.autoGas ? 0.85 : 1.1)) ** 2);
   }
   for (const t of e.touches) {
     const side = t.clientX < half;
@@ -593,7 +594,7 @@ function readTouches(e) {
       if (d < bestD) { bestD = d; best = b; }
     }
     if (best && bestD <= reach) touch[best.key] = true;
-    else touch.lift = true;
+    else if (settings.autoGas) touch.lift = true;
   }
   for (const [id, key] of TBTNS) $(id).classList.toggle('on', touch[key]);
 }
@@ -648,8 +649,6 @@ function readInput() {
   if (keys.ArrowRight || keys.KeyD) steer += 1;
   if (keys.ArrowUp || keys.KeyW || keys.Space) gas = true;
   if (keys.ArrowDown || keys.KeyS) brake = true;
-  if (touch.left) steer -= 1;
-  if (touch.right) steer += 1;
   if (touch.gas) gas = true;
   if (touch.brake) brake = true;
   if (settings.tilt) steer += tiltSteer;
@@ -827,7 +826,7 @@ function update(dt) {
       if (relPrev > PLEN * 0.4 && speed > c.speed) { rearEnd(c); break; }
       // side-swipe: bounce apart
       playerX += playerX < c.offset ? -0.06 : 0.06;
-      speed *= 0.96;
+      speed *= 0.9;
       if (scrapeT <= 0) { sound.bump(); scrapeT = 0.3; shake = 4; }
     }
   }
@@ -889,7 +888,7 @@ let lastBoost = false;
 function rearEnd(c) {
   const v = speed;
   // A heavy hit: you drop well below the speed of the car you ran into.
-  speed = Math.min(speed * 0.35, c.speed * 0.6);
+  speed = Math.min(speed * 0.2, c.speed * 0.35);
   boosting = false;
   sound.bump();
   sound.crash();
@@ -919,7 +918,7 @@ function wipeout(c) {
     c.vr = 5 + Math.random() * 3;
   }
   // Bounce off: running into the back of something slower leaves you well below its speed.
-  speed = c.dir > 0 ? Math.min(speed * 0.3, c.speed * 0.5) : speed * 0.3;
+  speed = c.dir > 0 ? Math.min(speed * 0.15, c.speed * 0.3) : speed * 0.15;
   showMsg('WIPEOUT!', 1800);
 }
 
@@ -1387,6 +1386,17 @@ function resize() {
   ctx.imageSmoothingEnabled = true;
   skyCache.clear();
   document.body.classList.toggle('portrait', portrait);
+  // Landscape only: turning a phone upright mid-race pauses it behind the rotate screen.
+  if (portrait && isTouch && (state === 'playing' || state === 'countdown')) togglePause();
+}
+
+// Ask the browser to hold landscape where it can (Android, full-screen); iOS ignores this and
+// relies on the rotate screen instead.
+function lockLandscape() {
+  try {
+    const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape');
+    if (p && p.catch) p.catch(() => {});
+  } catch (e) { /* not supported */ }
 }
 addEventListener('resize', resize);
 addEventListener('orientationchange', () => setTimeout(resize, 200));
@@ -1492,17 +1502,15 @@ function startGame() {
   $('hud').classList.remove('hidden');
   controls.classList.toggle('hidden', !isTouch);
   controls.classList.add('active');
-  controls.classList.toggle('tilt', settings.tilt);
   controls.classList.toggle('autogas', settings.autoGas);
   if (settings.tilt && !tiltListening) {
     enableTilt().then((ok) => {
-      if (ok) return;
-      // Motion access refused: fall back to on-screen steering so the car stays drivable.
-      settings.tilt = false;
-      store.set('tilt', false);
-      controls.classList.remove('tilt');
+      // Motion access refused: tilt is the only steering on touch, so say how to fix it.
+      if (!ok) showMsg('ALLOW MOTION ACCESS TO STEER', 3000);
+      $('tiltMsg').classList.toggle('hidden', ok);
     });
   }
+  lockLandscape();
   sound.startMusic(settings.station);
   sound.setMusic(settings.music); // pause may have faded the music out
   showMsg(`STAGE 1 · ${THEMES[stages[0].theme].name}`, 1200);
@@ -1570,13 +1578,11 @@ function setMusic(on) {
 function syncSettingsUI() {
   for (const b of document.querySelectorAll('[data-station]')) b.classList.toggle('sel', +b.dataset.station === settings.station);
   $('optGas').textContent = 'AUTO-GAS: ' + (settings.autoGas ? 'ON' : 'OFF');
-  $('optSteer').textContent = 'STEERING: ' + (settings.tilt ? 'TILT' : 'BUTTONS');
   $('optMusic').textContent = 'MUSIC: ' + (settings.music ? 'ON' : 'OFF');
   $('optSfx').textContent = 'SOUND FX: ' + (settings.sfx ? 'ON' : 'OFF');
   $('pMusic').textContent = 'MUSIC: ' + (settings.music ? 'ON' : 'OFF');
   $('best').textContent = 'BEST ' + String(best).padStart(7, '0');
   $('optGas').classList.toggle('hidden', !isTouch);
-  $('optSteer').classList.toggle('hidden', !isTouch);
   $('kbHint').classList.toggle('hidden', isTouch);
 }
 
@@ -1600,18 +1606,6 @@ function bindUI() {
   on('optGas', () => {
     settings.autoGas = !settings.autoGas;
     store.set('autoGas', settings.autoGas);
-    syncSettingsUI();
-  });
-  on('optSteer', async () => {
-    if (!settings.tilt) {
-      const ok = await enableTilt();
-      if (!ok) {
-        $('optSteer').textContent = 'TILT NOT AVAILABLE';
-        return;
-      }
-    }
-    settings.tilt = !settings.tilt;
-    store.set('tilt', settings.tilt);
     syncSettingsUI();
   });
   on('optMusic', () => setMusic(!settings.music));
