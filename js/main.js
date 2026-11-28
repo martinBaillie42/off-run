@@ -730,8 +730,8 @@ function update(dt) {
   }
   invuln = Math.max(0, invuln - dt);
 
-  // turbo
-  boosting = boost && turbo > 0.02 && speed > MAX * 0.15;
+  // turbo: needs at least 25% to start, but a boost already running can drain to empty
+  boosting = boost && speed > MAX * 0.15 && (lastBoost ? turbo > 0.02 : turbo >= 0.25);
   if (boosting) {
     if (!lastBoost) sound.turbo();
     turbo = Math.max(0, turbo - TURBO_BURN * dt);
@@ -900,8 +900,6 @@ function rearEnd(c) {
   const sd = c.offset >= playerX - 0.05 ? 1 : -1;
   c.vx = sd * (2.4 + Math.random() * 1.2);
   c.vr = sd * (2 + Math.random() * 2);
-  score += 500;
-  showMsg('TAKEDOWN +500', 900);
 }
 
 // Head-on with oncoming traffic: total wipeout.
@@ -1472,8 +1470,20 @@ function renderRouteMap(el) {
   });
 }
 
+// Keep the screen awake (tilt steering means long stretches with no touches).
+// The browser drops the lock whenever the page is hidden, so it is re-requested on return.
+let wakeLock = null;
+async function keepAwake() {
+  if (wakeLock || document.hidden || !('wakeLock' in navigator)) return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch (e) { wakeLock = null; }
+}
+
 function startGame() {
   sound.init();
+  keepAwake();
   resetRun();
   state = 'countdown';
   countdown = 3;
@@ -1624,10 +1634,13 @@ function bindUI() {
       if (sound.ctx) sound.ctx.suspend();
     } else {
       if (sound.ctx) sound.ctx.resume();
+      keepAwake();
       checkForUpdate();
     }
   });
   window.addEventListener('pageshow', checkForUpdate);
+  keepAwake();
+  document.addEventListener('pointerdown', keepAwake, { passive: true });
   // iOS can interrupt audio (calls, Siri); resume on next touch.
   document.addEventListener('touchend', () => { if (sound.ctx && sound.ctx.state !== 'running') sound.ctx.resume(); }, { passive: true });
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
