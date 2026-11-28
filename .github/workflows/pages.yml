@@ -2,7 +2,7 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [master, main]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -26,6 +26,10 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html style.css manifest.webmanifest .nojekyll js icons _site/
+      - name: Stamp build version
+        run: |
+          sed -i "s/__BUILD__/${GITHUB_SHA}/g" _site/index.html _site/js/*.js
+          printf '{"build":"%s"}\n' "$GITHUB_SHA" > _site/version.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

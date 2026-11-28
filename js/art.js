@@ -806,16 +806,139 @@ function drawPickup(col) {
   return { img: c, ww: 860 };
 }
 
+// ---------------------------------------------------------------------------
+// Cars (front views, for oncoming traffic)
+// ---------------------------------------------------------------------------
+
+function headlights(g, x1, x2, y, w, h) {
+  g.save();
+  g.shadowColor = '#fff6c8';
+  g.shadowBlur = 8;
+  g.fillStyle = '#fffbe6';
+  g.fillRect(x1, y, w, h);
+  g.fillRect(x2 - w, y, w, h);
+  g.restore();
+}
+
+function drawSedanFront(col) {
+  const W = 140, H = 82;
+  const [c, g] = canvas(W, H);
+  shadowAndTires(g, W, H, 20, 18, 10);
+  poly(g, [[8, 44], [132, 44], [134, 70], [6, 70]], col);
+  poly(g, [[14, 38], [126, 38], [132, 44], [8, 44]], shade(col, 1.15));
+  poly(g, [[26, 38], [114, 38], [102, 12], [38, 12]], shade(col, 0.85));
+  poly(g, [[31, 36], [109, 36], [99, 15], [41, 15]], '#5f7f99');
+  poly(g, [[31, 36], [70, 36], [60, 15], [41, 15]], '#7898b2');
+  g.fillStyle = '#1c1c1c';
+  g.fillRect(44, 50, 52, 10);
+  g.fillStyle = '#9a9aa2';
+  g.fillRect(44, 54, 52, 2);
+  headlights(g, 12, 128, 48, 24, 8);
+  g.fillStyle = '#222';
+  g.fillRect(6, 64, 128, 6);
+  return { img: c, ww: 800 };
+}
+
+function drawVanFront(col) {
+  const W = 140, H = 118;
+  const [c, g] = canvas(W, H);
+  shadowAndTires(g, W, H, 20, 18, 12);
+  g.fillStyle = col;
+  g.beginPath();
+  g.roundRect(8, 8, 124, 98, 10);
+  g.fill();
+  poly(g, [[14, 16], [126, 16], [124, 52], [16, 52]], '#5f7f99');
+  poly(g, [[14, 16], [66, 16], [56, 52], [16, 52]], '#7898b2');
+  g.fillStyle = '#1c1c1c';
+  g.fillRect(40, 70, 60, 14);
+  headlights(g, 12, 128, 70, 22, 12);
+  g.fillStyle = '#222';
+  g.fillRect(6, 96, 128, 10);
+  return { img: c, ww: 860 };
+}
+
+function drawSportFront(col) {
+  const W = 140, H = 66;
+  const [c, g] = canvas(W, H);
+  shadowAndTires(g, W, H, 22, 16, 8);
+  poly(g, [[6, 34], [134, 34], [137, 54], [3, 54]], col);
+  poly(g, [[18, 26], [122, 26], [134, 34], [6, 34]], shade(col, 1.2));
+  poly(g, [[36, 26], [104, 26], [94, 8], [46, 8]], '#5f7f99');
+  poly(g, [[36, 26], [70, 26], [62, 8], [46, 8]], '#7898b2');
+  g.fillStyle = '#151515';
+  g.fillRect(40, 44, 60, 7);
+  g.save();
+  g.shadowColor = '#fff6c8';
+  g.shadowBlur = 8;
+  poly(g, [[8, 37], [40, 39], [38, 43], [8, 41]], '#fffbe6');
+  poly(g, [[132, 37], [100, 39], [102, 43], [132, 41]], '#fffbe6');
+  g.restore();
+  g.fillStyle = '#111';
+  g.fillRect(4, 52, 132, 4);
+  return { img: c, ww: 820 };
+}
+
+function drawPickupFront(col) {
+  const W = 140, H = 92;
+  const [c, g] = canvas(W, H);
+  shadowAndTires(g, W, H, 22, 20, 10);
+  poly(g, [[6, 42], [134, 42], [134, 78], [6, 78]], col);
+  poly(g, [[22, 42], [118, 42], [110, 10], [30, 10]], shade(col, 0.9));
+  poly(g, [[28, 39], [112, 39], [105, 14], [35, 14]], '#5f7f99');
+  poly(g, [[28, 39], [70, 39], [62, 14], [35, 14]], '#7898b2');
+  g.fillStyle = '#c8c8d0';
+  g.fillRect(36, 48, 68, 20);
+  g.fillStyle = '#2a2a2a';
+  for (let y = 51; y < 66; y += 5) g.fillRect(39, y, 62, 2);
+  headlights(g, 10, 130, 50, 22, 12);
+  g.fillStyle = '#ccc';
+  g.fillRect(4, 74, 132, 7);
+  return { img: c, ww: 860 };
+}
+
+// US-style semi tractor seen head-on: tall cab, big chrome grille, exhaust stacks.
+function drawTruckFront(col) {
+  const W = 170, H = 170;
+  const [c, g] = canvas(W, H);
+  shadowAndTires(g, W, H, 30, 26, 6);
+  g.fillStyle = '#d8d8de';
+  g.fillRect(14, 2, 142, 30); // trailer front peeking over the cab
+  g.fillStyle = '#9a9aa6';
+  g.fillRect(4, 18, 8, 120);
+  g.fillRect(158, 18, 8, 120);
+  g.fillStyle = col;
+  g.beginPath();
+  g.roundRect(18, 26, 134, 118, 10);
+  g.fill();
+  poly(g, [[26, 34], [144, 34], [140, 74], [30, 74]], '#5f7f99');
+  poly(g, [[26, 34], [84, 34], [74, 74], [30, 74]], '#7898b2');
+  g.fillStyle = shade(col, 0.7);
+  g.fillRect(83, 34, 4, 40);
+  g.fillStyle = '#d6d6de';
+  g.fillRect(52, 84, 66, 50);
+  g.fillStyle = '#555';
+  for (let y = 88; y < 132; y += 6) g.fillRect(56, y, 58, 3);
+  headlights(g, 22, 148, 104, 26, 12);
+  g.fillStyle = '#ffb000';
+  for (const x of [40, 60, 80, 100, 120]) g.fillRect(x + 4, 28, 6, 4);
+  g.fillStyle = '#bbb';
+  g.fillRect(14, 140, 142, 10);
+  return { img: c, ww: 1050 };
+}
+
+// Each model: { rear, front, truck }. Rear sprites are for traffic going your way,
+// front sprites for oncoming traffic.
 let carCache = null;
-export function carSprites() {
+export function carModels() {
   if (carCache) return carCache;
-  const cols = ['#2a9df4', '#f4d35e', '#ffffff', '#3ddc84', '#ff8c42', '#9b5de5', '#e63946', '#00bbf9', '#c0c0c8'];
-  carCache = [];
-  cols.forEach((col, i) => {
-    const kind = i % 5;
-    carCache.push([drawSedan, drawVan, drawSport, drawPickup, drawTruck][kind](col));
-  });
-  carCache.push(drawSedan('#f15bb5'), drawSport('#fee440'), drawSedan('#4d908e'));
+  const rear = [drawSedan, drawVan, drawSport, drawPickup, drawTruck];
+  const front = [drawSedanFront, drawVanFront, drawSportFront, drawPickupFront, drawTruckFront];
+  const specs = [
+    [0, '#2a9df4'], [1, '#f4d35e'], [2, '#ffffff'], [3, '#3ddc84'], [4, '#ff8c42'], [0, '#9b5de5'],
+    [1, '#e63946'], [2, '#00bbf9'], [3, '#c0c0c8'], [0, '#f15bb5'], [2, '#fee440'], [0, '#4d908e'],
+    [4, '#2a9df4'], [4, '#e63946'], [3, '#1d3557'], [0, '#e9e9ee'],
+  ];
+  carCache = specs.map(([k, col]) => ({ rear: rear[k](col), front: front[k](col), truck: k === 4 }));
   return carCache;
 }
 
