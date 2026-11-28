@@ -373,24 +373,30 @@ addEventListener('keyup', (e) => (keys[e.code] = false));
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 const controls = $('controls');
+const TBTNS = [['tLeft', 'left'], ['tRight', 'right'], ['tBrake', 'brake'], ['tGas', 'gas']];
+// Each touch goes to the nearest visible button on the same half of the screen, so a press on a
+// button always hits that button, the split between two neighbours sits halfway between them,
+// and a slightly missed thumb still counts.
 function readTouches(e) {
   e.preventDefault();
   touch.left = touch.right = touch.gas = touch.brake = false;
-  const vw = innerWidth;
-  for (const t of e.touches) {
-    const fx = t.clientX / vw;
-    if (settings.tilt) {
-      if (fx < 0.5) touch.brake = true;
-      else touch.gas = true;
-    } else if (fx < 0.24) touch.left = true;
-    else if (fx < 0.48) touch.right = true;
-    else if (settings.autoGas) {
-      if (fx > 0.52) touch.brake = true;
-    } else if (fx < 0.76) touch.brake = true;
-    else touch.gas = true;
+  const half = innerWidth / 2;
+  const btns = [];
+  for (const [id, key] of TBTNS) {
+    const r = $(id).getBoundingClientRect();
+    if (r.width) btns.push({ key, x: r.left + r.width / 2, y: r.top + r.height / 2, side: r.left + r.width / 2 < half });
   }
-  for (const [id, on] of [['tLeft', touch.left], ['tRight', touch.right], ['tBrake', touch.brake], ['tGas', touch.gas]])
-    $(id).classList.toggle('on', on);
+  for (const t of e.touches) {
+    const side = t.clientX < half;
+    let best = null, bestD = Infinity;
+    for (const b of btns) {
+      if (b.side !== side) continue;
+      const d = (t.clientX - b.x) ** 2 + (t.clientY - b.y) ** 2;
+      if (d < bestD) { bestD = d; best = b; }
+    }
+    if (best) touch[best.key] = true;
+  }
+  for (const [id, key] of TBTNS) $(id).classList.toggle('on', touch[key]);
 }
 for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) controls.addEventListener(ev, readTouches, { passive: false });
 // Stop iOS pinch / double-tap zoom and rubber-band scrolling.
