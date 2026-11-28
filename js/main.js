@@ -345,20 +345,25 @@ function updateCars(dt) {
 // ---------------------------------------------------------------------------
 const keys = {};
 const touch = { left: false, right: false, gas: false, brake: false };
-let tiltSteer = 0, tiltNeutral = null, tiltRaw = 0;
+let tiltSteer = 0, tiltNeutral = null, tiltRaw = 0, tiltListening = false;
 
 addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  if (e.repeat) return;
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
   if (e.code === 'KeyM') setMusic(!settings.music);
   if (e.code === 'Enter') {
+    // Stop the focused button (if any) from also being activated by this Enter.
+    e.preventDefault();
     if (state === 'title') startGame();
     else if (state === 'results') startGame();
     else if (state === 'paused') togglePause();
   }
 });
 addEventListener('keyup', (e) => (keys[e.code] = false));
+// Released keys are not reported while the window is unfocused; clear them to avoid stuck input.
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 const controls = $('controls');
 function readTouches(e) {
@@ -405,6 +410,7 @@ async function enableTilt() {
       if (res !== 'granted') return false;
     }
     addEventListener('deviceorientation', onOrient);
+    tiltListening = true;
     return true;
   } catch (e) {
     return false;
@@ -458,7 +464,7 @@ function update(dt) {
   } else if (state === 'countdown') {
     countdown -= dt;
     const n = Math.ceil(countdown);
-    if (n !== lastBeep && n >= 0) {
+    if (n < lastBeep && n >= 0) {
       lastBeep = n;
       if (n > 0) { sound.beep(false); showMsg(String(n), 900); } else { sound.beep(true); showMsg('GO!', 900); }
     }
@@ -521,11 +527,11 @@ function update(dt) {
       if (overlap(playerX, PLAYER_W, sx, sw)) {
         if (speed > MAX * 0.45 && crashTimer <= 0) {
           crashTimer = 1.3;
-          sound.crash();
+          if (state !== 'title') sound.crash();
           shake = 12;
           sparks(14);
         } else {
-          sound.bump();
+          if (state !== 'title') sound.bump();
           shake = 5;
         }
         speed = MAX / 10;
@@ -541,7 +547,7 @@ function update(dt) {
   for (const c of cars) {
     const rel = c.z - pz;
     if (rel > -SEG * 0.3 && rel < SEG * 0.7 && speed > c.speed && overlap(playerX, PLAYER_W, c.offset, c.w, 0.8)) {
-      sound.bump();
+      if (state !== 'title') sound.bump();
       shake = 8;
       sparks(8);
       speed = c.speed * 0.75;
@@ -569,10 +575,11 @@ function update(dt) {
   const lo = GEARS[gear - 1], hi = GEARS[gear];
   const target = (gear === 1 ? 0.15 : 0.35) + 0.65 * clamp((s2 - lo) / (hi - lo), 0, 1);
   rpm = lerp(rpm, target, dt * 10);
-  sound.engine(rpm, gas ? 1 : 0, true);
+  const audible = state !== 'title';
+  sound.engine(rpm, gas ? 1 : 0, audible);
   const skidAmt = Math.abs(seg.curve) * s2 > 2.6 || (Math.abs(steerVal) > 0.8 && s2 > 0.85 && Math.abs(seg.curve) > 1.5) ? 1 : 0;
-  sound.skid(offroad ? 0 : skidAmt * s2);
-  sound.rumble(offroad ? s2 : 0);
+  sound.skid(audible && !offroad ? skidAmt * s2 : 0);
+  sound.rumble(audible && offroad ? s2 : 0);
 
   if (playing) {
     timeLeft -= dt;
@@ -960,7 +967,7 @@ function showScreen(id) {
 
 function renderRouteMap(el) {
   el.innerHTML = '';
-  const path = stages.slice(0, stageIdx + 1 + (state === 'goal' || stages[stageIdx]?.passed ? 0 : 0));
+  const path = stages.slice(0, stageIdx + 1);
   PYRAMID.forEach((row, ri) => {
     const r = document.createElement('div');
     r.className = 'map-row';
@@ -981,17 +988,26 @@ function startGame() {
   sound.init();
   resetRun();
   state = 'countdown';
-  countdown = 3.2;
-  lastBeep = -1;
+  countdown = 3;
+  lastBeep = Math.ceil(countdown) + 1;
   showScreen(null);
   $('hud').classList.remove('hidden');
   controls.classList.toggle('hidden', !isTouch);
   controls.classList.add('active');
   controls.classList.toggle('tilt', settings.tilt);
   controls.classList.toggle('autogas', settings.autoGas);
-  tiltNeutral = settings.tilt ? tiltRaw || null : null;
-  if (settings.tilt) tiltNeutral = null; // recalibrate on next reading
+  tiltNeutral = null; // recalibrate on next reading
+  if (settings.tilt && !tiltListening) {
+    enableTilt().then((ok) => {
+      if (ok) return;
+      // Motion access refused: fall back to on-screen steering so the car stays drivable.
+      settings.tilt = false;
+      store.set('tilt', false);
+      controls.classList.remove('tilt');
+    });
+  }
   sound.startMusic(settings.station);
+  sound.setMusic(settings.music); // pause may have faded the music out
   showMsg(`STAGE 1 · ${THEMES[stages[0].theme].name}`, 1200);
 }
 
@@ -1049,7 +1065,8 @@ function toTitle() {
 function setMusic(on) {
   settings.music = on;
   store.set('music', on);
-  sound.setMusic(on);
+  if (state === 'paused') sound.musicOn = on; // stays muted until resume
+  else sound.setMusic(on);
   syncSettingsUI();
 }
 
@@ -1128,7 +1145,8 @@ function bindUI() {
   for (const s of STATIONS.keys()) document.querySelector(`[data-station="${s}"]`).textContent = STATIONS[s].name;
 }
 
-if (settings.tilt) enableTilt();
+// iOS only grants motion access from a user gesture, so there tilt is re-enabled on START.
+if (settings.tilt && !(typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')) enableTilt();
 document.body.classList.toggle('touch', isTouch);
 sound.musicOn = settings.music;
 sound.sfxOn = settings.sfx;
