@@ -56,7 +56,8 @@ body { position: fixed; inset: 0; }
   text-shadow: 2px 2px 0 #000, 0 0 8px rgba(0,0,0,.5);
 }
 .hud-block { min-width: 90px; }
-.hud-block.center { text-align: center; flex: 1; }
+.hud-block.center { flex: 1; display: flex; justify-content: center; align-items: flex-start; gap: 18px; }
+.timebox { text-align: center; min-width: 70px; }
 .hud-block.right { text-align: right; padding-right: 48px; }
 .lbl { font-size: 12px; letter-spacing: 2px; color: var(--yellow); }
 .val { font-size: 20px; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
@@ -80,9 +81,6 @@ body { position: fixed; inset: 0; }
 }
 
 #speedo {
-  position: absolute;
-  bottom: calc(var(--sab) + 10px);
-  right: calc(var(--sar) + 14px);
   text-align: center;
   text-shadow: 2px 2px 0 #000;
   width: 180px;
@@ -102,7 +100,7 @@ body { position: fixed; inset: 0; }
 
 #fork {
   position: absolute;
-  top: calc(var(--sat) + 76px);
+  top: calc(var(--sat) + 86px);
   left: 50%;
   transform: translateX(-50%);
   display: flex;

@@ -22,7 +22,14 @@
   <div id="hud" class="hidden">
     <div class="hud-top">
       <div class="hud-block left"><div class="lbl">SCORE</div><div id="score" class="val">0000000</div></div>
-      <div class="hud-block center"><div class="lbl">TIME</div><div id="time" class="val big">75</div></div>
+      <div class="hud-block center">
+        <div class="timebox"><div class="lbl">TIME</div><div id="time" class="val big">75</div></div>
+        <div id="speedo">
+          <div class="speedrow"><span id="speed">0</span><span class="unit">MPH</span><span class="gearbox">G<span id="gear">1</span></span></div>
+          <div id="rev"><div id="revFill"></div></div>
+          <div id="turbo"><div id="turboFill"></div><span>TURBO</span></div>
+        </div>
+      </div>
       <div class="hud-block right">
         <div class="lbl">STAGE <span id="stage">1</span></div>
         <div class="lbl">LAP</div><div id="lap" class="val small">0'00"00</div>
@@ -31,11 +38,6 @@
     <button id="pauseBtn" aria-label="Pause">❚❚</button>
     <div id="fork" class="hidden"><span id="forkL"></span><span id="forkR"></span></div>
     <div id="msg"></div>
-    <div id="speedo">
-      <div class="speedrow"><span id="speed">0</span><span class="unit">MPH</span><span class="gearbox">G<span id="gear">1</span></span></div>
-      <div id="rev"><div id="revFill"></div></div>
-      <div id="turbo"><div id="turboFill"></div><span>TURBO</span></div>
-    </div>
   </div>
 
   <div id="controls" class="hidden">
