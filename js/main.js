@@ -730,8 +730,8 @@ function update(dt) {
   }
   invuln = Math.max(0, invuln - dt);
 
-  // turbo
-  boosting = boost && turbo > 0.02 && speed > MAX * 0.15;
+  // turbo: needs at least 25% to start, but a boost already running can drain to empty
+  boosting = boost && speed > MAX * 0.15 && (lastBoost ? turbo > 0.02 : turbo >= 0.25);
   if (boosting) {
     if (!lastBoost) sound.turbo();
     turbo = Math.max(0, turbo - TURBO_BURN * dt);
@@ -900,8 +900,6 @@ function rearEnd(c) {
   const sd = c.offset >= playerX - 0.05 ? 1 : -1;
   c.vx = sd * (2.4 + Math.random() * 1.2);
   c.vr = sd * (2 + Math.random() * 2);
-  score += 500;
-  showMsg('TAKEDOWN +500', 900);
 }
 
 // Head-on with oncoming traffic: total wipeout.
