@@ -140,20 +140,20 @@ body { position: fixed; inset: 0; }
   pointer-events: none;
 }
 .tbtn.on { background: rgba(255,46,136,.55); border-color: #fff; }
-#tLeft { left: calc(var(--sal) + 16px); }
-#tRight { left: calc(var(--sal) + 16px + min(19vw, 120px) + 14px); }
-#tGas { right: calc(var(--sar) + 16px); font-size: 15px; }
-#tBrake { right: calc(var(--sar) + 16px + min(19vw, 120px) + 14px); font-size: 13px; }
+/* Steering on the right, pedals on the left. --tb is the button size, --tg the gap. */
+#controls { --tb: max(64px, min(19vw, 120px)); --tg: 14px; }
+body:not(.portrait) #controls { --tb: max(64px, min(15vh, 110px)); }
+body:not(.portrait) .tbtn { width: 15vh; height: 15vh; max-width: 110px; max-height: 110px; }
+#tRight { right: calc(var(--sar) + 16px); }
+#tLeft { right: calc(var(--sar) + 16px + var(--tb) + var(--tg)); }
+#tGas { left: calc(var(--sal) + 16px); font-size: 15px; }
+#tBrake { left: calc(var(--sal) + 16px + var(--tb) + var(--tg)); font-size: 13px; }
 #controls.autogas #tGas { display: none; }
-#controls.autogas #tBrake { right: calc(var(--sar) + 16px); }
+#controls.autogas #tBrake { left: calc(var(--sal) + 16px); }
 #controls.tilt #tLeft, #controls.tilt #tRight { display: none; }
 #controls.tilt #tBrake { left: calc(var(--sal) + 16px); right: auto; }
-#controls.tilt #tGas { display: flex; }
+#controls.tilt #tGas { display: flex; left: auto; right: calc(var(--sar) + 16px); }
 
-body:not(.portrait) .tbtn { width: 15vh; height: 15vh; max-width: 110px; max-height: 110px; }
-body:not(.portrait) #tRight { left: calc(var(--sal) + 16px + max(64px, min(15vh, 110px)) + 14px); }
-body:not(.portrait) #tBrake { right: calc(var(--sar) + 16px + max(64px, min(15vh, 110px)) + 14px); }
-body:not(.portrait) #controls.autogas #tBrake { right: calc(var(--sar) + 16px); }
 body.touch #speedo { bottom: calc(var(--sab) + 18px + max(64px, min(15vh, 110px)) + 12px); width: 150px; }
 body.touch.portrait #speedo { bottom: calc(var(--sab) + 18px + max(64px, min(19vw, 120px)) + 16px); left: 50%; right: auto; transform: translateX(-50%); }
 
