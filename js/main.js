@@ -358,7 +358,6 @@ let lastBeep = 0;
 let braking = false;
 let rain = [];
 let turbo = 1, boosting = false, wipeT = 0, invuln = 0, scrapeT = 0, pzPrev = 0;
-let speedLines = [];
 
 function resetRun() {
   resetTrack();
@@ -392,7 +391,7 @@ function makeCar(z, dir) {
   const base = MAX * (m.truck ? 0.28 + Math.random() * 0.1 : slow ? 0.33 + Math.random() * 0.1 : 0.42 + Math.random() * 0.22);
   const spr = dir > 0 ? m.rear : m.front;
   return {
-    z, zp: z, dir, side: dir, lane, home: lane, spr, w: spr.ww / ROAD_W,
+    z, zp: z, dir, side: dir, lane, home: lane, spr, w: spr.ww / ROAD_W, truck: !!m.truck,
     len: m.truck ? SEG * 1.6 : SEG * 0.5,
     speed: base, base, offset: laneX(seg, dir, lane),
     eager: Math.random() < 0.65, cool: 1 + Math.random() * 4, passT: 0,
@@ -544,8 +543,8 @@ function updateCars(dt) {
 // Input
 // ---------------------------------------------------------------------------
 const keys = {};
-const touch = { left: false, right: false, gas: false, brake: false, turbo: false };
-let tiltSteer = 0, tiltNeutral = null, tiltRaw = 0, tiltListening = false;
+const touch = { left: false, right: false, gas: false, brake: false, turbo: false, lift: false };
+let tiltSteer = 0, tiltRaw = 0, tiltListening = false;
 // Screen roll relative to gravity (radians, + = device rolled left) and the smoothed value the
 // renderer counter-rotates by so the road stays level with the real horizon.
 let horizonTarget = 0, horizonAngle = 0;
@@ -575,12 +574,15 @@ const TBTNS = [['tLeft', 'left'], ['tRight', 'right'], ['tBrake', 'brake'], ['tG
 // and a slightly missed thumb still counts.
 function readTouches(e) {
   e.preventDefault();
-  touch.left = touch.right = touch.gas = touch.brake = touch.turbo = false;
+  touch.left = touch.right = touch.gas = touch.brake = touch.turbo = touch.lift = false;
   const half = innerWidth / 2;
   const btns = [];
+  let reach = Infinity;
   for (const [id, key] of TBTNS) {
     const r = $(id).getBoundingClientRect();
     if (r.width) btns.push({ key, x: r.left + r.width / 2, y: r.top + r.height / 2, side: r.left + r.width / 2 < half });
+    // With auto-gas on, a touch well clear of every button lifts off the gas instead.
+    if (r.width && settings.autoGas) reach = Math.min(reach, (r.width * 0.85) ** 2);
   }
   for (const t of e.touches) {
     const side = t.clientX < half;
@@ -590,7 +592,8 @@ function readTouches(e) {
       const d = (t.clientX - b.x) ** 2 + (t.clientY - b.y) ** 2;
       if (d < bestD) { bestD = d; best = b; }
     }
-    if (best) touch[best.key] = true;
+    if (best && bestD <= reach) touch[best.key] = true;
+    else touch.lift = true;
   }
   for (const [id, key] of TBTNS) $(id).classList.toggle('on', touch[key]);
 }
@@ -599,31 +602,28 @@ for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) control
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || e.target === cvs) e.preventDefault(); }, { passive: false });
 
+// World "up" in device coordinates is (-cos(b)sin(g), sin(b), cos(b)cos(g)); rotate it into
+// screen coordinates. Steering is how far the screen's left-right axis is tipped from level:
+// that works the same whether the phone is held upright like a wheel or tilted like a tray,
+// and unlike raw beta/gamma it doesn't flip or stall when the phone is near vertical.
 function onOrient(e) {
   const angle = (screen.orientation && screen.orientation.angle !== undefined) ? screen.orientation.angle : (window.orientation || 0);
-  let v;
-  if (angle === 90) v = e.beta;
-  else if (angle === -90 || angle === 270) v = -e.beta;
-  else v = e.gamma;
-  if (v === null || v === undefined) return;
-  tiltRaw = v;
-  if (tiltNeutral === null) tiltNeutral = v;
-  const d = v - tiltNeutral;
-  tiltSteer = Math.abs(d) < 2 ? 0 : clamp((d - Math.sign(d) * 2) / 18, -1, 1);
-  updateHorizon(e.beta, e.gamma, angle);
-}
-
-// World "up" in device coordinates is (-cos(b)sin(g), sin(b), cos(b)cos(g)); rotate it into
-// screen coordinates and measure how far it leans from the screen's up direction.
-function updateHorizon(beta, gamma, screenAngle) {
-  if (beta === null || gamma === null) return;
-  const b = beta * DEG, g = gamma * DEG, a = screenAngle * DEG;
+  if (e.beta === null || e.gamma === null || e.beta === undefined || e.gamma === undefined) return;
+  const b = e.beta * DEG, g = e.gamma * DEG, a = angle * DEG;
   const ux = -Math.cos(b) * Math.sin(g), uy = Math.sin(b);
   const sx = ux * Math.cos(a) - uy * Math.sin(a);
   const sy = ux * Math.sin(a) + uy * Math.cos(a);
-  // Near flat the screen-plane component vanishes and the angle is noise: hold the last value.
-  if (Math.hypot(sx, sy) < 0.25) return;
-  horizonTarget = clamp(Math.atan2(sx, sy), -1.05, 1.05);
+  // + = right edge down (turn right).
+  const roll = -Math.asin(clamp(sx, -1, 1)) / DEG;
+  // Measured from true level, not a start-time calibration, so it agrees with the horizon lock:
+  // when the road on screen looks level, you're driving straight.
+  tiltRaw = roll;
+  const d = roll;
+  const raw = Math.abs(d) < 2.5 ? 0 : clamp((d - Math.sign(d) * 2.5) / 20, -1, 1);
+  tiltSteer += (raw - tiltSteer) * 0.5; // take the edge off sensor jitter
+  // Horizon lock: how far world up leans from the screen's up. Near flat that angle is noise,
+  // so hold the last value.
+  if (Math.hypot(sx, sy) >= 0.25) horizonTarget = clamp(Math.atan2(sx, sy), -1.05, 1.05);
 }
 
 async function enableTilt() {
@@ -663,7 +663,7 @@ function readInput() {
     if ((p.buttons[1] && p.buttons[1].pressed) || (p.buttons[6] && p.buttons[6].value > 0.2)) brake = true;
     if ((p.buttons[2] && p.buttons[2].pressed) || (p.buttons[5] && p.buttons[5].pressed)) boost = true;
   }
-  if (isTouch && settings.autoGas && !brake && controls.classList.contains('active')) gas = true;
+  if (isTouch && settings.autoGas && !brake && !touch.lift && controls.classList.contains('active')) gas = true;
   if (boost) gas = true;
   return { steer: clamp(steer, -1, 1), gas, brake, boost };
 }
@@ -822,7 +822,8 @@ function update(dt) {
       if (invuln > 0) continue;
       if (Math.max(relNow, relPrev) <= -c.len || Math.min(relNow, relPrev) >= PLEN) continue;
       if (!overlap(playerX, PLAYER_W, c.offset, c.w, 0.8)) continue;
-      if (c.dir < 0) { wipeout(c); break; }
+      // Lorries don't give: hit one from any direction and you're the one who wipes out.
+      if (c.dir < 0 || c.truck) { wipeout(c); break; }
       if (relPrev > PLEN * 0.4 && speed > c.speed) { rearEnd(c); break; }
       // side-swipe: bounce apart
       playerX += playerX < c.offset ? -0.06 : 0.06;
@@ -887,7 +888,9 @@ let lastBoost = false;
 // Rear-ending a car going your way: you lose speed, they get shoved off the road.
 function rearEnd(c) {
   const v = speed;
-  speed = Math.max(c.speed * 0.8, speed * 0.55);
+  // A heavy hit: you drop well below the speed of the car you ran into.
+  speed = Math.min(speed * 0.35, c.speed * 0.6);
+  boosting = false;
   sound.bump();
   sound.crash();
   shake = 10;
@@ -911,11 +914,14 @@ function wipeout(c) {
   smoke(18);
   wipeT = 2.4;
   boosting = false;
-  c.state = 'wreck';
-  c.kz = speed * 0.25;
-  c.vx = -(1.4 + Math.random());
-  c.vr = 5 + Math.random() * 3;
-  speed *= 0.3;
+  if (!c.truck) {
+    c.state = 'wreck';
+    c.kz = speed * 0.25;
+    c.vx = -(1.4 + Math.random());
+    c.vr = 5 + Math.random() * 3;
+  }
+  // Bounce off: running into the back of something slower leaves you well below its speed.
+  speed = c.dir > 0 ? Math.min(speed * 0.3, c.speed * 0.5) : speed * 0.3;
   showMsg('WIPEOUT!', 1800);
 }
 
@@ -1230,7 +1236,6 @@ function render() {
   // weather
   const T = THEMES[pSeg.bl > 0.5 ? pSeg.tb : pSeg.ta];
   if (T.rain) drawRain();
-  drawSpeedLines();
 
   // particles behind car (dust) and the player car
   for (const p of particles) {
@@ -1266,29 +1271,6 @@ function drawSegItems(seg, alpha, keep) {
     const cyy = lerp(seg.p1.screen.y, seg.p2.screen.y, pct);
     drawSprite(c.spr.img, c.spr.ww, s, cx, cyy, -0.5, alpha, c.rot);
   }
-}
-
-// Streaks rushing out from the vanishing point; they grow with speed and go wild on turbo.
-function drawSpeedLines() {
-  const k = clamp((speed / MAX - 0.55) / 0.45, 0, 1.6) + (boosting ? 0.6 : 0);
-  if (k <= 0 || state === 'title') return;
-  if (speedLines.length === 0) for (let i = 0; i < 48; i++) speedLines.push({ a: Math.random() * Math.PI * 2, r: Math.random() });
-  const cx = W / 2, cyc = cy - yk * 0.15;
-  const R = Math.hypot(X1 - X0, Y1 - Y0) * 0.6;
-  const n = Math.round(Math.min(48, 14 + k * 20));
-  ctx.lineWidth = boosting ? 2 : 1.5;
-  ctx.strokeStyle = boosting ? `rgba(170,230,255,${0.22 * k})` : `rgba(255,255,255,${0.16 * k})`;
-  ctx.beginPath();
-  for (let i = 0; i < n; i++) {
-    const l = speedLines[i];
-    l.r += (0.02 + 0.03 * k) * (0.5 + l.r);
-    if (l.r > 1) { l.r = 0.25 + Math.random() * 0.2; l.a = Math.random() * Math.PI * 2; }
-    const r1 = R * l.r, r2 = R * Math.min(1.2, l.r + 0.08 + 0.12 * k);
-    const ca = Math.cos(l.a), sa = Math.sin(l.a);
-    ctx.moveTo(cx + ca * r1, cyc + sa * r1 * 0.75);
-    ctx.lineTo(cx + ca * r2, cyc + sa * r2 * 0.75);
-  }
-  ctx.stroke();
 }
 
 // In tilt mode, rotate the scene about the player's car opposite to the device roll so the
@@ -1502,7 +1484,6 @@ function startGame() {
   controls.classList.add('active');
   controls.classList.toggle('tilt', settings.tilt);
   controls.classList.toggle('autogas', settings.autoGas);
-  tiltNeutral = null; // recalibrate on next reading
   if (settings.tilt && !tiltListening) {
     enableTilt().then((ok) => {
       if (ok) return;
@@ -1685,4 +1666,4 @@ toTitle();
 requestAnimationFrame(frame);
 
 // expose for debugging/tests
-window.__offrun = { get state() { return state; }, get cars() { return cars; }, get speed() { return speed; }, get position() { return position; }, get stages() { return stages; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get playerX() { return playerX; }, set playerX(v) { playerX = v; }, get turbo() { return turbo; }, get horizon() { return [horizonAngle, horizonTarget, tiltListening, settings.tilt]; }, get wipeT() { return wipeT; }, segAt: (z) => findSegment(z), setRoad: (t) => { setRoad(0, segments.length, t, t); spawnTraffic(); }, get pz() { return position + PLAYER_Z; }, set position(v) { position = v; } };
+window.__offrun = { get state() { return state; }, get cars() { return cars; }, get speed() { return speed; }, get position() { return position; }, get stages() { return stages; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get playerX() { return playerX; }, set playerX(v) { playerX = v; }, get turbo() { return turbo; }, get tilt() { return [tiltRaw, tiltSteer]; }, get horizon() { return [horizonAngle, horizonTarget, tiltListening, settings.tilt]; }, get wipeT() { return wipeT; }, segAt: (z) => findSegment(z), setRoad: (t) => { setRoad(0, segments.length, t, t); spawnTraffic(); }, get pz() { return position + PLAYER_Z; }, set position(v) { position = v; } };
