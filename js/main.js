@@ -95,7 +95,6 @@ const store = {
 const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 const settings = {
   station: store.get('station', 0),
-  autoGas: store.get('autoGas', isTouch),
   tilt: isTouch, // on touch devices tilt is the only way to steer
   music: store.get('music', true),
   sfx: store.get('sfx', true),
@@ -543,7 +542,7 @@ function updateCars(dt) {
 // Input
 // ---------------------------------------------------------------------------
 const keys = {};
-const touch = { gas: false, brake: false, turbo: false, lift: false };
+const touch = { gas: false, brake: false, turbo: false };
 let tiltSteer = 0, tiltRaw = 0, tiltListening = false;
 // Screen roll relative to gravity (radians, + = device rolled left) and the smoothed value the
 // renderer counter-rotates by so the road stays level with the real horizon.
@@ -572,18 +571,17 @@ const TBTNS = [['tGas', 'gas'], ['tBrake', 'brake'], ['tTurbo', 'turbo']];
 // Each touch goes to the nearest visible button on the same half of the screen, so a press on a
 // button always hits that button, the split between two neighbours sits halfway between them,
 // and a slightly missed thumb still counts. A touch well clear of every button presses nothing
-// (so a thumb resting on the screen while you tilt doesn't fire turbo); with auto-gas on it lifts
-// off the gas instead.
+// (so a thumb resting on the screen while you tilt doesn't fire turbo).
 function readTouches(e) {
   e.preventDefault();
-  touch.gas = touch.brake = touch.turbo = touch.lift = false;
+  touch.gas = touch.brake = touch.turbo = false;
   const half = innerWidth / 2;
   const btns = [];
   let reach = Infinity;
   for (const [id, key] of TBTNS) {
     const r = $(id).getBoundingClientRect();
     if (r.width) btns.push({ key, x: r.left + r.width / 2, y: r.top + r.height / 2, side: r.left + r.width / 2 < half });
-    if (r.width) reach = Math.min(reach, (r.width * (settings.autoGas ? 0.85 : 1.1)) ** 2);
+    if (r.width) reach = Math.min(reach, (r.width * 1.1) ** 2);
   }
   for (const t of e.touches) {
     const side = t.clientX < half;
@@ -594,7 +592,6 @@ function readTouches(e) {
       if (d < bestD) { bestD = d; best = b; }
     }
     if (best && bestD <= reach) touch[best.key] = true;
-    else if (settings.autoGas) touch.lift = true;
   }
   for (const [id, key] of TBTNS) $(id).classList.toggle('on', touch[key]);
 }
@@ -662,7 +659,6 @@ function readInput() {
     if ((p.buttons[1] && p.buttons[1].pressed) || (p.buttons[6] && p.buttons[6].value > 0.2)) brake = true;
     if ((p.buttons[2] && p.buttons[2].pressed) || (p.buttons[5] && p.buttons[5].pressed)) boost = true;
   }
-  if (isTouch && settings.autoGas && !brake && !touch.lift && controls.classList.contains('active')) gas = true;
   if (boost) gas = true;
   return { steer: clamp(steer, -1, 1), gas, brake, boost };
 }
@@ -1502,7 +1498,6 @@ function startGame() {
   $('hud').classList.remove('hidden');
   controls.classList.toggle('hidden', !isTouch);
   controls.classList.add('active');
-  controls.classList.toggle('autogas', settings.autoGas);
   if (settings.tilt && !tiltListening) {
     enableTilt().then((ok) => {
       // Motion access refused: tilt is the only steering on touch, so say how to fix it.
@@ -1577,12 +1572,10 @@ function setMusic(on) {
 
 function syncSettingsUI() {
   for (const b of document.querySelectorAll('[data-station]')) b.classList.toggle('sel', +b.dataset.station === settings.station);
-  $('optGas').textContent = 'AUTO-GAS: ' + (settings.autoGas ? 'ON' : 'OFF');
   $('optMusic').textContent = 'MUSIC: ' + (settings.music ? 'ON' : 'OFF');
   $('optSfx').textContent = 'SOUND FX: ' + (settings.sfx ? 'ON' : 'OFF');
   $('pMusic').textContent = 'MUSIC: ' + (settings.music ? 'ON' : 'OFF');
   $('best').textContent = 'BEST ' + String(best).padStart(7, '0');
-  $('optGas').classList.toggle('hidden', !isTouch);
   $('kbHint').classList.toggle('hidden', isTouch);
 }
 
@@ -1603,11 +1596,6 @@ function bindUI() {
     });
   }
   on('startBtn', startGame);
-  on('optGas', () => {
-    settings.autoGas = !settings.autoGas;
-    store.set('autoGas', settings.autoGas);
-    syncSettingsUI();
-  });
   on('optMusic', () => setMusic(!settings.music));
   on('optSfx', () => {
     settings.sfx = !settings.sfx;

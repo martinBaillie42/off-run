@@ -17,13 +17,13 @@ A sunset arcade road racer that runs in the browser. It uses plain HTML, CSS and
 | | Keyboard / gamepad | iPhone (touch) |
 |---|---|---|
 | Steer | ← → / A D / stick | **Tilt** the phone (the only touch steering) |
-| Gas | ↑ / W / Space / A button | GAS button (top right), or **Auto-gas** (default on touch): touch anywhere away from the buttons to lift off and coast |
+| Gas | ↑ / W / Space / A button | GAS button (top right) |
 | Brake | ↓ / S / B button | BRAKE button (right, below GAS) |
 | Turbo | Shift / X / X button or RB | TURBO button (top half, left side) |
 | Pause | P / Esc | ❚❚ button |
 | Music | M | Pause menu |
 
-The title screen lets you pick one of three original radio stations and switch auto-gas, music and sound effects.
+The title screen lets you pick one of three original radio stations and switch music and sound effects.
 
 ### iPhone tips
 
