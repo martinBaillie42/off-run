@@ -39,10 +39,8 @@
   </div>
 
   <div id="controls" class="hidden">
-    <div class="tbtn" id="tLeft">◀</div>
-    <div class="tbtn" id="tRight">▶</div>
-    <div class="tbtn" id="tBrake">BRAKE</div>
     <div class="tbtn" id="tGas">GAS</div>
+    <div class="tbtn" id="tBrake">BRAKE</div>
     <div class="tbtn" id="tTurbo">TURBO</div>
   </div>
 
@@ -58,14 +56,13 @@
         <button data-station="2" class="chip">STATION 3</button>
       </div>
       <div class="row">
-        <button id="optGas" class="chip">AUTO-GAS</button>
-        <button id="optSteer" class="chip">STEERING</button>
         <button id="optMusic" class="chip">MUSIC</button>
         <button id="optSfx" class="chip">SOUND FX</button>
       </div>
       <div id="best" class="best">BEST 0000000</div>
       <div id="kbHint" class="hint">← → steer · ↑ / SPACE gas · ↓ brake · SHIFT / X turbo · P pause · M music</div>
       <div class="hint">Beat the clock. Drive on the right and watch for oncoming traffic. At each fork take the LEFT or RIGHT lanes of your side to pick your route — right is tougher.</div>
+      <div id="tiltMsg" class="hint hidden">Off-Run steers by tilting your phone. Allow motion access when asked, then press START.</div>
       <div id="a2hs" class="hint hidden">Tip: Share → <b>Add to Home Screen</b> to play full-screen.</div>
     </div>
   </div>
@@ -97,7 +94,7 @@
     </div>
   </div>
 
-  <div id="rotate" class="rotate-hint">↻ Rotate for widescreen</div>
+  <div id="rotate" class="rotate-lock"><div><div class="rotate-icon">↻</div>Turn your phone sideways to play</div></div>
 
   <script type="module" src="js/main.js?v=__BUILD__"></script>
 </body>
