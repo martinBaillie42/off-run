@@ -37,11 +37,11 @@ python3 -m http.server 8000
 
 ## Deploy to GitHub Pages
 
-The workflow in `.github/workflows/pages.yml` deploys automatically on every push to `master`.
+The workflow in `.github/workflows/pages.yml` deploys automatically on every push to `main`.
 
-1. Merge this code into `master`.
+1. Merge this code into `main`.
 2. In the repo, go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
-3. Push to `master`, or run the workflow by hand from the **Actions** tab. The game will be live at `https://<user>.github.io/<repo>/`.
+3. Push to `main`, or run the workflow by hand from the **Actions** tab. The game will be live at `https://<user>.github.io/<repo>/`.
 
 Alternatively, choose **Deploy from a branch** and pick the branch and `/ (root)`. The site is fully static, so that works too.
 
