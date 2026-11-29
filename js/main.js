@@ -1281,6 +1281,7 @@ function update(dt) {
   }
   pzPrev = pz;
   hitCool = Math.max(0, hitCool - dt);
+  nearT = Math.max(0, nearT - dt);
 
   playerX = clamp(playerX, seg.el - 2, seg.er + 2);
   speed = clamp(speed, 0, TURBO_TOP);
@@ -1369,8 +1370,9 @@ function shove(c) {
 // Hitboxes are 80% of the sprite width, except lorries, which are solid all the way across.
 const hitGap = (c) => Math.abs(c.offset - playerX) - PLAYER_W * 0.4 - c.w * (c.truck ? 0.5 : 0.4);
 
-// Points: near miss +1000, overtake +100, any collision -1000.
-const PTS_NEAR = 1000, PTS_PASS = 100, PTS_HIT = -1000;
+// Points: near miss 500 (1000 for oncoming cars and lorries) x chain, overtake +100, any collision -1000.
+const PTS_PASS = 100, PTS_HIT = -1000;
+let nearT = 0, nearChain = 0;
 let popAt = -1e9, popPri = 0, hitCool = 0;
 // Score callout. A callout doesn't replace a more important one still showing.
 function callout(text, cls, pri) {
@@ -1384,15 +1386,18 @@ function callout(text, cls, pri) {
   el.classList.add('pop');
 }
 
-// Near misses: turbo and points. Oncoming cars and lorries give more turbo.
+// Near misses: turbo and points, more for oncoming cars and lorries, chained if you keep it up.
 const NEAR = 0.06;      // hitbox clearance (road units) that counts as a near miss: paint-swapping close
 function nearMiss(c) {
   if (state !== 'playing') return;
   const big = c.dir < 0 || c.truck;
   turbo = Math.min(1, turbo + (big ? 0.12 : 0.07));
-  score += PTS_NEAR;
+  nearChain = nearT > 0 ? Math.min(nearChain + 1, 9) : 1;
+  nearT = 2.5;
+  const pts = (big ? 1000 : 500) * nearChain;
+  score += pts;
   sound.swish();
-  callout(`NEAR MISS +${PTS_NEAR}`, '', 1);
+  callout(`NEAR MISS${nearChain > 1 ? ' x' + nearChain : ''} +${pts}`, '', 1);
 }
 
 function overtake(c) {
