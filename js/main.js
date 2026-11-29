@@ -59,6 +59,7 @@ const OFF_LIMIT = MAX / 4;
 const SHOULDER = 0.3;       // drivable shoulder past the road edge (paved, gravel or dirt by road and region)
 const SHOULDER_LIMIT = MAX * 0.82;
 const SHOULDER_DECEL = MAX / 5;
+const FAST_LANE = MAX * 0.55; // only drivers at least this quick settle in the fast (innermost) lane
 const WALL = 8;             // segments: ordinary traffic never fills every lane within this distance
 const CENTRIFUGAL = 0.26;
 const PLAYER_W = PLAYER_WW / ROAD_W;
@@ -585,8 +586,10 @@ function makeCar(z, dir) {
   const models = carModels();
   const m = models[Math.floor(Math.random() * models.length)];
   if (dir === undefined) dir = Math.random() < 0.42 ? -1 : 1;
-  // Lorries and slow cars keep right (the outer lanes); quicker cars spread across.
+  // Lorries and slow cars keep right (the outer lanes); quicker cars spread across, but only the
+  // quickest drive in the fast lane (the innermost), so dawdlers don't hold everyone up there.
   const slow = m.truck || Math.random() < 0.35;
+  const base = MAX * (m.truck ? 0.28 + Math.random() * 0.1 : slow ? 0.33 + Math.random() * 0.1 : 0.42 + Math.random() * 0.22);
   // Find a spot that's free and doesn't fill every lane; failing that, try further up the road.
   let seg = findSegment(z), lane = seg.n - 1;
   for (let k = 0; k < 6 && z < (segments.length - 20) * SEG; k++, z += 2 * WALL * SEG) {
@@ -595,12 +598,12 @@ function makeCar(z, dir) {
     if (![...Array(seg.n).keys()].some((l) => laneOpen(seg, dir, l, 0.6))) dir = -dir;
     const open = [...Array(seg.n).keys()].filter((l) => laneOpen(seg, dir, l, 0.6));
     if (!open.length) continue;
-    const opts = slow ? [open[open.length - 1]] : shuffle(open);
+    const lanes = open.length > 1 && base < FAST_LANE ? open.filter((l) => l > 0) : open;
+    const opts = slow ? [open[open.length - 1]] : shuffle(lanes);
     const ok = opts.find((l) => spotFree(seg, dir, l, z));
     lane = ok ?? opts[0];
     if (ok !== undefined) break;
   }
-  const base = MAX * (m.truck ? 0.28 + Math.random() * 0.1 : slow ? 0.33 + Math.random() * 0.1 : 0.42 + Math.random() * 0.22);
   const spr = dir > 0 ? m.rear : m.front;
   return {
     z, zp: z, dir, side: dir, lane, home: lane, spr, w: (spr.ww / ROAD_W) * (m.truck ? 1 : CAR_SCALE), truck: !!m.truck,
@@ -690,22 +693,23 @@ function oncomingClear(c, seg) {
 
 function tryOvertake(c, seg, ahead) {
   c.cool = 0.6;
-  if (!c.eager) return;
+  // Patient drivers hang back a little longer, but everyone overtakes in the end.
+  if (!c.eager && Math.random() < 0.6) { c.cool = 0.5 + Math.random(); return; }
   if (seg.n >= 2 && ahead.n >= 2) {
-    // Pass on the left (toward the centre); now and then on the right.
+    // Pass on the left (toward the centre) if there's room, otherwise on the right.
     // Never across a fork's gore, and never into a lane that's about to end.
     const crosses = (s, l) => s.nL !== null && c.side > 0 && (l < s.nL) !== (c.lane < s.nL);
     const opts = [];
     if (c.lane > 0) opts.push(c.lane - 1);
-    if (c.lane < seg.n - 1 && (c.lane === 0 || Math.random() < 0.25)) opts.push(c.lane + 1);
+    if (c.lane < seg.n - 1) opts.push(c.lane + 1);
     for (const lane of opts) {
       if (crosses(seg, lane) || crosses(ahead, lane) || !laneOpen(ahead, c.side, lane, 0.6)) continue;
-      if (laneClear(c, seg, c.side, lane, -5, 14)) {
+      if (laneClear(c, seg, c.side, lane, -4, 9)) {
         c.lane = lane; c.passT = 0;
         return;
       }
     }
-  } else if (seg.n === 1 && ahead.n === 1 && !seg.barrier && !ahead.barrier && Math.random() < 0.35) {
+  } else if (seg.n === 1 && ahead.n === 1 && !seg.barrier && !ahead.barrier && Math.random() < 0.6) {
     if (laneClear(c, seg, -c.dir, 0, -4, 12) && oncomingClear(c, seg)) {
       c.side = -c.dir; c.passT = 0;
       return;
@@ -799,8 +803,9 @@ function updateCars(dt) {
         const back = c.side !== c.dir ? 0 : -3;
         if ((c.passT > (pressed ? 0.5 : 1.2) && laneClear(c, seg, c.dir, c.home, back - 3, 5)) || c.passT > 5) {
           if (c.side !== c.dir || pressed || Math.random() < 0.7) { c.side = c.dir; c.lane = Math.min(c.home, seg.n - 1); }
-          else c.home = c.lane; // happy to stay in this lane
-          c.cool = 3 + Math.random() * 7;
+          else if (c.lane > 0 || c.base >= FAST_LANE) c.home = c.lane; // happy to stay in this lane
+          else c.lane = Math.min(c.home, seg.n - 1); // only the quickest stay in the fast lane
+          c.cool = 1 + Math.random() * 2;
         }
       }
       c.speed = lerp(c.speed, target, dt * (target < c.speed ? 3 : passing ? 2.5 : 1.2));
