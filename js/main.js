@@ -832,7 +832,7 @@ function readInput() {
     if ((p.buttons[1] && p.buttons[1].pressed) || (p.buttons[6] && p.buttons[6].value > 0.2)) brake = 1;
     if ((p.buttons[2] && p.buttons[2].pressed) || (p.buttons[5] && p.buttons[5].pressed)) boost = true;
   }
-  if (flags.pedals) boost = false; // pedals: turbo is automatic at top speed (see update)
+  if (flags.pedals) boost = false; // pedals: no turbo, the gas alone reaches turbo top speed
   if (boost) gas = 1;
   return { steer: clamp(steer, -1, 1), gas, brake, boost };
 }
@@ -900,10 +900,6 @@ function update(dt) {
   }
   invuln = Math.max(0, invuln - dt);
 
-  // Pedals: no turbo button. Hold the gas flat out and it kicks in by itself once you hit top
-  // speed, and keeps going while the gas stays wide open and the gauge lasts.
-  if (flags.pedals) boost = gas >= 0.95 && brake === 0 && (lastBoost || speed >= MAX * gas * 0.97);
-
   // turbo: needs TURBO_READY to start, but a boost already running can drain to empty
   boosting = boost && speed > MAX * 0.15 && (lastBoost ? turbo > 0.02 : turbo >= TURBO_READY);
   if (boosting) {
@@ -927,7 +923,7 @@ function update(dt) {
   playerX += dx * steerVal * 1.05 * (LANE / 0.7);
   playerX -= dx * sp * seg.curve * CENTRIFUGAL;
 
-  const top = boosting ? TURBO_TOP : MAX;
+  const top = boosting || flags.pedals ? TURBO_TOP : MAX;
   // Pedals pick up 60% quicker.
   const accel = (boosting ? MAX * 0.55 : MAX * (0.34 - 0.24 * Math.min(sp, 1))) * (flags.pedals ? 1.6 : 1);
   // Part throttle pulls less hard and settles at a lower speed; flat out is unchanged.
