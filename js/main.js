@@ -609,7 +609,7 @@ function makeCar(z, dir) {
     z, zp: z, dir, side: dir, lane, home: lane, spr, w: (spr.ww / ROAD_W) * (m.truck ? 1 : CAR_SCALE), truck: !!m.truck,
     len: m.truck ? SEG * 1.6 : SEG * 0.5,
     speed: base, base, offset: laneX(seg, dir, lane), bx: laneB(seg, dir, lane),
-    eager: Math.random() < 0.65, cool: 1 + Math.random() * 4, passT: 0,
+    eager: Math.random() < 0.65, cool: 1 + Math.random() * 4, passT: 0, yieldT: Math.random() * 0.3,
     state: 'drive', kz: 0, vx: 0, rot: 0, vr: 0, fade: 1, scored: false, hitP: false,
   };
 }
@@ -674,8 +674,38 @@ function laneClear(c, seg, side, lane, back, fwd) {
     const d = ((o.z - c.z) * c.dir) / SEG;
     if (d > back && d < fwd) return false;
   }
-  const d = ((me.z - c.z) * c.dir) / SEG;
-  return !(Math.abs(me.offset - x) < 0.7 && d > back && d < fwd);
+  return !meNear(c, x, back, fwd);
+}
+
+// Would moving to lateral position x put car c in your way? True if you're there within
+// `back`..`fwd` segments of it, or coming up in that lane and due to reach it within 4
+// seconds, so drivers never pull out in front of you.
+function meNear(c, x, back, fwd) {
+  if (Math.abs(me.offset - x) > LANE * 0.9) return false;
+  const d = ((me.z - c.z) * c.dir) / SEG; // + = you're ahead of it (along its travel)
+  if (d > back && d < fwd) return true;
+  if (c.dir > 0 && d < 0 && d > -15) return true; // too close in front of you even at your speed
+  const closing = c.dir > 0 ? (d < 0 ? me.speed - c.speed : 0) : d > 0 ? me.speed + c.speed : 0;
+  return closing > 0 && (Math.abs(d) * SEG) / closing < 4;
+}
+
+// Can car c use lane `lane` of its own carriageway? Never across a fork's gore, and never into
+// a lane that's about to end.
+function laneOk(c, seg, ahead, lane) {
+  const crosses = (s) => s.nL !== null && c.side > 0 && (lane < s.nL) !== (c.lane < s.nL);
+  return !crosses(seg) && !crosses(ahead) && laneOpen(ahead, c.side, lane, 0.6);
+}
+
+// You're coming up a lot faster behind car c in its lane: it moves over to the right if there's room.
+function yieldToMe(c, seg, ahead) {
+  c.yieldT = 0.3;
+  if (c.dir < 0 || c.side !== c.dir || c.lane >= Math.min(seg.n, ahead.n) - 1) return;
+  const d = (c.z - me.z) / SEG;
+  if (d <= 0 || d > 80 || Math.abs(me.offset - c.offset) > LANE * 0.6 || me.speed < c.speed * 1.25) return;
+  if (laneOk(c, seg, ahead, c.lane + 1) && laneClear(c, seg, c.side, c.lane + 1, -5, 9)) {
+    c.lane = c.home = c.lane + 1;
+    c.cool = Math.max(c.cool, 2);
+  }
 }
 
 // Before pulling into the oncoming lane of a 2-lane road: nothing coming for a long way.
@@ -697,13 +727,11 @@ function tryOvertake(c, seg, ahead) {
   if (!c.eager && Math.random() < 0.6) { c.cool = 0.5 + Math.random(); return; }
   if (seg.n >= 2 && ahead.n >= 2) {
     // Pass on the left (toward the centre) if there's room, otherwise on the right.
-    // Never across a fork's gore, and never into a lane that's about to end.
-    const crosses = (s, l) => s.nL !== null && c.side > 0 && (l < s.nL) !== (c.lane < s.nL);
     const opts = [];
     if (c.lane > 0) opts.push(c.lane - 1);
     if (c.lane < seg.n - 1) opts.push(c.lane + 1);
     for (const lane of opts) {
-      if (crosses(seg, lane) || crosses(ahead, lane) || !laneOpen(ahead, c.side, lane, 0.6)) continue;
+      if (!laneOk(c, seg, ahead, lane)) continue;
       if (laneClear(c, seg, c.side, lane, -4, 9)) {
         c.lane = lane; c.passT = 0;
         return;
@@ -790,6 +818,7 @@ function updateCars(dt) {
           if (wall.every((o) => c.base <= o.base)) target *= 0.75;
           else if (!blocked && wall.every((o) => c.base > o.base)) target = c.base * 1.3;
         }
+        if ((c.yieldT -= dt) <= 0) yieldToMe(c, seg, ahead);
       }
       if (blocked) {
         target = Math.min(target, lead.speed * (leadD < 4 * SEG ? 0.85 : 1));
@@ -801,7 +830,9 @@ function updateCars(dt) {
       if (passing) {
         c.passT += dt;
         const back = c.side !== c.dir ? 0 : -3;
-        if ((c.passT > (pressed ? 0.5 : 1.2) && laneClear(c, seg, c.dir, c.home, back - 3, 5)) || c.passT > 5) {
+        // Back in once there's room; after a while even a tight gap will do, but never in front of you.
+        const homeX = laneX(seg, c.dir, Math.min(c.home, seg.n - 1));
+        if ((c.passT > (pressed ? 0.5 : 1.2) && laneClear(c, seg, c.dir, c.home, back - 3, 5)) || (c.passT > 5 && !meNear(c, homeX, -6, 5))) {
           if (c.side !== c.dir || pressed || Math.random() < 0.7) { c.side = c.dir; c.lane = Math.min(c.home, seg.n - 1); }
           else if (c.lane > 0 || c.base >= FAST_LANE) c.home = c.lane; // happy to stay in this lane
           else c.lane = Math.min(c.home, seg.n - 1); // only the quickest stay in the fast lane
