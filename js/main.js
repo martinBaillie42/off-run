@@ -36,7 +36,9 @@ async function checkForUpdate() {
 const SEG = 200;            // segment length (world units)
 const RUMBLE = 3;           // segments per rumble strip
 const ROAD_W = 2000;        // world units per road unit (lateral offsets are in road units)
-const LANE = 0.7;           // lane width (road units)
+const LANE = 0.85;          // lane width (road units): your car just fits between two cars in adjacent lanes
+const CAR_SCALE = 0.9;      // traffic cars are drawn a touch smaller than the player's (lorries aren't)
+const FLINCH = 0.05;        // how far cars ease aside when you squeeze between two of them
 const CAM_H = 1000;
 const FOV = 100;
 const DRAW = 300;           // segments drawn
@@ -405,7 +407,7 @@ function makeCar(z, dir) {
   const base = MAX * (m.truck ? 0.28 + Math.random() * 0.1 : slow ? 0.33 + Math.random() * 0.1 : 0.42 + Math.random() * 0.22);
   const spr = dir > 0 ? m.rear : m.front;
   return {
-    z, zp: z, dir, side: dir, lane, home: lane, spr, w: spr.ww / ROAD_W, truck: !!m.truck,
+    z, zp: z, dir, side: dir, lane, home: lane, spr, w: (spr.ww / ROAD_W) * (m.truck ? 1 : CAR_SCALE), truck: !!m.truck,
     len: m.truck ? SEG * 1.6 : SEG * 0.5,
     speed: base, base, offset: laneX(seg, dir, lane),
     eager: Math.random() < 0.65, cool: 1 + Math.random() * 4, passT: 0,
@@ -536,6 +538,17 @@ function updateCars(dt) {
   const trackEnd = segments.length * SEG;
   const want = trafficCount();
   while (cars.length < want) cars.push(makeCar(pz + (DRAW - 10 + Math.random() * 100) * SEG));
+  // Squeezing between two cars in adjacent lanes: both drivers flinch and ease outward a little.
+  for (const c of cars) c.flinch = 0;
+  const close = cars.filter((c) => c.state === 'drive' && c.z - pz > -SEG && c.z - pz < 14 * SEG);
+  for (const a of close) {
+    for (const b of close) {
+      if (a.offset >= b.offset || playerX <= a.offset || playerX >= b.offset) continue;
+      if (b.offset - a.offset > LANE * 1.4 || Math.abs(a.z - b.z) > 4 * SEG) continue;
+      if (!a.truck) a.flinch = -FLINCH; // lorry drivers don't budge
+      if (!b.truck) b.flinch = FLINCH;
+    }
+  }
   for (const c of cars) {
     c.zp = c.z;
     if (c.state !== 'drive') {
@@ -594,7 +607,7 @@ function updateCars(dt) {
       c.speed = lerp(c.speed, target, dt * (target < c.speed ? 3 : passing ? 2.5 : 1.2));
       c.z += c.dir * c.speed * dt;
       c.cool -= dt;
-      const tx = laneX(seg, c.side, c.lane);
+      const tx = laneX(seg, c.side, c.lane) + c.flinch;
       c.offset += clamp(tx - c.offset, -0.85 * dt, 0.85 * dt);
     }
     const rel = c.z - pz;
@@ -851,7 +864,7 @@ function update(dt) {
 
   const startZ = position;
   position = Math.min(position + speed * dt, (segments.length - DRAW) * SEG);
-  playerX += dx * steerVal * 1.05;
+  playerX += dx * steerVal * 1.05 * (LANE / 0.7);
   playerX -= dx * sp * seg.curve * CENTRIFUGAL;
 
   const top = boosting ? TURBO_TOP : MAX;
@@ -929,12 +942,12 @@ function update(dt) {
         if (c.dir > 0 && Math.abs(c.offset - playerX) < 1.1) turbo = Math.min(1, turbo + 0.04);
         if (c.dir < 0 && Math.abs(c.offset - playerX) < 1.2) sound.swish();
         // Threaded past it with paint to spare: near miss.
-        const gap = Math.abs(c.offset - playerX) - (PLAYER_W + c.w) / 2;
-        if (gap < NEAR && !overlap(playerX, PLAYER_W, c.offset, c.w, 0.8)) nearMiss(c);
+        const gap = hitGap(c);
+        if (gap >= 0 && gap < NEAR) nearMiss(c);
       }
       if (invuln > 0) continue;
       if (Math.max(relNow, relPrev) <= -c.len || Math.min(relNow, relPrev) >= PLEN) continue;
-      if (!overlap(playerX, PLAYER_W, c.offset, c.w, 0.8)) continue;
+      if (hitGap(c) >= 0) continue;
       // Lorries don't give: hit one from any direction and you're the one who wipes out.
       if (c.dir < 0 || c.truck) { wipeout(c); break; }
       if (relPrev > PLEN * 0.4 && speed > c.speed) { rearEnd(c); break; }
@@ -1031,8 +1044,12 @@ function shove(c) {
   score += 300;
 }
 
+// Sideways clearance between the player's and a car's hitboxes (negative = touching).
+// Hitboxes are 80% of the sprite width, except lorries, which are solid all the way across.
+const hitGap = (c) => Math.abs(c.offset - playerX) - PLAYER_W * 0.4 - c.w * (c.truck ? 0.5 : 0.4);
+
 // Near misses: turbo and points, more for oncoming cars and lorries, chained if you keep it up.
-const NEAR = 0.15;      // clearance (road units) that counts as a near miss
+const NEAR = 0.06;      // hitbox clearance (road units) that counts as a near miss: paint-swapping close
 let nearT = 0, nearChain = 0;
 function nearMiss(c) {
   if (state !== 'playing') return;
@@ -1424,7 +1441,7 @@ function drawSegItems(seg, alpha, keep) {
     const s = lerp(seg.p1.screen.scale, seg.p2.screen.scale, pct);
     const cx = lerp(seg.p1.screen.x, seg.p2.screen.x, pct) + s * c.offset * ROAD_W * xk;
     const cyy = lerp(seg.p1.screen.y, seg.p2.screen.y, pct);
-    drawSprite(c.spr.img, c.spr.ww, s, cx, cyy, -0.5, alpha, c.rot);
+    drawSprite(c.spr.img, c.w * ROAD_W, s, cx, cyy, -0.5, alpha, c.rot);
   }
 }
 
