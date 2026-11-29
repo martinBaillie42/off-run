@@ -17,25 +17,6 @@
   <link rel="stylesheet" href="style.css?v=__BUILD__">
 </head>
 <body>
-  <script>
-    // Landscape from the very first frame: turn the page before anything is drawn, rather than
-    // waiting for the game module to load. js/main.js resize() keeps this up to date afterwards.
-    (function () {
-      var b = document.body, w = innerWidth, h = innerHeight;
-      var touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-      var rot = touch && h > w;
-      if (touch) b.classList.add('touch');
-      if (rot) {
-        b.classList.add('rotated');
-        b.style.left = w + 'px';
-        b.style.width = h + 'px';
-        b.style.height = w + 'px';
-      }
-      var ph = rot ? w : h;
-      b.style.setProperty('--vh', ph / 100 + 'px');
-      if (ph <= 430) b.classList.add('compact');
-    })();
-  </script>
   <canvas id="game"></canvas>
 
   <div id="hud" class="hidden">
