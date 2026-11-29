@@ -28,6 +28,10 @@ A sunset arcade road racer that runs in the browser. It uses plain HTML, CSS and
 
 The title screen lets you pick one of three original radio stations and switch music and sound effects.
 
+### Experiment: pedal sliders
+
+Open the game with `?pedals=1` to try analogue pedals on touch. GAS becomes a slider on the right and BRAKE a slider on the left. The higher your thumb sits on the track, the harder you press, and lifting off releases the pedal. Part throttle accelerates more gently and settles at a lower speed. Turbo is switched off in this mode. The choice is remembered on that device; `?pedals=0` turns it off again.
+
 ### iPhone tips
 
 - The game is landscape only. Holding the phone upright shows a rotate screen and pauses the race. On Android the first tap also goes full-screen and locks to landscape.
