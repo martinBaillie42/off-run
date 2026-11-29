@@ -182,6 +182,8 @@ function addSegment(curve, y) {
     curve, sprites: [], cars: [],
     ta: 0, tb: 0, bl: 0,
     rt: 'two', n: 1, med: 0, hw: LANE, barrier: false, center: 'dash',
+    // lane gain on your side only: xw = extra width, nx = extra lanes that fit in it
+    xw: 0, nx: 0,
     // fork: nL = lanes your side left of the split (null = no fork); sl/sr shift everything left/right
     // of the split; keep = which part survives a taper ('L'/'R'), tp = taper progress; gp = painted gore
     nL: null, sl: 0, sr: 0, keep: null, tp: 0, gp: false, rail: false,
@@ -315,9 +317,27 @@ function buildStage(st) {
   st.end = segments.length;
 
   st.roads = pickRoads(st, r);
+  // Every fork splits 4 lanes into 2 + 2, so neither branch is ever a single lane. For variety,
+  // a stage either arrives at its fork on a 4 + 4 superhighway, or the road picks up lanes on
+  // the right, one at a time, until there are 4 your way.
+  if (!final) {
+    if (r() < 0.5) st.roads[1] = 'super';
+    else st.gain = 4 - ROADS[st.roads[1]].n;
+  }
   const mid = st.start + Math.floor((st.cp - leadin - st.start) * (0.4 + r() * 0.2));
   setRoad(st.start, mid, st.roads[0], st.roads[0]);
   setRoad(mid, st.end, st.roads[0], st.roads[1]);
+  if (st.gain) {
+    // each new lane opens on the right over GAIN_LEN segments, done well before the gantries
+    let at = st.g0 - 130 - st.gain * GAIN_LEN - (st.gain - 1) * GAIN_GAP;
+    for (let k = 0; k < st.gain; k++, at += GAIN_LEN + GAIN_GAP) {
+      for (let i = at; i < st.end; i++) {
+        const s = segments[i];
+        s.xw = k * LANE + LANE * easeInOut(0, 1, clamp((i - at) / GAIN_LEN, 0, 1));
+        updGeo(s);
+      }
+    }
+  }
 
   colorize(st.start, st.end, st.theme, st.theme, 0, 1);
   decorate(st.start + (st.row === 0 ? 20 : 0), st.cp - leadin + 20, st.theme, 1, r() * 1e9);
@@ -333,7 +353,7 @@ function buildStage(st) {
       addSprite(i, 'sign:1:' + R, 1.25);
     }
     // overhead gantries: one panel over each set of lanes
-    const n = segments[st.g0].n;
+    const n = nSide(segments[st.g0], 1);
     const frac = Math.ceil(n / 2) / n;
     for (const i of [st.g0 - 90, st.g0 - 25]) {
       segments[i].sprites.push({ s: getSprite(`gantry:${L}:${R}:${frac.toFixed(3)}`), offset: 0, span: true });
@@ -372,7 +392,7 @@ function forkGap(st, i) {
 // The fork as it looks before you choose: the lanes left of the split carry straight on, the
 // ones right of it (and the gore) drift off to the right.
 function setupFork(st, r) {
-  const nL = Math.ceil(segments[st.g0].n / 2);
+  const nL = Math.ceil(nSide(segments[st.g0], 1) / 2);
   for (let i = st.g0; i < st.cut; i++) {
     const s = segments[i];
     s.nL = nL; s.sl = 0; s.sr = forkGap(st, i); s.keep = null; s.tp = 0;
@@ -405,6 +425,13 @@ function decideFork(st, goRight) {
   stages.push(next);
   // Out of sight past the checkpoint, change over to the next stage's road.
   setRoad(st.cp + 10, st.end, st.roads[1], next.roads[0]);
+  if (st.gain) {
+    const x0 = segments[st.cp + 10].xw;
+    for (let i = st.cp + 10; i < st.end; i++) {
+      segments[i].xw = x0 * (1 - easeInOut(0, 1, clamp((i - st.cp - 10) / 70, 0, 1)));
+      updGeo(segments[i]);
+    }
+  }
   // Where the other branch has swung away, yours widens back into a full road.
   const nL = segments[st.g0].nL;
   for (let i = st.cut; i < st.cut + FK_TAPER; i++) {
@@ -449,7 +476,12 @@ const ROADS = {
   four: { n: 2, med: 0, center: 'double' },       // 4-lane undivided
   dual: { n: 2, med: 0.17, center: 'barrier' },   // divided highway: 2 + 2 with a barrier
   freeway: { n: 3, med: 0.22, center: 'barrier' }, // 3 + 3 with a central barrier
+  super: { n: 4, med: 0.26, center: 'barrier' },   // 4 + 4 superhighway (only ever leading to a fork)
 };
+const GAIN_LEN = 60;  // segments over which a gained lane opens up
+const GAIN_GAP = 40;  // segments between one gained lane and the next
+// Lanes on one side of the road: your side (+1) can have gained extra ones.
+const nSide = (s, side) => (side > 0 ? s.n + s.nx : s.n);
 const roadHW = (t) => t.med + t.n * LANE;
 
 // Lay a road type over segments [from, to), blending in from type a over `trans` segments.
@@ -472,16 +504,18 @@ function setRoad(from, to, a, b, trans = 70) {
 
 // Road edges (el, er) and the gore between a fork's branches (g0..g1), from the layout.
 function updGeo(s) {
-  const hw = s.hw;
+  const hw = s.hw, hr = s.hw + s.xw; // half-widths: oncoming side, your side
+  // a gained lane counts (for traffic) once it's most of the way open
+  s.nx = Math.floor(s.xw / LANE + 0.3);
   s.g0 = s.g1 = 0;
   if (s.nL === null) {
-    s.el = -hw + s.sl; s.er = hw + s.sl;
+    s.el = -hw + s.sl; s.er = hr + s.sl;
     return;
   }
   const sp = (s.sp = s.med + s.nL * LANE);
-  if (s.keep === 'L') { s.el = -hw + s.sl; s.er = sp + s.sl + s.tp * (hw - sp); }
-  else if (s.keep === 'R') { s.er = hw + s.sr; s.el = sp + s.sr - s.tp * (sp + hw); }
-  else { s.el = -hw + s.sl; s.er = hw + s.sr; s.g0 = sp + s.sl; s.g1 = sp + s.sr; }
+  if (s.keep === 'L') { s.el = -hw + s.sl; s.er = sp + s.sl + s.tp * (hr - sp); }
+  else if (s.keep === 'R') { s.er = hr + s.sr; s.el = sp + s.sr - s.tp * (sp + hw); }
+  else { s.el = -hw + s.sl; s.er = hr + s.sr; s.g0 = sp + s.sl; s.g1 = sp + s.sr; }
 }
 // Layout position (as if unforked) -> actual lateral position.
 const fx = (s, x) => x + (s.nL !== null && x > s.sp ? s.sr : s.sl);
@@ -517,7 +551,7 @@ function pickRoads(st, r) {
 
 // Lateral position of a lane centre. side +1 = the player's carriageway, lane 0 = innermost.
 // laneB is the unforked layout position, laneX the actual one.
-const laneB = (seg, side, lane) => side * (seg.med + (Math.min(lane, seg.n - 1) + 0.5) * LANE);
+const laneB = (seg, side, lane) => side * (seg.med + (Math.min(lane, nSide(seg, side) - 1) + 0.5) * LANE);
 const laneX = (seg, side, lane) => fx(seg, laneB(seg, side, lane));
 // Is that lane there (not cut off by a fork's taper), with margin m to spare?
 function laneOpen(seg, side, lane, m = 0.3) {
@@ -529,15 +563,15 @@ function laneOpen(seg, side, lane, m = 0.3) {
 // Everything sits past the shoulder, so the shoulder itself is clear to drive on.
 function sprX(seg, sp) {
   if (sp.gf !== undefined) return seg.g0 + (seg.g1 - seg.g0) * sp.gf;
-  if (sp.span) return seg.sl + (seg.med + seg.hw) / 2;
+  if (sp.span) return seg.sl + (seg.med + seg.hw + seg.xw) / 2;
   const off = sp.offset;
-  if (off === 0) return seg.sl;
+  if (off === 0) return seg.sl + seg.xw / 2;
   return off < 0 ? seg.el - SHOULDER + off + 1 : seg.er + SHOULDER + off - 1;
 }
 // Which way the player is heading at a fork: the right-hand lanes, or past the gore's middle.
 function onRightBranch(seg) {
   if (hasGore(seg)) return playerX > (seg.g0 + seg.g1) / 2;
-  return playerX > seg.sl + seg.med + LANE * Math.ceil(seg.n / 2);
+  return playerX > seg.sl + seg.med + LANE * Math.ceil(nSide(seg, 1) / 2);
 }
 
 const findSegment = (z) => segments[clamp(Math.floor(z / SEG), 0, segments.length - 1)];
@@ -579,7 +613,7 @@ function resetRun() {
 function trafficCount() {
   const st = stages[stageIdx] || stages[0];
   const seg = findSegment(position + PLAYER_Z + 150 * SEG);
-  return Math.round(((3 + st.diff * 3) * 2 * seg.n + 2) * 0.85);
+  return Math.round(((3 + st.diff * 3) * (2 * seg.n + seg.nx) + 2) * 0.85);
 }
 
 function makeCar(z, dir) {
@@ -591,12 +625,13 @@ function makeCar(z, dir) {
   const slow = m.truck || Math.random() < 0.35;
   const base = MAX * (m.truck ? 0.28 + Math.random() * 0.1 : slow ? 0.33 + Math.random() * 0.1 : 0.42 + Math.random() * 0.22);
   // Find a spot that's free and doesn't fill every lane; failing that, try further up the road.
-  let seg = findSegment(z), lane = seg.n - 1;
+  let seg = findSegment(z), lane = 0;
   for (let k = 0; k < 6 && z < (segments.length - 20) * SEG; k++, z += 2 * WALL * SEG) {
     seg = findSegment(z);
     // Where a fork's taper has cut off one side, only use the lanes that are there.
-    if (![...Array(seg.n).keys()].some((l) => laneOpen(seg, dir, l, 0.6))) dir = -dir;
-    const open = [...Array(seg.n).keys()].filter((l) => laneOpen(seg, dir, l, 0.6));
+    const lanesOf = (d) => [...Array(nSide(seg, d)).keys()].filter((l) => laneOpen(seg, d, l, 0.6));
+    if (!lanesOf(dir).length) dir = -dir;
+    const open = lanesOf(dir);
     if (!open.length) continue;
     const lanes = open.length > 1 && base < FAST_LANE ? open.filter((l) => l > 0) : open;
     const opts = slow ? [open[open.length - 1]] : shuffle(lanes);
@@ -643,9 +678,10 @@ function laneCars(seg, side, lane, z, self, settledOnly) {
 
 // If a car at (side, lane, z) completes a wall across its carriageway, the cars it walls in with.
 function wallWith(seg, side, lane, z, self, settledOnly) {
-  if (seg.n < 2) return null;
+  const n = nSide(seg, side);
+  if (n < 2) return null;
   const all = [];
-  for (let l = 0; l < seg.n; l++) {
+  for (let l = 0; l < n; l++) {
     if (l === lane) continue;
     const here = laneCars(seg, side, l, z, self, settledOnly);
     if (!here.length) return null;
@@ -701,7 +737,7 @@ function laneOk(c, seg, ahead, lane) {
 // until you're past it (or have dropped well back).
 function yieldToMe(c, seg, ahead) {
   c.yieldT = 0.3;
-  if (c.dir < 0 || c.side !== c.dir || c.lane >= Math.min(seg.n, ahead.n) - 1) return;
+  if (c.dir < 0 || c.side !== c.dir || c.lane >= Math.min(nSide(seg, 1), nSide(ahead, 1)) - 1) return;
   const d = (c.z - me.z) / SEG;
   if (d <= 0 || d > 80 || Math.abs(me.offset - c.offset) > LANE * 0.6 || me.speed < c.speed * 1.3) return;
   if (laneOk(c, seg, ahead, c.lane + 1) && laneClear(c, seg, c.side, c.lane + 1, -5, 9)) {
@@ -733,11 +769,11 @@ function tryOvertake(c, seg, ahead) {
   if (c.gaveWay && Math.abs(c.bx - laneB(seg, c.side, c.lane)) > 0.05) return;
   // Patient drivers hang back a little longer, but everyone overtakes in the end.
   if (!c.eager && Math.random() < 0.6) { c.cool = 0.5 + Math.random(); return; }
-  if (seg.n >= 2 && ahead.n >= 2) {
+  if (nSide(seg, c.side) >= 2 && nSide(ahead, c.side) >= 2) {
     // Pass on the left (toward the centre) if there's room, otherwise on the right.
     const opts = [];
     if (c.lane > 0) opts.push(c.lane - 1);
-    if (c.lane < seg.n - 1) opts.push(c.lane + 1);
+    if (c.lane < nSide(seg, c.side) - 1) opts.push(c.lane + 1);
     for (const lane of opts) {
       if (!laneOk(c, seg, ahead, lane) || backInMyWay(c, seg, lane)) continue;
       if (laneClear(c, seg, c.side, lane, -4, 9)) {
@@ -796,7 +832,7 @@ function updateCars(dt) {
       const seg = findSegment(c.z);
       const ahead = findSegment(c.z + c.dir * 45 * SEG);
       // A lane is ending: merge in.
-      const nMax = Math.min(seg.n, ahead.n);
+      const nMax = Math.min(nSide(seg, c.side), nSide(ahead, c.side));
       if (c.lane >= nMax) { c.lane = nMax - 1; c.home = Math.min(c.home, c.lane); }
       const wrongSide = c.side !== c.dir;
       if (wrongSide && (seg.n > 1 || seg.barrier || ahead.barrier)) c.side = c.dir;
@@ -839,11 +875,12 @@ function updateCars(dt) {
         c.passT += dt;
         const back = c.side !== c.dir ? 0 : -3;
         // Back in once there's room; after a while even a tight gap will do, but never in front of you.
-        const homeX = laneX(seg, c.dir, Math.min(c.home, seg.n - 1));
-        if (((c.passT > (pressed ? 0.5 : 1.2) && laneClear(c, seg, c.dir, c.home, back - 3, 5)) || (c.passT > 5 && !meNear(c, homeX, -6, 5))) && !backInMyWay(c, seg, Math.min(c.home, seg.n - 1))) {
-          if (c.side !== c.dir || pressed || Math.random() < 0.7) { c.side = c.dir; c.lane = Math.min(c.home, seg.n - 1); }
+        const homeL = Math.min(c.home, nSide(seg, c.dir) - 1);
+        const homeX = laneX(seg, c.dir, homeL);
+        if (((c.passT > (pressed ? 0.5 : 1.2) && laneClear(c, seg, c.dir, c.home, back - 3, 5)) || (c.passT > 5 && !meNear(c, homeX, -6, 5))) && !backInMyWay(c, seg, homeL)) {
+          if (c.side !== c.dir || pressed || Math.random() < 0.7) { c.side = c.dir; c.lane = homeL; }
           else if (c.lane > 0 || c.base >= FAST_LANE) c.home = c.lane; // happy to stay in this lane
-          else c.lane = Math.min(c.home, seg.n - 1); // only the quickest stay in the fast lane
+          else c.lane = homeL; // only the quickest stay in the fast lane
           c.cool = 1 + Math.random() * 2;
         }
       }
@@ -1492,7 +1529,7 @@ function wipeout(c) {
 function respawnAfterWipeout() {
   const seg = findSegment(position + PLAYER_Z);
   let lane = 0;
-  for (let i = 0; i < seg.n; i++) if (Math.abs(laneX(seg, 1, i) - playerX) < Math.abs(laneX(seg, 1, lane) - playerX)) lane = i;
+  for (let i = 0; i < nSide(seg, 1); i++) if (Math.abs(laneX(seg, 1, i) - playerX) < Math.abs(laneX(seg, 1, lane) - playerX)) lane = i;
   playerX = laneX(seg, 1, lane);
   steerVal = 0;
   invuln = 2;
@@ -1649,7 +1686,7 @@ function drawSegment(seg, fogC, f) {
 
   // Ground, split so a sea can lie on one side: the split follows the road on that side.
   const wt = THEMES[seg.bl < 0.5 ? seg.ta : seg.tb].water;
-  const gx = (s) => (wt && wt.side > 0 ? s.er - s.hw : wt && wt.side < 0 ? s.el + s.hw : (s.el + s.er) / 2);
+  const gx = (s) => (wt && wt.side > 0 ? s.er - s.hw - s.xw : wt && wt.side < 0 ? s.el + s.hw : (s.el + s.er) / 2);
   const [m1, m2] = X(gx(seg), gx(B));
   const mid = Math.round((m1 + m2) / 2);
   ctx.fillStyle = rgbStr(seg.gl, fogC, f);
@@ -1666,7 +1703,7 @@ function drawSegment(seg, fogC, f) {
   }
 
   // Shoulders: paved on highways (and in town), gravel or dirt to suit the region on smaller roads.
-  const paved = seg.pv > 0.5 || seg.rt === 'freeway' || seg.rt === 'dual';
+  const paved = seg.pv > 0.5 || seg.rt === 'freeway' || seg.rt === 'dual' || seg.rt === 'super';
   const shc = rgbStr(paved ? seg.pave : seg.verge, fogC, f);
   const gore = hasGore(seg), solid = gore && !seg.gp;
   band((s) => s.el - SH_W, (s) => s.el, shc);
@@ -1728,9 +1765,11 @@ function drawSegment(seg, fogC, f) {
   }
   // dashed lane dividers
   if (!seg.alt) {
-    for (let k = 1; k < seg.n; k++) {
-      if (seg.med + k * LANE > seg.hw - 0.15) break;
-      for (const d of [-1, 1]) {
+    for (const d of [-1, 1]) {
+      // a gained lane's divider appears once there's room for it
+      const n = d > 0 ? seg.n + Math.ceil(seg.xw / LANE - 0.01) : seg.n, hh = d > 0 ? seg.hw + seg.xw : seg.hw;
+      for (let k = 1; k < n; k++) {
+        if (seg.med + k * LANE > hh - 0.15) break;
         if (d > 0 && gore && k === seg.nL) continue; // the split itself: gore lines instead
         const fn = (s) => fx(s, d * (s.med + k * LANE));
         if (on(fn)) line(fn, 0.018, lc);
@@ -1927,8 +1966,8 @@ function drawSegItems(seg, alpha, keep) {
     if (keep && !keep(ox)) continue;
     const sx = seg.p1.screen.x + sc * ox * ROAD_W * xk;
     // arches span the road, gantries your side of it
-    const ww = sp.span ? (seg.hw - seg.med + 0.3) * ROAD_W * (640 / 602)
-      : sp.offset === 0 && sp.gf === undefined ? sp.s.ww * (seg.hw + 0.17) / 1.17 : sp.s.ww;
+    const ww = sp.span ? (seg.hw + seg.xw - seg.med + 0.3) * ROAD_W * (640 / 602)
+      : sp.offset === 0 && sp.gf === undefined ? sp.s.ww * (seg.hw + seg.xw / 2 + 0.17) / 1.17 : sp.s.ww;
     drawSprite(sp.s.img, ww, sc, sx, seg.p1.screen.y, sp.s.anchor, alpha);
   }
   for (const c of seg.cars) {
@@ -2008,7 +2047,7 @@ function drawPlayer(pSeg) {
   const dw = PLAYER_WW * scale * xk;
   const dh = (dw * img.height) / img.width;
   const sp = speed / MAX;
-  const bounce = (Math.random() - 0.5) * 2 * sp * (Math.abs(playerX) > pSeg.hw ? 3 : 0.8);
+  const bounce = (Math.random() - 0.5) * 2 * sp * (offRoad(pSeg, playerX) > 0 ? 3 : 0.8);
   const dx = W / 2 - dw / 2;
   const dy = cy + yk - dh + bounce;
   if (invuln > 0 && Math.floor(invuln * 10) % 2) return; // blink after a restart
