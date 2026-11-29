@@ -494,8 +494,8 @@ body.touch.portrait .rotate-lock { display: flex; }
   #title::before, #title::after, #results::before, #results::after { height: 3vh; }
 }
 
-/* Pressure pedals (PRESSURE_PEDALS in main.js): round GAS and BRAKE buttons whose tops sit where
-   the pedal sliders' tops were. The inner disc grows with how hard you press (--v, 0..1). */
+/* Round pedals (PRESSURE_PEDALS in main.js): round on/off GAS and BRAKE buttons whose tops sit
+   where the pedal sliders' tops were. The inner disc fills while pressed (--v, 0 or 1). */
 .pbtn, #pressHint { display: none; }
 .press .pedal, .press.touch #pedalHint { display: none; }
 .press.touch #pressHint { display: block; }
@@ -520,9 +520,5 @@ body.touch.portrait .rotate-lock { display: flex; }
 }
 #pBrake .pfill { background: radial-gradient(circle, rgba(94, 200, 255, .9), rgba(94, 200, 255, .4)); }
 .pbtn span { position: relative; font-size: 14px; color: var(--paper); text-shadow: var(--outline); }
-.pbtn i {
-  position: absolute; left: -20px; right: -20px; bottom: calc(100% + 6px); text-align: center;
-  white-space: nowrap; font-style: normal; font-size: 12px; color: var(--paper); text-shadow: var(--outline);
-}
 .pbtn.on { border-color: var(--paper); }
 .press.touch #msg { left: calc(var(--sal) + 16px + max(76px, calc(var(--tb) * 1.2)) + 14px); }

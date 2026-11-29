@@ -119,9 +119,8 @@ let best = store.get('best', 0);
 const GAS_ZONES = false;
 const GAS_LEVELS = 5;
 // PRESSURE_PEDALS is also set here in the code: true = GAS (right) and BRAKE (left) are round
-// buttons that read how hard you press, from the touch's force where the phone reports one, or
-// else from how much of your thumb is touching the glass. Built on the pedals layout too (no
-// turbo, analogue gas and brake), so it turns pedals on and hides the PEDALS toggle.
+// on/off buttons where the pedal sliders were. Built on the pedals layout too (no turbo), so it
+// turns pedals on and hides the PEDALS toggle.
 const PRESSURE_PEDALS = true;
 const flags = (() => {
   const q = new URLSearchParams(location.search);
@@ -751,7 +750,7 @@ function resetPedals() {
   touch.gas = touch.brake = 0;
   for (const [id] of SLIDERS) showPedal(id, 0);
   showZones();
-  for (const [id] of PBTNS) showPress(id, 0, '');
+  for (const [id] of PBTNS) showPress(id, 0);
 }
 // Gas zones (GAS_ZONES): only a new press counts, sliding a thumb across the zones does
 // nothing. Zone 1 (bottom) is 1/5 gas, zone 5 (top) flat out. The gas stays set until you tap
@@ -775,48 +774,22 @@ function readZones(e) {
   }
   showZones();
 }
-// Pressure pedals (PRESSURE_PEDALS): a thumb anywhere on a round button presses it, and how hard
-// sets the pedal. Two ways to tell, best first:
-//  force: Touch.force, 0..1. Only some phones report a real value (3D Touch iPhones, some
-//    Android); the rest report a flat 0 or 1, so it's trusted once it has shown an in-between
-//    value.
-//  area: Touch.radiusX/Y, the size of the contact patch. Press harder and the thumb flattens.
-//    Every phone and thumb is different, so the range calibrates itself: the lightest and
-//    firmest touches seen so far become 0 and 1 (starting from a guess, in CSS pixels).
-// If neither changes (the phone reports neither), any touch is flat out, like the old buttons.
+// Round pedals (PRESSURE_PEDALS): a thumb on a round button presses it fully; lift off and it
+// lets go. A touch counts within a little way of the button's edge.
 const PBTNS = [['pGas', 'gas'], ['pBrake', 'brake']];
-const press = { force: false, rLo: 9, rHi: 16, src: '' };
-const PRESS_MIN = 0.12; // the lightest touch still does something
-function showPress(id, v, src) {
+function showPress(id, v) {
   const el = $(id);
-  el.style.setProperty('--v', v.toFixed(3));
+  el.style.setProperty('--v', v);
   el.classList.toggle('on', v > 0);
-  el.querySelector('i').textContent = v > 0 ? Math.round(v * 100) + '%' + (src ? ' ' + src : '') : '';
-}
-function touchLevel(t) {
-  const f = t.force;
-  if (f > 0 && f < 1) press.force = true;
-  if (press.force) return { v: clamp(f, 0, 1), src: 'force' };
-  const r = Math.max(t.radiusX || 0, t.radiusY || 0);
-  if (!(r > 0)) return { v: 1, src: '' };
-  press.rLo = Math.min(press.rLo, r);
-  press.rHi = Math.max(press.rHi, r);
-  return { v: clamp((r - press.rLo) / (press.rHi - press.rLo), 0, 1), src: 'area' };
 }
 function readPress(e) {
   for (const [id, key] of PBTNS) {
     const r = $(id).getBoundingClientRect();
     if (!r.width) continue;
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2, reach = (r.width * 0.75) ** 2;
-    let v = 0, src = '';
-    for (const t of e.touches) {
-      if ((t.clientX - cx) ** 2 + (t.clientY - cy) ** 2 > reach) continue;
-      const l = touchLevel(t);
-      if (l.v * (1 - PRESS_MIN) + PRESS_MIN > v) { v = PRESS_MIN + l.v * (1 - PRESS_MIN); src = l.src; }
-    }
-    // Ease in a little so the reading doesn't flicker; let go and it drops straight to zero.
-    touch[key] = v ? touch[key] + (v - touch[key]) * 0.5 : 0;
-    showPress(id, touch[key], src);
+    touch[key] = 0;
+    for (const t of e.touches) if ((t.clientX - cx) ** 2 + (t.clientY - cy) ** 2 <= reach) touch[key] = 1;
+    showPress(id, touch[key]);
   }
 }
 for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) controls.addEventListener(ev, (e) => (flags.pedals ? readSliders(e) : readTouches(e)), { passive: false });
