@@ -445,6 +445,7 @@ button { font-family: inherit; font-style: inherit; font-weight: inherit; touch-
 
 .best { font-size: 16px; color: var(--amber); margin: 6px 0; text-shadow: var(--cel); letter-spacing: 3px; }
 .hint { font-size: 12px; font-weight: 600; color: rgba(246, 241, 231, .88); margin: 6px auto; max-width: 440px; text-shadow: 1px 1px 0 var(--ink), 0 0 6px var(--ink); font-style: normal; }
+.build { font-size: 10px; font-weight: 600; letter-spacing: 1px; color: rgba(246, 241, 231, .6); margin: 8px auto 0; text-shadow: 1px 1px 0 var(--ink); }
 .res-score { font-size: 42px; letter-spacing: 4px; color: var(--paper); text-shadow: var(--outline), 4px 4px 0 var(--ink); }
 
 .map { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 10px 0; }
