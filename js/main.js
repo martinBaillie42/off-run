@@ -112,6 +112,12 @@ let best = store.get('best', 0);
 
 // Feature flags. Turn one on with ?<flag>=1 and off with ?<flag>=0; the choice is remembered.
 //  pedals: analogue GAS and BRAKE sliders (higher up = pressed harder), brake on the left, no turbo.
+// GAS_ZONES is set here in the code, not from the URL: true = the gas is five separate zones
+// stacked up the right edge (tap one to set that much gas, tap the lit top zone again to lift
+// off). It's built on the pedals layout (brake slider on the left, no turbo), so it turns
+// pedals on and hides the PEDALS toggle. false = everything as before.
+const GAS_ZONES = true;
+const GAS_LEVELS = 5;
 const flags = (() => {
   const q = new URLSearchParams(location.search);
   const out = {};
@@ -119,8 +125,11 @@ const flags = (() => {
     if (q.has(f)) store.set('flag.' + f, q.get(f) !== '0');
     out[f] = !!store.get('flag.' + f, false);
   }
+  out.zones = GAS_ZONES;
+  if (out.zones) out.pedals = true;
   return out;
 })();
+document.body.classList.toggle('zones', flags.zones);
 function setPedals(on) {
   flags.pedals = on;
   store.set('flag.pedals', on);
@@ -713,7 +722,9 @@ function showPedal(id, v) {
 function readSliders(e) {
   e.preventDefault();
   touch.turbo = false;
+  if (flags.zones) readZones(e);
   for (const [id, key] of SLIDERS) {
+    if (flags.zones && key === 'gas') continue;
     const r = $(id).getBoundingClientRect();
     if (!r.width) continue;
     const pad = r.width * 0.75;
@@ -731,6 +742,29 @@ function readSliders(e) {
 function resetPedals() {
   touch.gas = touch.brake = 0;
   for (const [id] of SLIDERS) showPedal(id, 0);
+  showZones();
+}
+// Gas zones (GAS_ZONES): only a new press counts, sliding a thumb across the zones does
+// nothing. Zone 1 (bottom) is 1/5 gas, zone 5 (top) flat out. The gas stays set until you tap
+// another zone, or tap the current one again to lift off.
+function showZones() {
+  const lvl = Math.round(touch.gas * GAS_LEVELS);
+  for (const z of document.querySelectorAll('#gZones .zone')) {
+    z.classList.toggle('lit', +z.dataset.z <= lvl);
+    z.classList.toggle('cur', +z.dataset.z === lvl);
+  }
+}
+function readZones(e) {
+  if (e.type !== 'touchstart') return;
+  const r = $('gZones').getBoundingClientRect();
+  if (!r.width) return;
+  const pad = r.width * 0.75;
+  for (const t of e.changedTouches) {
+    if (t.clientX < r.left - pad || t.clientX > r.right + pad || t.clientY < r.top - pad || t.clientY > r.bottom + pad) continue;
+    const z = clamp(Math.floor((r.bottom - t.clientY) / r.height * GAS_LEVELS) + 1, 1, GAS_LEVELS);
+    touch.gas = Math.round(touch.gas * GAS_LEVELS) === z ? 0 : z / GAS_LEVELS;
+  }
+  showZones();
 }
 for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) controls.addEventListener(ev, (e) => (flags.pedals ? readSliders(e) : readTouches(e)), { passive: false });
 // Stop iOS pinch / double-tap zoom and rubber-band scrolling.
@@ -1826,6 +1860,7 @@ function syncSettingsUI() {
   for (const b of document.querySelectorAll('[data-station]')) b.classList.toggle('sel', +b.dataset.station === settings.station);
   $('optMusic').textContent = 'MUSIC: ' + (settings.music ? 'ON' : 'OFF');
   $('optSfx').textContent = 'SOUND FX: ' + (settings.sfx ? 'ON' : 'OFF');
+  $('optPedals').parentElement.classList.toggle('hidden', flags.zones);
   $('optPedals').textContent = 'PEDALS (TEST): ' + (flags.pedals ? 'ON' : 'OFF');
   $('kbHint').textContent = flags.pedals ? '← → steer · ↑ / SPACE gas · ↓ brake · P pause · M music' : '← → steer · ↑ / SPACE gas · ↓ brake · SHIFT / X turbo · P pause · M music';
   $('pMusic').textContent = 'MUSIC: ' + (settings.music ? 'ON' : 'OFF');

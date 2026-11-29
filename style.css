@@ -273,6 +273,35 @@ body { position: fixed; inset: 0; }
 #pedalHint { display: none; }
 .pedals.touch #pedalHint { display: block; }
 
+/* Gas zones (GAS_ZONES in main.js): five tap targets stacked where the GAS slider sat,
+   1 at the bottom to 5 at the top. Zones up to the current level light up. */
+#gZones, #zoneHint { display: none; }
+.zones #sGas, .zones.touch #pedalHint { display: none; }
+.zones.touch #zoneHint { display: block; }
+.zones #gZones {
+  display: flex; flex-direction: column; gap: 4px;
+  position: absolute;
+  right: calc(var(--sar) + 16px);
+  bottom: calc(var(--sab) + 16px);
+  height: calc((100% - var(--sat) - var(--sab) - 100px) * .5625);
+  width: max(54px, calc(var(--tb) * .8));
+  pointer-events: none;
+}
+#gZones .zone {
+  flex: 1;
+  display: flex; align-items: center; justify-content: center;
+  border: 3px solid rgba(246, 241, 231, .7);
+  border-radius: 10px;
+  background: rgba(30, 22, 40, .35);
+  font-size: 13px; color: var(--paper); text-shadow: var(--outline);
+}
+#gZones .zone.lit { background: rgba(255, 75, 43, .6); }
+#gZones .zone.cur { background: rgba(255, 75, 43, .9); border-color: var(--paper); }
+#gZones span {
+  position: absolute; left: 0; right: 0; bottom: 100%; margin-bottom: 6px; text-align: center;
+  font-size: 11px; letter-spacing: 0; color: var(--paper); text-shadow: var(--outline);
+}
+
 /* ---------------- Screens ---------------- */
 .screen {
   position: fixed;
