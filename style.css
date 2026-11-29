@@ -15,6 +15,9 @@
   --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px);
   --sar: env(safe-area-inset-right, 0px);
+  /* touch button size and gap */
+  --tb: max(56px, min(13vh, 96px));
+  --tg: 8px;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -131,7 +134,10 @@ body { position: fixed; inset: 0; }
 #turbo { height: 13px; margin-top: 6px; }
 #turboFill { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(90deg, #2a62d8, var(--cool)); transform: scaleX(1); }
 #turbo span { position: relative; display: block; font-size: 9px; line-height: 10px; letter-spacing: 4px; text-align: center; color: var(--paper); text-shadow: var(--outline); transform: skewX(20deg); }
-#turbo.ready { border-color: var(--paper); }
+#turbo.ready { border-color: var(--paper); animation: turboReady .5s steps(2) infinite; }
+#turbo.ready #turboFill { animation: turboReadyFill .5s steps(2) infinite; }
+@keyframes turboReady { 50% { border-color: var(--cool); box-shadow: 3px 3px 0 var(--ink), 0 0 10px var(--cool); } }
+@keyframes turboReadyFill { 50% { filter: brightness(1.7); } }
 #turbo.on { border-color: var(--amber); }
 #turbo.on #turboFill { background: linear-gradient(90deg, var(--red), var(--amber)); }
 
@@ -173,6 +179,8 @@ body { position: fixed; inset: 0; }
   transition: opacity .18s, transform .22s cubic-bezier(.2, .9, .3, 1.2);
 }
 #msg.pop { opacity: 1; transform: translateX(0) skewY(-3deg); }
+/* with touch controls, stop the band short of the button column on the right */
+.touch #msg { right: calc(var(--sar) + 16px + var(--tb) + 14px); font-size: clamp(22px, 6vmin, 52px); }
 
 /* near-miss callout: a small amber tag that kicks up and fades */
 #near {
@@ -214,12 +222,13 @@ body { position: fixed; inset: 0; }
   pointer-events: none;
 }
 .tbtn.on { background: rgba(255, 75, 43, .7); border-color: var(--paper); }
-/* Landscape only, tilt steering. Gas above brake on the right, turbo on the left, all in the
-   top half of the screen so the lower half stays clear. --tb is the button size, --tg the gap. */
-#controls { --tb: max(56px, min(13vh, 96px)); --tg: 8px; }
-#tGas { right: calc(var(--sar) + 16px); top: calc(50% - 2 * var(--tb) - var(--tg)); font-size: 15px; }
-#tBrake { right: calc(var(--sar) + 16px); top: calc(50% - var(--tb)); font-size: 13px; }
-#tTurbo { left: calc(var(--sal) + 16px); top: calc(50% - 1.5 * var(--tb) - var(--tg) / 2); font-size: 12px; border-color: rgba(94, 200, 255, .85); }
+/* Landscape only, tilt steering. One column on the right: turbo, gas, brake. It ends at the
+   middle of the screen where there's room, and drops just enough to clear the top HUD where
+   there isn't. --tb is the button size (on :root, the banner uses it too), --tg the gap. */
+#controls { --t0: max(calc(var(--sat) + 84px), calc(50% - 3 * var(--tb) - 2 * var(--tg))); }
+#tTurbo { right: calc(var(--sar) + 16px); top: var(--t0); font-size: 12px; border-color: rgba(94, 200, 255, .85); }
+#tGas { right: calc(var(--sar) + 16px); top: calc(var(--t0) + var(--tb) + var(--tg)); font-size: 15px; }
+#tBrake { right: calc(var(--sar) + 16px); top: calc(var(--t0) + 2 * var(--tb) + 2 * var(--tg)); font-size: 13px; }
 #tTurbo.on { background: rgba(94, 200, 255, .6); }
 
 /* ---------------- Screens ---------------- */

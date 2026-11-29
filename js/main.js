@@ -3,7 +3,7 @@ import {
   makeLayer, drawSky, rng, LAYER_W, LAYER_H,
 } from './art.js?v=__BUILD__';
 import { AudioSys, STATIONS } from './audio.js?v=__BUILD__';
-import { STYLE, postFrame } from './style.js?v=__BUILD__';
+import { STYLE, postFrame, RES } from './style.js?v=__BUILD__';
 
 // The deploy workflow replaces the build placeholder with the commit SHA (here and in the
 // asset URLs) so each deploy gets fresh URLs that no cache has seen.
@@ -47,6 +47,7 @@ const MAX = 15000;          // top speed (world units / s)
 const TURBO_TOP = MAX * 1.35;
 const TURBO_BURN = 1 / 3.2; // gauge per second while boosting (full tank = 3.2 s)
 const TURBO_REFILL = 0.045; // gauge per second while not boosting
+const TURBO_READY = 0.75; // gauge needed to start a boost
 const PLEN = SEG * 0.7;     // player car length (z)
 const BARRIER_H = 380;      // central barrier height (world units)
 const BRAKE = MAX / 1.1;
@@ -65,7 +66,7 @@ const TAIL = 440;
 const TIME_START = 75;
 const TIME_BONUS = [0, 66, 64, 62, 60];
 const GEARS = [0, 0.16, 0.34, 0.54, 0.76, 1.0001];
-const LONG_SIDE = 960;      // internal render resolution (long side)
+const LONG_SIDE = 960;      // scene size in drawing units (long side); the canvas is RES times that
 
 // ---------------------------------------------------------------------------
 // DOM + canvas
@@ -98,6 +99,7 @@ const store = {
   },
 };
 const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+document.body.classList.toggle('touch', isTouch);
 const settings = {
   station: store.get('station', 0),
   tilt: isTouch, // on touch devices tilt is the only way to steer
@@ -829,8 +831,8 @@ function update(dt) {
   }
   invuln = Math.max(0, invuln - dt);
 
-  // turbo: needs at least 25% to start, but a boost already running can drain to empty
-  boosting = boost && speed > MAX * 0.15 && (lastBoost ? turbo > 0.02 : turbo >= 0.25);
+  // turbo: needs TURBO_READY to start, but a boost already running can drain to empty
+  boosting = boost && speed > MAX * 0.15 && (lastBoost ? turbo > 0.02 : turbo >= TURBO_READY);
   if (boosting) {
     if (!lastBoost) sound.turbo();
     turbo = Math.max(0, turbo - TURBO_BURN * dt);
@@ -1148,7 +1150,7 @@ function sky(theme) {
   const k = theme + ':' + W + 'x' + Math.ceil(cy);
   if (!skyCache.has(k)) {
     if (skyCache.size > 8) skyCache.clear();
-    skyCache.set(k, drawSky(THEMES[theme], W, Math.ceil(cy) + 2));
+    skyCache.set(k, drawSky(THEMES[theme], Math.round(W * RES), Math.round((Math.ceil(cy) + 2) * RES)));
   }
   return skyCache.get(k);
 }
@@ -1165,7 +1167,7 @@ function layer(theme, which) {
 function drawBackground(theme, alpha) {
   const T = THEMES[theme];
   ctx.globalAlpha = alpha;
-  ctx.drawImage(sky(theme), 0, 0);
+  ctx.drawImage(sky(theme), 0, 0, W, Math.ceil(cy) + 2);
   const horizon = cy + 1;
   const layers = [[0, T.far, 0.34], [1, T.near, 0.2]];
   for (const [i, spec, hf] of layers) {
@@ -1532,8 +1534,9 @@ function resize() {
   const s = Math.max(vw, vh) / LONG_SIDE;
   W = Math.round(vw / s);
   H = Math.round(vh / s);
-  cvs.width = W;
-  cvs.height = H;
+  cvs.width = Math.round(W * RES);
+  cvs.height = Math.round(H * RES);
+  ctx.setTransform(RES, 0, 0, RES, 0, 0);
   X0 = 0; Y0 = 0; X1 = W; Y1 = H;
   const portrait = H > W;
   xk = Math.min(0.667 * H, 0.62 * W);
@@ -1593,7 +1596,7 @@ function updateHud() {
   setText(hud.speed, 'speed', String(Math.round((speed / MAX) * 180)));
   hud.turbo.style.transform = `scaleX(${clamp(turbo, 0, 1).toFixed(3)})`;
   hud.turboBox.classList.toggle('on', boosting);
-  hud.turboBox.classList.toggle('ready', turbo > 0.25);
+  hud.turboBox.classList.toggle('ready', turbo >= TURBO_READY && !boosting);
   setText(hud.gear, 'gear', speed < 5 && state !== 'playing' ? 'N' : String(gear));
   hud.rev.style.transform = `scaleX(${clamp(rpm, 0, 1).toFixed(3)})`;
   // fork hint

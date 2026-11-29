@@ -69,6 +69,10 @@ export function fxTheme(t) {
   t.sky[0] = hsl(t.sky[0], ([a, s, l]) => [a, Math.min(1, s * 1.15), l * 0.8]);
 }
 
+// Sharpness: on high-density screens the frame and the art are drawn at 2x so they are not
+// stretched and smoothed. Capped at 2 to keep the frame rate on phones with 3x screens.
+export const RES = (typeof devicePixelRatio === 'number' && devicePixelRatio > 1.25) ? 2 : 1;
+
 // ---------------------------------------------------------------------------
 // Pixel helpers
 // ---------------------------------------------------------------------------
@@ -212,11 +216,11 @@ function animeClouds(c, theme) {
 }
 
 export function fxSprite(src) {
-  return animeSprite(src, src.width > 200 ? 2 : 1);
+  return animeSprite(src, (src.width / RES > 200 ? 2 : 1) * RES);
 }
 
 export function fxLayer(c) {
-  return animeSprite(c, 1);
+  return animeSprite(c, RES);
 }
 
 export function fxSky(c, theme) {
