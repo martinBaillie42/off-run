@@ -609,7 +609,7 @@ function makeCar(z, dir) {
     z, zp: z, dir, side: dir, lane, home: lane, spr, w: (spr.ww / ROAD_W) * (m.truck ? 1 : CAR_SCALE), truck: !!m.truck,
     len: m.truck ? SEG * 1.6 : SEG * 0.5,
     speed: base, base, offset: laneX(seg, dir, lane), bx: laneB(seg, dir, lane),
-    eager: Math.random() < 0.65, cool: 1 + Math.random() * 4, passT: 0, yieldT: Math.random() * 0.3,
+    eager: Math.random() < 0.65, cool: 1 + Math.random() * 4, passT: 0, yieldT: Math.random() * 0.3, gaveWay: false,
     state: 'drive', kz: 0, vx: 0, rot: 0, vr: 0, fade: 1, scored: false, hitP: false,
   };
 }
@@ -696,17 +696,23 @@ function laneOk(c, seg, ahead, lane) {
   return !crosses(seg) && !crosses(ahead) && laneOpen(ahead, c.side, lane, 0.6);
 }
 
-// You're coming up a lot faster behind car c in its lane: it moves over to the right if there's room.
+// You're coming up a lot faster behind car c in its lane (30%+): it moves over to the right if
+// there's room. Once it's given way it finishes moving over and won't pull back into your lane
+// until you're past it (or have dropped well back).
 function yieldToMe(c, seg, ahead) {
   c.yieldT = 0.3;
   if (c.dir < 0 || c.side !== c.dir || c.lane >= Math.min(seg.n, ahead.n) - 1) return;
   const d = (c.z - me.z) / SEG;
-  if (d <= 0 || d > 80 || Math.abs(me.offset - c.offset) > LANE * 0.6 || me.speed < c.speed * 1.25) return;
+  if (d <= 0 || d > 80 || Math.abs(me.offset - c.offset) > LANE * 0.6 || me.speed < c.speed * 1.3) return;
   if (laneOk(c, seg, ahead, c.lane + 1) && laneClear(c, seg, c.side, c.lane + 1, -5, 9)) {
     c.lane = c.home = c.lane + 1;
     c.cool = Math.max(c.cool, 2);
+    c.gaveWay = true;
   }
 }
+
+// A car that's given way to you: would lane `lane` put it back in your way?
+const backInMyWay = (c, seg, lane) => c.gaveWay && Math.abs(laneX(seg, c.side, lane) - me.offset) < LANE * 0.75;
 
 // Before pulling into the oncoming lane of a 2-lane road: nothing coming for a long way.
 function oncomingClear(c, seg) {
@@ -723,6 +729,8 @@ function oncomingClear(c, seg) {
 
 function tryOvertake(c, seg, ahead) {
   c.cool = 0.6;
+  // Giving way to you: finish moving over first, whatever's ahead.
+  if (c.gaveWay && Math.abs(c.bx - laneB(seg, c.side, c.lane)) > 0.05) return;
   // Patient drivers hang back a little longer, but everyone overtakes in the end.
   if (!c.eager && Math.random() < 0.6) { c.cool = 0.5 + Math.random(); return; }
   if (seg.n >= 2 && ahead.n >= 2) {
@@ -731,7 +739,7 @@ function tryOvertake(c, seg, ahead) {
     if (c.lane > 0) opts.push(c.lane - 1);
     if (c.lane < seg.n - 1) opts.push(c.lane + 1);
     for (const lane of opts) {
-      if (!laneOk(c, seg, ahead, lane)) continue;
+      if (!laneOk(c, seg, ahead, lane) || backInMyWay(c, seg, lane)) continue;
       if (laneClear(c, seg, c.side, lane, -4, 9)) {
         c.lane = lane; c.passT = 0;
         return;
@@ -832,7 +840,7 @@ function updateCars(dt) {
         const back = c.side !== c.dir ? 0 : -3;
         // Back in once there's room; after a while even a tight gap will do, but never in front of you.
         const homeX = laneX(seg, c.dir, Math.min(c.home, seg.n - 1));
-        if ((c.passT > (pressed ? 0.5 : 1.2) && laneClear(c, seg, c.dir, c.home, back - 3, 5)) || (c.passT > 5 && !meNear(c, homeX, -6, 5))) {
+        if (((c.passT > (pressed ? 0.5 : 1.2) && laneClear(c, seg, c.dir, c.home, back - 3, 5)) || (c.passT > 5 && !meNear(c, homeX, -6, 5))) && !backInMyWay(c, seg, Math.min(c.home, seg.n - 1))) {
           if (c.side !== c.dir || pressed || Math.random() < 0.7) { c.side = c.dir; c.lane = Math.min(c.home, seg.n - 1); }
           else if (c.lane > 0 || c.base >= FAST_LANE) c.home = c.lane; // happy to stay in this lane
           else c.lane = Math.min(c.home, seg.n - 1); // only the quickest stay in the fast lane
@@ -842,6 +850,8 @@ function updateCars(dt) {
       c.speed = lerp(c.speed, target, dt * (target < c.speed ? 3 : passing ? 2.5 : 1.2));
       c.z += c.dir * c.speed * dt;
       c.cool -= dt;
+      // You've got past (or dropped well back): it's free to change lanes as it likes again.
+      if (c.gaveWay && ((c.z - me.z) * c.dir < -2 * SEG || (c.z - me.z) * c.dir > 200 * SEG)) c.gaveWay = false;
       // Steer in layout space, so cars follow their branch of a fork without lagging behind it.
       const tx = laneB(seg, c.side, c.lane) + c.flinch;
       c.bx += clamp(tx - c.bx, -0.85 * dt, 0.85 * dt);
