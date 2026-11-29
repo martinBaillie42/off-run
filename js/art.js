@@ -45,63 +45,63 @@ export const THEMES = [
   { name: 'SUNSET COAST', sky: ['#160b38', '#6b1d6e', '#ff8a5c'], sun: { c1: '#fff27a', c2: '#ff3d7f', r: 0.2, stripes: true },
     far: { style: 'mountains', color: '#4b2370', edge: '#ff6fb5' }, near: { style: 'hills', color: '#2a1748' },
     grass: ['#e8c27e', '#ddb46e'], water: { side: 1, c: ['#5b4bd1', '#5143be'] }, road: ['#4a4458', '#433e50'],
-    rumble: ['#ffffff', '#ff2e88'], lane: '#ffffff', objects: [['palm', 6], ['umbrella', 1.2], ['billboard', 0.4]], density: 0.55 },
+    verge: ['#c9ad7f', '#c2a576'], lane: '#ffffff', objects: [['palm', 6], ['umbrella', 1.2], ['billboard', 0.4]], density: 0.55 },
   { name: 'DESERT DUNES', sky: ['#ff9a3c', '#ffc36b', '#ffe7b0'], sun: { c1: '#fffbe0', c2: '#ffd56b', r: 0.13 },
     far: { style: 'mesa', color: '#c96a3a' }, near: { style: 'dunes', color: '#e09a4f' },
-    grass: ['#eab56a', '#e2ab5f'], road: ['#7a6a5c', '#73645a'], rumble: ['#ffffff', '#c0392b'], lane: '#fff3d6',
+    grass: ['#eab56a', '#e2ab5f'], road: ['#7a6a5c', '#73645a'], verge: ['#c99a5c', '#c39257'], lane: '#fff3d6',
     objects: [['cactus', 5], ['rock', 3], ['deadtree', 1], ['billboard', 0.3]], density: 0.4 },
   { name: 'PINE RIDGE', sky: ['#3a78c9', '#79b4e8', '#cfe8f5'], sun: { c1: '#ffffff', c2: '#fff6c4', r: 0.08 },
     far: { style: 'peaks', color: '#5a7fa8', snow: '#eef6ff' }, near: { style: 'forest', color: '#2f5d3a' },
-    grass: ['#4f9a3f', '#468d37'], road: ['#5c5f66', '#55585f'], rumble: ['#ffffff', '#2e7d32'], lane: '#ffffff',
+    grass: ['#4f9a3f', '#468d37'], road: ['#5c5f66', '#55585f'], verge: ['#8e8a7e', '#878377'], lane: '#ffffff',
     objects: [['pine', 7], ['rock', 1], ['bush', 2]], density: 0.7 },
   { name: 'NEON CITY', sky: ['#05010f', '#1d0638', '#5a0f6b'], stars: 0.6, moon: true,
     far: { style: 'city', color: '#1c0f3a', lit: '#5af2ff' }, near: { style: 'city', color: '#120826', lit: '#ff4fd8' },
-    grass: ['#1a1030', '#150c28'], road: ['#2a2638', '#25213a'], rumble: ['#ff2bd6', '#2ae8ff'], lane: '#ff7cf0',
+    grass: ['#1a1030', '#150c28'], road: ['#2a2638', '#25213a'], verge: ['#4a4558', '#454153'], paved: true, lane: '#ff7cf0',
     objects: [['building', 6], ['lamp', 3], ['billboard', 1]], density: 0.8, fog: '#3a0c50' },
   { name: 'PALM LAGOON', sky: ['#1fa2ff', '#7fd3ff', '#d9f6ff'], sun: { c1: '#ffffff', c2: '#fffbd1', r: 0.09 },
     far: { style: 'islands', color: '#2f8f78' }, near: null,
     grass: ['#f3e3b0', '#ead79f'], water: { side: -1, c: ['#1ccfd6', '#17bcc8'] }, road: ['#6c6a73', '#64626b'],
-    rumble: ['#ffffff', '#ff9f1c'], lane: '#ffffff', objects: [['palm', 6], ['umbrella', 2], ['bush', 1]], density: 0.6 },
+    verge: ['#e6d3a0', '#dfcb96'], lane: '#ffffff', objects: [['palm', 6], ['umbrella', 2], ['bush', 1]], density: 0.6 },
   { name: 'AUTUMN VALLEY', sky: ['#5a3f8f', '#e3885b', '#ffd29a'], sun: { c1: '#fff1c1', c2: '#ff9e5e', r: 0.15 },
     far: { style: 'mountains', color: '#8a4f6b' }, near: { style: 'hills', color: '#a35a2c' },
-    grass: ['#b07a2e', '#a46f27'], road: ['#5e5458', '#575053'], rumble: ['#ffffff', '#d35400'], lane: '#ffffff',
+    grass: ['#b07a2e', '#a46f27'], road: ['#5e5458', '#575053'], verge: ['#8a6a48', '#836344'], lane: '#ffffff',
     objects: [['tree:#e8692c', 4], ['tree:#f2b33d', 4], ['tree:#b8322a', 2], ['bush', 1]], density: 0.7 },
   { name: 'SNOW PASS', sky: ['#7d9bc2', '#b9cde3', '#eef3fa'], sun: { c1: '#ffffff', c2: '#f3f7ff', r: 0.07 },
     far: { style: 'peaks', color: '#8aa0bf', snow: '#ffffff' }, near: { style: 'hills', color: '#dfe8f2' },
-    grass: ['#f4f8fc', '#e6eef6'], road: ['#59606b', '#525862'], rumble: ['#ffffff', '#1e88e5'], lane: '#ffffff',
+    grass: ['#f4f8fc', '#e6eef6'], road: ['#59606b', '#525862'], verge: ['#c9d2dc', '#c1cad5'], lane: '#ffffff',
     objects: [['snowpine', 7], ['rock', 1]], density: 0.6, fog: '#eef3fa' },
   { name: 'VOLCANO ROAD', sky: ['#12030a', '#4a0a12', '#c2321c'], stars: 0.2,
     far: { style: 'volcano', color: '#2a0f12', edge: '#ff5a1f' }, near: { style: 'hills', color: '#1a0a0c' },
-    grass: ['#2a1a1a', '#241616'], road: ['#3a3436', '#343032'], rumble: ['#ffcc00', '#ff3d00'], lane: '#ffb300',
+    grass: ['#2a1a1a', '#241616'], road: ['#3a3436', '#343032'], verge: ['#3e3434', '#383030'], lane: '#ffb300',
     objects: [['rock', 4], ['lavarock', 2], ['deadtree', 2]], density: 0.5, fog: '#6a1410' },
   { name: 'RED CANYON', sky: ['#3b6fb6', '#87b5e0', '#f5d6a8'], sun: { c1: '#ffffff', c2: '#ffe9b0', r: 0.09 },
     far: { style: 'mesa', color: '#a8452a' }, near: { style: 'mesa', color: '#7e2f1d' },
-    grass: ['#c45a32', '#b8522c'], road: ['#6b5a55', '#63534f'], rumble: ['#ffffff', '#7e2f1d'], lane: '#ffffff',
+    grass: ['#c45a32', '#b8522c'], road: ['#6b5a55', '#63534f'], verge: ['#a2563a', '#9a5036'], lane: '#ffffff',
     objects: [['rock', 4], ['cactus', 2], ['bush', 1]], density: 0.45 },
   { name: 'AURORA NIGHT', sky: ['#020814', '#07203a', '#0f3b4a'], stars: 1, aurora: true, moon: true,
     far: { style: 'peaks', color: '#0d2233', snow: '#9fd6e0' }, near: { style: 'forest', color: '#061a1c' },
-    grass: ['#0d2a26', '#0b2420'], road: ['#2c3338', '#272d32'], rumble: ['#e0fff8', '#16c79a'], lane: '#bfffee',
+    grass: ['#0d2a26', '#0b2420'], road: ['#2c3338', '#272d32'], verge: ['#3a4a4c', '#354446'], lane: '#bfffee',
     objects: [['snowpine', 5], ['pine', 3]], density: 0.7, fog: '#0f3b4a' },
   { name: 'CHERRY HILLS', sky: ['#ffb3c7', '#ffd6e0', '#fff0f3'], sun: { c1: '#ffffff', c2: '#fff0f5', r: 0.1 },
     far: { style: 'mountains', color: '#b58ac9' }, near: { style: 'hills', color: '#7fbf6a' },
-    grass: ['#8fd06f', '#84c464'], road: ['#6e6670', '#676069'], rumble: ['#ffffff', '#ff6f9f'], lane: '#ffffff',
+    grass: ['#8fd06f', '#84c464'], road: ['#6e6670', '#676069'], verge: ['#a59a8c', '#9e9385'], lane: '#ffffff',
     objects: [['tree:#ff9ec4', 6], ['tree:#ffd1e3', 2], ['bush', 2]], density: 0.65 },
   { name: 'MIDNIGHT GRID', sky: ['#000000', '#14002e', '#ff2a8a'], sun: { c1: '#ffd319', c2: '#ff2975', r: 0.24, stripes: true }, stars: 0.8,
     far: { style: 'mountains', color: '#0d0221', edge: '#2de2e6' }, near: null,
-    grass: ['#0d0221', '#0d0221'], grid: '#ff2bd6', road: ['#26104a', '#211042'], rumble: ['#2de2e6', '#ff2bd6'], lane: '#2de2e6',
+    grass: ['#0d0221', '#0d0221'], grid: '#ff2bd6', road: ['#26104a', '#211042'], verge: ['#1d0d3a', '#1a0b35'], paved: true, lane: '#2de2e6',
     objects: [['pylon', 4], ['lamp', 1]], density: 0.35, fog: '#2a0640' },
   { name: 'GOLDEN PLAINS', sky: ['#2f80d1', '#8cc4f0', '#fff1c9'], sun: { c1: '#ffffff', c2: '#fff4c0', r: 0.1 },
     far: { style: 'hills', color: '#8fae6a' }, near: { style: 'hills', color: '#c9a64a' },
-    grass: ['#e2be55', '#d8b24a'], road: ['#62626a', '#5b5b63'], rumble: ['#ffffff', '#e53935'], lane: '#ffffff',
+    grass: ['#e2be55', '#d8b24a'], road: ['#62626a', '#5b5b63'], verge: ['#b39a62', '#ab935c'], lane: '#ffffff',
     objects: [['wheat', 5], ['tree:#5a9e3a', 1], ['windmill', 0.6]], density: 0.55 },
   { name: 'CRYSTAL LAKE', sky: ['#4a6fd6', '#9ab8f2', '#e1ecff'], sun: { c1: '#ffffff', c2: '#f0f6ff', r: 0.08 },
     far: { style: 'peaks', color: '#6680b8', snow: '#ffffff' }, near: { style: 'forest', color: '#2a5a3c' },
     grass: ['#3f8f4a', '#378342'], water: { side: 1, c: ['#2f7fd0', '#2a73c0'] }, road: ['#5a5d66', '#53565f'],
-    rumble: ['#ffffff', '#3949ab'], lane: '#ffffff', objects: [['pine', 5], ['rock', 2]], density: 0.6 },
+    verge: ['#878a86', '#80837f'], lane: '#ffffff', objects: [['pine', 5], ['rock', 2]], density: 0.6 },
   { name: 'STORM COAST', sky: ['#2a2f3a', '#4b5566', '#8a95a6'], rain: true,
     far: { style: 'mountains', color: '#3a4250' }, near: { style: 'hills', color: '#2b3340' },
     grass: ['#5a6b5a', '#526252'], water: { side: -1, c: ['#3d5468', '#364c5e'] }, road: ['#3f4249', '#3a3d43'],
-    rumble: ['#ffffff', '#f9a825'], lane: '#ffffff', objects: [['palm', 3], ['rock', 3], ['lamp', 1]], density: 0.5 },
+    verge: ['#4c5052', '#474b4d'], lane: '#ffffff', objects: [['palm', 3], ['rock', 3], ['lamp', 1]], density: 0.5 },
 ];
 
 // Route pyramid: stage row -> theme indices. Keep LEFT at a fork to stay on the same column,
@@ -119,7 +119,9 @@ for (const t of THEMES) {
   fxTheme(t);
   t.rgb = {
     road: t.road.map(hex),
-    rumble: t.rumble.map(hex),
+    verge: t.verge.map(hex),
+    // paved shoulder: the road surface a shade lighter
+    pave: t.road.map((h) => hex(h).map((v) => Math.min(255, Math.round(v + (255 - v) * 0.1)))),
     lane: hex(t.lane),
     grass: t.grass.map(hex),
     water: t.water ? t.water.c.map(hex) : null,
@@ -477,6 +479,72 @@ function drawArch(text) {
   return { img: c, ww: 5600, cw: 0, anchor: -0.5 };
 }
 
+// Crash cushion at the nose of a fork: yellow drums with a black-and-yellow chevron board.
+function drawCushion() {
+  const [c, g] = canvas(120, 90);
+  for (let i = 0; i < 3; i++) {
+    g.fillStyle = i % 2 ? '#f2c230' : '#ffd84a';
+    g.fillRect(14 + i * 4, 30 + i * 6, 92 - i * 8, 18);
+    g.fillStyle = '#2a2a2a';
+    g.fillRect(14 + i * 4, 44 + i * 6, 92 - i * 8, 3);
+  }
+  g.fillStyle = '#ffd84a';
+  g.fillRect(28, 18, 64, 52);
+  g.save();
+  g.beginPath();
+  g.rect(28, 18, 64, 52);
+  g.clip();
+  g.fillStyle = '#1e1e1e';
+  for (let k = -4; k < 8; k++) {
+    g.beginPath();
+    g.moveTo(28 + k * 16, 18);
+    g.lineTo(36 + k * 16, 18);
+    g.lineTo(36 + k * 16 + 26, 70);
+    g.lineTo(28 + k * 16 + 26, 70);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+  g.fillStyle = '#3a3a3a';
+  g.fillRect(10, 80, 100, 10);
+  return { img: c, ww: 1000, cw: 0.85, anchor: -0.5 };
+}
+
+// Overhead sign gantry across your side of the road: one panel per branch of the fork.
+// frac = where the split falls across the gantry (0..1, from the left).
+function drawGantry(left, right, frac) {
+  const [c, g] = canvas(640, 300);
+  g.fillStyle = '#6b6e75';
+  g.fillRect(8, 20, 22, 280);
+  g.fillRect(610, 20, 22, 280);
+  g.fillRect(8, 22, 624, 10);
+  g.fillRect(8, 128, 624, 8);
+  const split = 30 + (580 * frac);
+  const panel = (x0, x1, dir, label) => {
+    g.fillStyle = '#ffffff';
+    g.fillRect(x0, 34, x1 - x0, 92);
+    g.fillStyle = '#0b6e4f';
+    g.fillRect(x0 + 5, 39, x1 - x0 - 10, 82);
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '900 46px "Arial Black", Impact, sans-serif';
+    const ax = dir < 0 ? x0 + 34 : x1 - 34;
+    g.fillText(dir < 0 ? '◀' : '▶', ax, 80);
+    g.font = 'italic 900 24px "Arial Black", Impact, sans-serif';
+    const words = label.split(' ');
+    const cx = dir < 0 ? (x0 + 60 + x1) / 2 : (x0 + x1 - 60) / 2;
+    const mw = x1 - x0 - 80;
+    if (words.length > 1) {
+      g.fillText(words[0], cx, 64, mw);
+      g.fillText(words.slice(1).join(' '), cx, 96, mw);
+    } else g.fillText(label, cx, 80, mw);
+  };
+  panel(40, split - 8, -1, left);
+  panel(split + 8, 600, 1, right);
+  return { img: c, ww: 5600, cw: 0, anchor: -0.5 };
+}
+
 function drawUmbrella(seed) {
   const [c, g] = canvas(110, 120);
   const cols = [['#ff3b3b', '#ffffff'], ['#2a9df4', '#ffffff'], ['#ffb703', '#fb5607']][seed % 3];
@@ -588,6 +656,8 @@ export function getSprite(key, side = 1) {
     case 'billboard': s = drawBillboard(+(a || 0)); break;
     case 'sign': s = drawSign(+a, b); break;
     case 'arch': s = drawArch(a); break;
+    case 'cushion': s = drawCushion(); break;
+    case 'gantry': s = drawGantry(a, b, +key.split(':')[3]); break;
     case 'umbrella': s = drawUmbrella(+(a || 0)); break;
     case 'deadtree': s = drawDeadTree(); break;
     case 'wheat': s = drawWheat(); break;

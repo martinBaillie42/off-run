@@ -34,7 +34,7 @@ async function checkForUpdate() {
 // Constants
 // ---------------------------------------------------------------------------
 const SEG = 200;            // segment length (world units)
-const RUMBLE = 3;           // segments per rumble strip
+const RUMBLE = 3;           // segments per colour band (road shading, lane dashes)
 const ROAD_W = 2000;        // world units per road unit (lateral offsets are in road units)
 const LANE = 0.85;          // lane width (road units): your car just fits between two cars in adjacent lanes
 const CAR_SCALE = 0.9;      // traffic cars are drawn a touch smaller than the player's (lorries aren't)
@@ -56,14 +56,28 @@ const BRAKE = MAX / 0.55;   // twice the old MAX / 1.1
 const DECEL = MAX / 7;
 const OFF_DECEL = MAX / 1.8;
 const OFF_LIMIT = MAX / 4;
-const SHOULDER = 0.3;       // drivable shoulder past the road edge (the rumble strip)
+const SHOULDER = 0.3;       // drivable shoulder past the road edge (paved, gravel or dirt by road and region)
 const SHOULDER_LIMIT = MAX * 0.82;
 const SHOULDER_DECEL = MAX / 5;
 const WALL = 8;             // segments: ordinary traffic never fills every lane within this distance
 const CENTRIFUGAL = 0.26;
 const PLAYER_W = PLAYER_WW / ROAD_W;
 const STAGE_BODY = 3300;
-const LEADIN = 200;
+const LEADIN = 200;         // final stage: straight run to the goal
+// Forks: before each checkpoint your side of the road physically splits in two. A painted gore
+// opens between the left and right lanes, a crash cushion sits at its nose, and past it the two
+// branches spread apart with grass, trees and guardrails between them. The choice is made when
+// the camera passes the nose; whatever lies far enough ahead (in fog) is then rebuilt around the
+// branch you took, and the other one swings away off-screen before it ends.
+const FK_PAINT = 40;        // painted gore before the nose (segments)
+const FK_NOSE = 0.7;        // gap between the branches at the nose (road units)
+const FK_SPREAD = 200;      // segments over which the branches spread apart...
+const FK_MAX = 8;           // ...to this gap
+const FK_AWAY = 230;        // nose -> where the other branch starts to swing away (beyond this it's in fog at the nose)
+const FK_GONE = 100;        // segments it takes to swing off-screen; then it ends
+const FK_TAPER = 60;        // the branch you took widens back into a full road
+const FK_RAIL = 6;          // guardrails along the gore start this far past the nose
+const LEADIN_FORK = 600;
 const TAIL = 440;
 const TIME_START = 75;
 const TIME_BONUS = [0, 66, 64, 62, 60];
@@ -167,6 +181,10 @@ function addSegment(curve, y) {
     curve, sprites: [], cars: [],
     ta: 0, tb: 0, bl: 0,
     rt: 'two', n: 1, med: 0, hw: LANE, barrier: false, center: 'dash',
+    // fork: nL = lanes your side left of the split (null = no fork); sl/sr shift everything left/right
+    // of the split; keep = which part survives a taper ('L'/'R'), tp = taper progress; gp = painted gore
+    nL: null, sl: 0, sr: 0, keep: null, tp: 0, gp: false, rail: false,
+    el: -LANE, er: LANE, g0: 0, g1: 0,
   });
 }
 
@@ -194,7 +212,10 @@ function colorize(from, to, a, b, blendStart, blendLen) {
     const alt = Math.floor(i / RUMBLE) % 2;
     s.ta = a; s.tb = b; s.bl = t;
     s.road = mix3(A.rgb.road[alt], B.rgb.road[alt], t);
-    s.rumble = mix3(A.rgb.rumble[alt], B.rgb.rumble[alt], t);
+    s.verge = mix3(A.rgb.verge[alt], B.rgb.verge[alt], t);
+    s.pave = mix3(A.rgb.pave[alt], B.rgb.pave[alt], t);
+    s.pv = (A.paved ? 1 - t : 0) + (B.paved ? t : 0);
+    s.gg = mix3(A.rgb.grass[alt], B.rgb.grass[alt], t);
     s.alt = alt;
     s.lane = mix3(A.rgb.lane, B.rgb.lane, t);
     s.gl = mix3(groundColor(A, -1, alt), groundColor(B, -1, alt), t);
@@ -216,6 +237,15 @@ function addSprite(i, key, offset) {
   if (!seg) return;
   const side = offset < 0 ? -1 : 1;
   seg.sprites.push({ s: getSprite(key, side), offset });
+}
+
+// A sprite standing in the gore between the two branches of a fork, gf of the way across it.
+const goreSprites = new Map();
+function addGoreSprite(i, key, gf) {
+  const seg = segments[i];
+  if (!seg) return;
+  if (!goreSprites.has(key)) goreSprites.set(key, { ...getSprite(key, 1), anchor: -0.5 });
+  seg.sprites.push({ s: goreSprites.get(key), offset: 0, gf });
 }
 
 function decorate(from, to, themeIdx, densMul, seed) {
@@ -270,39 +300,51 @@ function buildStage(st) {
     } else if (k < 0.92) addRoad(50, 100 + r() * 100, 50, dir * curve * 0.5, hill);
     else addRoad(40, 40, 40, dir * curve * 0.7, -cur);
   }
-  // lead-in to the checkpoint: level out and straighten
-  addRoad(70, LEADIN - 140, 70, 0, -lastY() / SEG);
-  st.cp = segments.length - 1;
-  st.decide = st.cp - 30;
+  // lead-in to the checkpoint: level out and straighten (long enough to hold the fork)
   const final = st.row === PYRAMID.length - 1;
+  const leadin = (st.leadin = final ? LEADIN : LEADIN_FORK);
+  addRoad(70, leadin - 140, 70, 0, -lastY() / SEG);
+  st.cp = segments.length - 1;
+  if (!final) {
+    st.cut = st.cp - 20 - FK_TAPER; // the other branch has gone; yours widens back to a full road
+    st.nose = st.cut - FK_AWAY - FK_GONE;
+    st.g0 = st.nose - FK_PAINT;
+  }
   addRoad(90, TAIL - 180, 90, final ? 0 : (r() < 0.5 ? -1.5 : 1.5), 0);
   st.end = segments.length;
 
   st.roads = pickRoads(st, r);
-  const mid = st.start + Math.floor((st.cp - LEADIN - st.start) * (0.4 + r() * 0.2));
+  const mid = st.start + Math.floor((st.cp - leadin - st.start) * (0.4 + r() * 0.2));
   setRoad(st.start, mid, st.roads[0], st.roads[0]);
   setRoad(mid, st.end, st.roads[0], st.roads[1]);
 
   colorize(st.start, st.end, st.theme, st.theme, 0, 1);
-  decorate(st.start + (st.row === 0 ? 20 : 0), st.cp - LEADIN + 20, st.theme, 1, r() * 1e9);
+  decorate(st.start + (st.row === 0 ? 20 : 0), st.cp - leadin + 20, st.theme, 1, r() * 1e9);
   if (st.row === 0) addSprite(10, 'arch:START', 0);
 
-  // lead-in: fork signs (or goal signs) + sparse scenery
+  // lead-in: fork signs and the fork itself (or goal signs) + sparse scenery
   const T = THEMES[st.theme];
   if (!final) {
     const L = THEMES[PYRAMID[st.row + 1][st.col]].name;
     const R = THEMES[PYRAMID[st.row + 1][st.col + 1]].name;
-    for (let i = st.cp - LEADIN + 10; i < st.decide; i += 24) {
+    for (let i = st.cp - leadin + 10; i < st.g0 - 110; i += 24) {
       addSprite(i, 'sign:-1:' + L, -1.25);
       addSprite(i, 'sign:1:' + R, 1.25);
     }
+    // overhead gantries: one panel over each set of lanes
+    const n = segments[st.g0].n;
+    const frac = Math.ceil(n / 2) / n;
+    for (const i of [st.g0 - 90, st.g0 - 25]) {
+      segments[i].sprites.push({ s: getSprite(`gantry:${L}:${R}:${frac.toFixed(3)}`), offset: 0, span: true });
+    }
+    setupFork(st, r);
   } else {
-    for (let i = st.cp - LEADIN + 10; i < st.cp - 10; i += 30) {
+    for (let i = st.cp - leadin + 10; i < st.cp - 10; i += 30) {
       addSprite(i, 'billboard:0', -1.3);
       addSprite(i, 'billboard:0', 1.3);
     }
   }
-  if (!T.water) decorate(st.cp - LEADIN, st.cp, st.theme, 0.25, r() * 1e9);
+  if (!T.water) decorate(st.cp - leadin, st.cp, st.theme, 0.25, r() * 1e9);
   addSprite(st.cp, final ? 'arch:GOAL' : 'arch:CHECKPOINT', 0);
   if (final) decorate(st.cp + 20, st.end, st.theme, 1, r() * 1e9);
 }
@@ -311,15 +353,83 @@ function newStage(row, col) {
   return { row, col, theme: PYRAMID[row][col], diff: stageDiff(row, col), decided: false, passed: false };
 }
 
+// Gap between the fork's branches at segment i: a painted gore opens to the nose, then the
+// branches spread apart (a smooth S, no kink at the nose).
+function forkSpread(st, i) {
+  if (i < st.g0) return 0;
+  if (i < st.nose) return (FK_NOSE * (i - st.g0)) / FK_PAINT;
+  const t = Math.min(1, (i - st.nose) / FK_SPREAD);
+  const m = (FK_NOSE / FK_PAINT) * FK_SPREAD;
+  return FK_NOSE + m * (t * t * t - 2 * t * t + t) + (FK_MAX - FK_NOSE) * (3 * t * t - 2 * t * t * t);
+}
+// ...and then, out in the fog, the other branch swings away off-screen before it ends.
+function forkGap(st, i) {
+  const a = i - st.nose - FK_AWAY;
+  return forkSpread(st, i) + (a > 0 ? 45 * (a / FK_GONE) ** 2 : 0);
+}
+
+// The fork as it looks before you choose: the lanes left of the split carry straight on, the
+// ones right of it (and the gore) drift off to the right.
+function setupFork(st, r) {
+  const nL = Math.ceil(segments[st.g0].n / 2);
+  for (let i = st.g0; i < st.cut; i++) {
+    const s = segments[i];
+    s.nL = nL; s.sl = 0; s.sr = forkGap(st, i); s.keep = null; s.tp = 0;
+    s.gp = i < st.nose; s.rail = i >= st.nose + FK_RAIL;
+    updGeo(s);
+  }
+  addGoreSprite(st.nose, 'cushion', 0.5);
+  // scenery on the island between the branches once it's wide enough
+  const T = THEMES[st.theme];
+  const total = T.objects.reduce((a, o) => a + o[1], 0);
+  for (let i = st.nose + 24; i < st.cut - 4; i += 3) {
+    const gap = forkGap(st, i);
+    if (gap < 2.4 || r() > T.density) continue;
+    let x = r() * total, type = T.objects[0][0];
+    for (const [t, w] of T.objects) if ((x -= w) <= 0) { type = t; break; }
+    if (type === 'billboard' || type === 'building' || type === 'umbrella') type = T.objects.find((o) => !['billboard', 'building', 'umbrella', 'lamp'].includes(o[0]))?.[0] || 'bush';
+    if (type === 'lamp') continue;
+    const room = Math.min(0.45, (gap / 2 - 1.1) / gap);
+    addGoreSprite(i + Math.floor(r() * 3), variantKey(type, r), 0.5 + (r() * 2 - 1) * room);
+  }
+}
+
 function decideFork(st, goRight) {
   st.decided = true;
+  st.right = goRight;
   const next = newStage(st.row + 1, st.col + (goRight ? 1 : 0));
   colorize(st.cp + 1, st.end, st.theme, next.theme, st.cp + 1, 320);
   decorate(st.cp + 290, st.end, next.theme, 0.8, trackSeed * 77 + st.row);
   buildStage(next);
   stages.push(next);
   // Out of sight past the checkpoint, change over to the next stage's road.
-  setRoad(st.cp + 230, st.end, st.roads[1], next.roads[0]);
+  setRoad(st.cp + 10, st.end, st.roads[1], next.roads[0]);
+  // Where the other branch has swung away, yours widens back into a full road.
+  const nL = segments[st.g0].nL;
+  for (let i = st.cut; i < st.cut + FK_TAPER; i++) {
+    const s = segments[i];
+    s.nL = nL; s.sl = s.sr = 0; s.keep = goRight ? 'R' : 'L'; s.gp = false; s.rail = false;
+    s.tp = easeInOut(0, 1, (i - st.cut + 1) / FK_TAPER);
+    updGeo(s);
+  }
+  if (goRight) {
+    // Re-centre the world on the right-hand branch. Nothing on screen moves: the player and
+    // everything else shift by the same amount, and the branch's drift becomes a gentle S-bend.
+    const c0 = forkGap(st, st.nose);
+    const shiftAt = (i) => (i >= st.g0 - 60 && i < st.nose ? -c0 : i >= st.nose && i < st.cut ? -forkGap(st, i) : 0);
+    for (const c of cars) if (c.state !== 'drive') c.offset += shiftAt(Math.floor(c.z / SEG));
+    for (let i = Math.max(0, st.g0 - 60); i < st.cut; i++) {
+      const s = segments[i];
+      if (i < st.g0) s.sl = -c0;
+      else if (i < st.nose) { s.sl = -c0; s.sr = forkGap(st, i) - c0; }
+      else { s.sl = -forkGap(st, i); s.sr = 0; }
+      updGeo(s);
+    }
+    const sh = (i) => (i <= st.nose ? 0 : ROAD_W * (forkSpread(st, i) - c0));
+    for (let i = st.nose - 1; i <= st.nose + FK_SPREAD + 1; i++) segments[i].curve += sh(i + 2) - 2 * sh(i + 1) + sh(i);
+    playerX -= c0;
+    for (const c of cars) if (c.state === 'drive') c.offset = fx(findSegment(c.z), c.bx);
+  }
   sound.click();
 }
 
@@ -355,7 +465,37 @@ function setRoad(from, to, a, b, trans = 70) {
     s.hw = lerp(roadHW(A), roadHW(B), e);
     s.barrier = s.med > 0.07;
     s.center = s.barrier ? 'barrier' : (T.center === 'barrier' ? 'double' : T.center);
+    updGeo(s);
   }
+}
+
+// Road edges (el, er) and the gore between a fork's branches (g0..g1), from the layout.
+function updGeo(s) {
+  const hw = s.hw;
+  s.g0 = s.g1 = 0;
+  if (s.nL === null) {
+    s.el = -hw + s.sl; s.er = hw + s.sl;
+    return;
+  }
+  const sp = (s.sp = s.med + s.nL * LANE);
+  if (s.keep === 'L') { s.el = -hw + s.sl; s.er = sp + s.sl + s.tp * (hw - sp); }
+  else if (s.keep === 'R') { s.er = hw + s.sr; s.el = sp + s.sr - s.tp * (sp + hw); }
+  else { s.el = -hw + s.sl; s.er = hw + s.sr; s.g0 = sp + s.sl; s.g1 = sp + s.sr; }
+}
+// Layout position (as if unforked) -> actual lateral position.
+const fx = (s, x) => x + (s.nL !== null && x > s.sp ? s.sr : s.sl);
+const hasGore = (s) => s.g1 > s.g0;
+// How far x is off the drivable road (negative = on it). A physical gore counts as off-road.
+function offRoad(s, x) {
+  let d = Math.max(s.el - x, x - s.er);
+  if (hasGore(s) && !s.gp && x > s.g0 && x < s.g1) d = Math.max(d, Math.min(x - s.g0, s.g1 - x));
+  return d;
+}
+// Nearest point on the road, at least m in from its edges.
+function intoRoad(s, x, m) {
+  x = clamp(x, s.el + m, s.er - m);
+  if (hasGore(s) && !s.gp && x > s.g0 - m && x < s.g1 + m) x = x < (s.g0 + s.g1) / 2 ? s.g0 - m : s.g1 + m;
+  return x;
 }
 
 function pickRoads(st, r) {
@@ -375,12 +515,29 @@ function pickRoads(st, r) {
 }
 
 // Lateral position of a lane centre. side +1 = the player's carriageway, lane 0 = innermost.
-const laneX = (seg, side, lane) => side * (seg.med + (Math.min(lane, seg.n - 1) + 0.5) * LANE);
+// laneB is the unforked layout position, laneX the actual one.
+const laneB = (seg, side, lane) => side * (seg.med + (Math.min(lane, seg.n - 1) + 0.5) * LANE);
+const laneX = (seg, side, lane) => fx(seg, laneB(seg, side, lane));
+// Is that lane there (not cut off by a fork's taper), with margin m to spare?
+function laneOpen(seg, side, lane, m = 0.3) {
+  if (seg.nL === null) return true;
+  const x = laneX(seg, side, lane);
+  return x > seg.el + m && x < seg.er - m;
+}
 // Roadside sprite offsets are stored relative to a road of half-width 1: keep their distance past the edge.
 // Everything sits past the shoulder, so the shoulder itself is clear to drive on.
-const sprX = (seg, off) => (off === 0 ? 0 : Math.sign(off) * (seg.hw + SHOULDER + Math.abs(off) - 1));
-// Where the fork splits your carriageway: keep to the left lanes or the right lanes.
-const forkSplit = (seg) => seg.med + LANE * Math.ceil(seg.n / 2);
+function sprX(seg, sp) {
+  if (sp.gf !== undefined) return seg.g0 + (seg.g1 - seg.g0) * sp.gf;
+  if (sp.span) return seg.sl + (seg.med + seg.hw) / 2;
+  const off = sp.offset;
+  if (off === 0) return seg.sl;
+  return off < 0 ? seg.el - SHOULDER + off + 1 : seg.er + SHOULDER + off - 1;
+}
+// Which way the player is heading at a fork: the right-hand lanes, or past the gore's middle.
+function onRightBranch(seg) {
+  if (hasGore(seg)) return playerX > (seg.g0 + seg.g1) / 2;
+  return playerX > seg.sl + seg.med + LANE * Math.ceil(seg.n / 2);
+}
 
 const findSegment = (z) => segments[clamp(Math.floor(z / SEG), 0, segments.length - 1)];
 
@@ -434,7 +591,11 @@ function makeCar(z, dir) {
   let seg = findSegment(z), lane = seg.n - 1;
   for (let k = 0; k < 6 && z < (segments.length - 20) * SEG; k++, z += 2 * WALL * SEG) {
     seg = findSegment(z);
-    const opts = slow ? [seg.n - 1] : shuffle([...Array(seg.n).keys()]);
+    // Where a fork's taper has cut off one side, only use the lanes that are there.
+    if (![...Array(seg.n).keys()].some((l) => laneOpen(seg, dir, l, 0.6))) dir = -dir;
+    const open = [...Array(seg.n).keys()].filter((l) => laneOpen(seg, dir, l, 0.6));
+    if (!open.length) continue;
+    const opts = slow ? [open[open.length - 1]] : shuffle(open);
     const ok = opts.find((l) => spotFree(seg, dir, l, z));
     lane = ok ?? opts[0];
     if (ok !== undefined) break;
@@ -444,9 +605,9 @@ function makeCar(z, dir) {
   return {
     z, zp: z, dir, side: dir, lane, home: lane, spr, w: (spr.ww / ROAD_W) * (m.truck ? 1 : CAR_SCALE), truck: !!m.truck,
     len: m.truck ? SEG * 1.6 : SEG * 0.5,
-    speed: base, base, offset: laneX(seg, dir, lane),
+    speed: base, base, offset: laneX(seg, dir, lane), bx: laneB(seg, dir, lane),
     eager: Math.random() < 0.65, cool: 1 + Math.random() * 4, passT: 0,
-    state: 'drive', kz: 0, vx: 0, rot: 0, vr: 0,
+    state: 'drive', kz: 0, vx: 0, rot: 0, vr: 0, fade: 1, scored: false, hitP: false,
   };
 }
 
@@ -532,10 +693,13 @@ function tryOvertake(c, seg, ahead) {
   if (!c.eager) return;
   if (seg.n >= 2 && ahead.n >= 2) {
     // Pass on the left (toward the centre); now and then on the right.
+    // Never across a fork's gore, and never into a lane that's about to end.
+    const crosses = (s, l) => s.nL !== null && c.side > 0 && (l < s.nL) !== (c.lane < s.nL);
     const opts = [];
     if (c.lane > 0) opts.push(c.lane - 1);
     if (c.lane < seg.n - 1 && (c.lane === 0 || Math.random() < 0.25)) opts.push(c.lane + 1);
     for (const lane of opts) {
+      if (crosses(seg, lane) || crosses(ahead, lane) || !laneOpen(ahead, c.side, lane, 0.6)) continue;
       if (laneClear(c, seg, c.side, lane, -5, 14)) {
         c.lane = lane; c.passT = 0;
         return;
@@ -558,13 +722,13 @@ function updateWreck(c, dt) {
   c.rot += c.vr * dt;
   c.vr *= Math.exp(-1.8 * dt);
   const seg = findSegment(c.z);
-  const sd = Math.sign(c.offset - c.vx * dt) || 1;
+  const sd = Math.sign(c.offset - seg.sl - c.vx * dt) || 1;
   // Slam into the central barrier and stop there.
-  if (seg.barrier && Math.sign(c.vx) === -sd && Math.abs(c.offset) < seg.med + c.w / 2) {
-    c.offset = sd * (seg.med + c.w / 2);
+  if (seg.barrier && Math.sign(c.vx) === -sd && Math.abs(c.offset - seg.sl) < seg.med + c.w / 2) {
+    c.offset = seg.sl + sd * (seg.med + c.w / 2);
     c.vx = 0; c.vr *= 0.3;
   }
-  if (Math.abs(c.offset) > seg.hw + 1.4) c.vx = 0;
+  if (offRoad(seg, c.offset) > 1.4) c.vx = 0;
 }
 
 function updateCars(dt) {
@@ -642,11 +806,20 @@ function updateCars(dt) {
       c.speed = lerp(c.speed, target, dt * (target < c.speed ? 3 : passing ? 2.5 : 1.2));
       c.z += c.dir * c.speed * dt;
       c.cool -= dt;
-      const tx = laneX(seg, c.side, c.lane) + c.flinch;
-      c.offset += clamp(tx - c.offset, -0.85 * dt, 0.85 * dt);
+      // Steer in layout space, so cars follow their branch of a fork without lagging behind it.
+      const tx = laneB(seg, c.side, c.lane) + c.flinch;
+      c.bx += clamp(tx - c.bx, -0.85 * dt, 0.85 * dt);
+      const ns = findSegment(c.z);
+      c.offset = fx(ns, c.bx);
+      // A lane closing at a fork's taper: the car fades out as the edge closes in (it took the other road).
+      c.fade = 1;
+      if (ns.keep) {
+        const room = Math.min(c.offset - ns.el, ns.er - c.offset);
+        c.fade = clamp((room - 0.05) / 0.5, 0, 1);
+      }
     }
     const rel = c.z - pz;
-    const gone = c.state === 'drive' ? rel < -40 * SEG || rel > 650 * SEG : rel < -20 * SEG || rel > 650 * SEG;
+    const gone = (c.state === 'drive' ? rel < -40 * SEG || rel > 650 * SEG : rel < -20 * SEG || rel > 650 * SEG) || c.fade <= 0;
     if (gone && cars.length > want) {
       c.remove = true; // too many for this road: drop it while it's out of sight
     } else if (gone || c.z > trackEnd - SEG * 5) {
@@ -926,7 +1099,7 @@ function update(dt) {
     gas = speed < MAX * 0.6 ? 1 : 0;
     brake = 0;
     boost = false;
-    if (position > (segments.length - DRAW - 50) * SEG) { position = 0; spawnTraffic(); }
+    if (position > Math.min(segments.length - DRAW - 50, stages[0].nose - 30) * SEG) { position = 0; playerX = laneX(segments[0], 1, 0); spawnTraffic(); }
   } else if (state === 'countdown') {
     countdown -= dt;
     const n = Math.ceil(countdown);
@@ -957,7 +1130,7 @@ function update(dt) {
     steer = 0;
     if (crashTimer <= 0) {
       const s0 = findSegment(position + PLAYER_Z);
-      playerX = clamp(playerX, -s0.hw + 0.3, s0.hw - 0.3);
+      playerX = intoRoad(s0, playerX, 0.3);
     }
   }
   if (wipeT > 0) {
@@ -1010,8 +1183,8 @@ function update(dt) {
   const slope = (seg.p2.world.y - seg.p1.world.y) / SEG;
   speed -= slope * MAX * 0.12 * dt;
 
-  // The shoulder (rumble strip) costs a little top speed; past it is proper off-road.
-  const edge = Math.abs(playerX) - seg.hw;
+  // The shoulder costs a little top speed; past it is proper off-road.
+  const edge = offRoad(seg, playerX);
   const offroad = edge > SHOULDER;
   const shoulder = edge > 0 && !offroad;
   if (shoulder) {
@@ -1024,41 +1197,55 @@ function update(dt) {
       shake = Math.max(shake, 2 * sp);
       if (Math.random() < 0.6) spawnDust();
     }
-    // roadside collisions
-    for (const s of seg.sprites) {
-      if (!s.s.cw) continue;
-      const sw = (s.s.ww / ROAD_W) * s.s.cw;
-      const sx = sprX(seg, s.offset) + Math.sign(s.offset) * (s.s.ww / ROAD_W) * 0.5;
-      if (overlap(playerX, PLAYER_W, sx, sw)) {
-        if (speed > MAX * 0.45 && crashTimer <= 0) {
-          crashTimer = 1.3;
-          if (state !== 'title') sound.crash();
-          shake = 12;
-          sparks(14);
-        } else {
-          if (state !== 'title') sound.bump();
-          shake = 5;
-        }
-        speed = MAX / 10;
-        position = Math.max(0, seg.p1.world.z - PLAYER_Z);
-        playerX -= Math.sign(playerX) * 0.15;
-        break;
+  }
+  // roadside (and gore) collisions
+  for (const s of seg.sprites) {
+    if (!s.s.cw || s.span || (s.gf !== undefined && !hasGore(seg))) continue;
+    const sw = (s.s.ww / ROAD_W) * s.s.cw;
+    const sx = sprX(seg, s) + (s.s.anchor + 0.5) * (s.s.ww / ROAD_W);
+    if (overlap(playerX, PLAYER_W, sx, sw)) {
+      if (speed > MAX * 0.45 && crashTimer <= 0) {
+        crashTimer = 1.3;
+        if (state !== 'title') sound.crash();
+        shake = 12;
+        sparks(14);
+      } else {
+        if (state !== 'title') sound.bump();
+        shake = 5;
       }
+      crashPenalty(null);
+      speed = MAX / 10;
+      position = Math.max(0, seg.p1.world.z - PLAYER_Z);
+      playerX += (playerX < sx ? -1 : 1) * (s.gf !== undefined ? 0.35 : 0.15);
+      break;
     }
   }
 
   // central barrier: scrape along it, never through it
   scrapeT = Math.max(0, scrapeT - dt);
-  if (seg.barrier) {
+  const scrape = (side) => {
+    if (speed > MAX * 0.15) {
+      speed -= speed * 0.9 * dt;
+      shake = Math.max(shake, 4);
+      if (Math.random() < 0.5) sparks(2, side);
+      if (scrapeT <= 0 && state !== 'title') { sound.bump(); scrapeT = 0.35; }
+    }
+  };
+  if (seg.barrier && seg.el < seg.sl - seg.med && seg.er > seg.sl + seg.med) {
     const lim = seg.med + PLAYER_W * 0.5;
-    if (Math.abs(playerX) < lim) {
-      playerX = (playerX >= 0 ? 1 : -1) * lim;
-      if (speed > MAX * 0.15) {
-        speed -= speed * 0.9 * dt;
-        shake = Math.max(shake, 4);
-        if (Math.random() < 0.5) sparks(2, -Math.sign(playerX));
-        if (scrapeT <= 0 && state !== 'title') { sound.bump(); scrapeT = 0.35; }
-      }
+    if (Math.abs(playerX - seg.sl) < lim) {
+      const sd = playerX >= seg.sl ? 1 : -1;
+      playerX = seg.sl + sd * lim;
+      scrape(-sd);
+    }
+  }
+  // guardrails along the gore between a fork's branches (you can use its shoulders, not cross it)
+  if (seg.rail && hasGore(seg)) {
+    const a = seg.g0 + SHOULDER - PLAYER_W * 0.5, b = seg.g1 - SHOULDER + PLAYER_W * 0.5;
+    if (a < b && playerX > a && playerX < b) {
+      const left = playerX < (seg.g0 + seg.g1) / 2;
+      playerX = left ? a : b;
+      scrape(left ? 1 : -1);
     }
   }
 
@@ -1069,8 +1256,9 @@ function update(dt) {
       if (c.state !== 'drive') continue;
       const relNow = c.z - pz, relPrev = c.zp - pzPrev;
       if (relPrev > 0 && relNow <= 0) {
-        // Overtook a car going our way: a little turbo for the trouble.
+        // Overtook a car going our way: a little turbo for the trouble, and points (once per car).
         if (c.dir > 0 && Math.abs(c.offset - playerX) < 1.1) turbo = Math.min(1, turbo + 0.04);
+        if (c.dir > 0 && !c.scored && Math.abs(c.offset - playerX) < 3) overtake(c);
         if (c.dir < 0 && Math.abs(c.offset - playerX) < 1.2) sound.swish();
         // Threaded past it with paint to spare: near miss.
         const gap = hitGap(c);
@@ -1085,14 +1273,17 @@ function update(dt) {
       // Side-swipe under turbo: you barge them out of the way and keep your speed.
       if (boosting) { shove(c); continue; }
       // side-swipe: bounce apart
+      crashPenalty(c);
       playerX += playerX < c.offset ? -0.06 : 0.06;
       speed *= 0.9;
       if (scrapeT <= 0) { sound.bump(); scrapeT = 0.3; shake = 4; }
     }
   }
   pzPrev = pz;
+  hitCool = Math.max(0, hitCool - dt);
+  nearT = Math.max(0, nearT - dt);
 
-  playerX = clamp(playerX, -seg.hw - 2, seg.hw + 2);
+  playerX = clamp(playerX, seg.el - 2, seg.er + 2);
   speed = clamp(speed, 0, TURBO_TOP);
 
   updateCars(dt);
@@ -1114,7 +1305,6 @@ function update(dt) {
   const skidAmt = wipeT > 0 || Math.abs(seg.curve) * s2 > 2.6 || (Math.abs(steerVal) > 0.8 && s2 > 0.85 && Math.abs(seg.curve) > 1.5) ? 1 : 0;
   sound.skid(audible && !offroad ? skidAmt * Math.max(s2, wipeT > 0 ? 0.8 : 0) : 0);
   sound.rumble(audible && edge > 0 ? s2 * (offroad ? 1 : 0.5) : 0);
-  nearT = Math.max(0, nearT - dt);
 
   if (playing) {
     timeLeft -= dt;
@@ -1147,6 +1337,7 @@ let lastBoost = false;
 
 // Rear-ending a car going your way: you lose speed, they get shoved off the road.
 function rearEnd(c) {
+  crashPenalty(c);
   const v = speed;
   // A heavy hit: you drop well below the speed of the car you ran into.
   speed = Math.min(speed * 0.2, c.speed * 0.35);
@@ -1172,16 +1363,31 @@ function shove(c) {
   sound.bump();
   shake = Math.max(shake, 6);
   sparks(10, sd);
-  score += 300;
+  crashPenalty(c);
 }
 
 // Sideways clearance between the player's and a car's hitboxes (negative = touching).
 // Hitboxes are 80% of the sprite width, except lorries, which are solid all the way across.
 const hitGap = (c) => Math.abs(c.offset - playerX) - PLAYER_W * 0.4 - c.w * (c.truck ? 0.5 : 0.4);
 
+// Points: near miss 500 (1000 for oncoming cars and lorries) x chain, overtake +100, any collision -1000.
+const PTS_PASS = 100, PTS_HIT = -1000;
+let nearT = 0, nearChain = 0;
+let popAt = -1e9, popPri = 0, hitCool = 0;
+// Score callout. A callout doesn't replace a more important one still showing.
+function callout(text, cls, pri) {
+  const now = performance.now();
+  if (now - popAt < 700 && pri < popPri) return;
+  popAt = now; popPri = pri;
+  const el = $('near');
+  el.textContent = text;
+  el.className = cls;
+  void el.offsetWidth;
+  el.classList.add('pop');
+}
+
 // Near misses: turbo and points, more for oncoming cars and lorries, chained if you keep it up.
 const NEAR = 0.06;      // hitbox clearance (road units) that counts as a near miss: paint-swapping close
-let nearT = 0, nearChain = 0;
 function nearMiss(c) {
   if (state !== 'playing') return;
   const big = c.dir < 0 || c.truck;
@@ -1191,15 +1397,34 @@ function nearMiss(c) {
   const pts = (big ? 1000 : 500) * nearChain;
   score += pts;
   sound.swish();
-  const el = $('near');
-  el.textContent = `NEAR MISS${nearChain > 1 ? ' x' + nearChain : ''} +${pts}`;
-  el.classList.remove('pop');
-  void el.offsetWidth;
-  el.classList.add('pop');
+  callout(`NEAR MISS${nearChain > 1 ? ' x' + nearChain : ''} +${pts}`, '', 1);
 }
+
+function overtake(c) {
+  c.scored = true;
+  if (state !== 'playing') return;
+  score += PTS_PASS;
+  callout(`OVERTAKE +${PTS_PASS}`, 'small', 0);
+}
+
+// Each collision costs points once: per car hit, and at most once a second for roadside objects.
+function crashPenalty(c) {
+  if (state !== 'playing') return;
+  if (c) {
+    if (c.hitP) return;
+    c.hitP = true;
+  } else {
+    if (hitCool > 0) return;
+    hitCool = 1;
+  }
+  score += PTS_HIT;
+  callout(`CRASH ${PTS_HIT}`, 'bad', 2);
+}
+const fmtScore = (v) => (v < 0 ? '-' : '') + String(Math.abs(Math.trunc(v))).padStart(7, '0');
 
 // Head-on with oncoming traffic: total wipeout.
 function wipeout(c) {
+  crashPenalty(c);
   sound.crash();
   setTimeout(() => sound.crash(), 120);
   shake = 18;
@@ -1240,7 +1465,8 @@ function checkProgress() {
   const st = stages[stageIdx];
   const pz = position + PLAYER_Z;
   const final = st.row === PYRAMID.length - 1;
-  if (!final && !st.decided && pz >= st.decide * SEG) decideFork(st, playerX > forkSplit(findSegment(pz)));
+  // The choice is made as the camera passes the nose of the fork.
+  if (!final && !st.decided && position >= st.nose * SEG) decideFork(st, onRightBranch(findSegment(pz)));
   if (!st.passed && pz >= st.cp * SEG) {
     st.passed = true;
     stageTimes.push(stageTime);
@@ -1358,15 +1584,29 @@ function project(p, camX, camY, camZ) {
 }
 
 const YELLOW = [255, 196, 36];
+const SH_W = 0.32;          // shoulder strip as drawn (road units)
+const RAIL_H = 170;         // gore guardrail height (world units)
 function drawSegment(seg, fogC, f) {
   const p1 = seg.p1.screen, p2 = seg.p2.screen;
   const y1 = Math.ceil(p1.y), y2 = Math.floor(p2.y);
   if (y1 <= y2) return;
   const nx = segments[seg.index + 1] || seg;
+  // Far-end geometry: the next segment's, unless a fork's gore starts or ends there (then this one's).
+  const B = hasGore(nx) === hasGore(seg) ? nx : seg;
   const u1 = p1.u, u2 = p2.u;
-  const hw1 = seg.hw, hw2 = nx.hw, m1 = seg.med, m2 = nx.med;
-  // ground split at road centre (allows sea on one side)
-  const mid = Math.round((p1.x + p2.x) / 2);
+  const X = (o1, o2) => [p1.x + u1 * o1, p2.x + u2 * o2];
+  // a line at offset fn(segment) with half-width wd, and a band between two offsets
+  const line = (fn, wd, col) => quad(p1.x + u1 * fn(seg), y1, u1 * wd, p2.x + u2 * fn(B), y2, u2 * wd, col);
+  const band = (fa, fb, col) => {
+    const a1 = fa(seg), b1 = fb(seg), a2 = fa(B), b2 = fb(B);
+    quad(p1.x + (u1 * (a1 + b1)) / 2, y1, (u1 * (b1 - a1)) / 2, p2.x + (u2 * (a2 + b2)) / 2, y2, (u2 * (b2 - a2)) / 2, col);
+  };
+
+  // Ground, split so a sea can lie on one side: the split follows the road on that side.
+  const wt = THEMES[seg.bl < 0.5 ? seg.ta : seg.tb].water;
+  const gx = (s) => (wt && wt.side > 0 ? s.er - s.hw : wt && wt.side < 0 ? s.el + s.hw : (s.el + s.er) / 2);
+  const [m1, m2] = X(gx(seg), gx(B));
+  const mid = Math.round((m1 + m2) / 2);
   ctx.fillStyle = rgbStr(seg.gl, fogC, f);
   ctx.fillRect(X0, y2, mid - X0, y1 - y2 + 1);
   ctx.fillStyle = rgbStr(seg.gr, fogC, f);
@@ -1375,49 +1615,124 @@ function drawSegment(seg, fogC, f) {
   if (seg.gridA > 0.05) {
     const gc = rgbStr(seg.gridC, fogC, Math.max(f, 1 - seg.gridA));
     for (let k = 1; k <= 7; k++) {
-      for (const sgn of [-1, 1]) {
-        const o1 = sgn * (hw1 + 0.25 + k * 1.3), o2 = sgn * (hw2 + 0.25 + k * 1.3);
-        quad(p1.x + u1 * o1, y1, Math.max(0.5, u1 * 0.02), p2.x + u2 * o2, y2, Math.max(0.5, u2 * 0.02), gc);
-      }
+      line((s) => s.el - 0.25 - k * 1.3, 0.02, gc);
+      line((s) => s.er + 0.25 + k * 1.3, 0.02, gc);
     }
   }
 
-  // a strip at offset o (from the two ends' half-width/median), half-width wd
-  const strip = (fn, wd, col) => quad(p1.x + u1 * fn(hw1, m1), y1, u1 * wd, p2.x + u2 * fn(hw2, m2), y2, u2 * wd, col);
-  const rc = rgbStr(seg.rumble, fogC, f);
-  strip((h) => -h - 0.16, 0.16, rc);
-  strip((h) => h + 0.16, 0.16, rc);
-  quad(p1.x, y1, u1 * hw1, p2.x, y2, u2 * hw2, rgbStr(seg.road, fogC, f));
-  // thin ink lines along the road and rumble edges
+  // Shoulders: paved on highways (and in town), gravel or dirt to suit the region on smaller roads.
+  const paved = seg.pv > 0.5 || seg.rt === 'freeway' || seg.rt === 'dual';
+  const shc = rgbStr(paved ? seg.pave : seg.verge, fogC, f);
+  const gore = hasGore(seg), solid = gore && !seg.gp;
+  band((s) => s.el - SH_W, (s) => s.el, shc);
+  band((s) => s.er, (s) => s.er + SH_W, shc);
+  band((s) => s.el, (s) => s.er, rgbStr(seg.road, fogC, f));
+  const wideGore = solid && seg.g1 - seg.g0 > 2 * SH_W && B.g1 - B.g0 > 2 * SH_W;
+  if (solid) {
+    // the island between a fork's branches: a shoulder each side, grass between
+    band((s) => s.g0, (s) => s.g1, shc);
+    if (wideGore) band((s) => s.g0 + SH_W, (s) => s.g1 - SH_W, rgbStr(seg.gg, fogC, f));
+  }
+  if (paved) {
+    // rumble-strip grooves milled into the shoulder beside the edge line
+    if (seg.index % 2 === 0) {
+      const gc = rgbStr(mix3(seg.pave, [0, 0, 0], 0.22), fogC, f);
+      band((s) => s.el - 0.11, (s) => s.el - 0.03, gc);
+      band((s) => s.er + 0.03, (s) => s.er + 0.11, gc);
+      if (solid) {
+        band((s) => s.g0 + 0.03, (s) => s.g0 + 0.11, gc);
+        band((s) => s.g1 - 0.11, (s) => s.g1 - 0.03, gc);
+      }
+    }
+    if (seg.pv > 0.5) {
+      // town: a concrete curb along the outside of the shoulder
+      const cc = rgbStr(mix3(seg.pave, [235, 232, 225], 0.45), fogC, f);
+      line((s) => s.el - SH_W, 0.025, cc);
+      line((s) => s.er + SH_W, 0.025, cc);
+    }
+  }
+  // thin ink lines along the road edges (and the outside of a paved shoulder)
   const ic = rgbStr(STYLE.ink, fogC, f);
-  for (const sg of [-1, 1]) {
-    strip((h) => sg * h, STYLE.inkW, ic);
-    strip((h) => sg * (h + 0.32), STYLE.inkW, ic);
+  line((s) => s.el, STYLE.inkW, ic);
+  line((s) => s.er, STYLE.inkW, ic);
+  if (paved) {
+    line((s) => s.el - SH_W, STYLE.inkW, ic);
+    line((s) => s.er + SH_W, STYLE.inkW, ic);
+  }
+  if (solid) {
+    line((s) => s.g0, STYLE.inkW, ic);
+    line((s) => s.g1, STYLE.inkW, ic);
   }
 
   const lc = rgbStr(seg.lane, fogC, f);
   const yc = rgbStr(YELLOW, fogC, f);
+  const on = (fn) => offRoad(seg, fn(seg)) < -0.02 && offRoad(B, fn(B)) < -0.02;
   // solid edge lines
-  strip((h) => -h + 0.06, 0.016, lc);
-  strip((h) => h - 0.06, 0.016, lc);
+  line((s) => s.el + 0.06, 0.016, lc);
+  line((s) => s.er - 0.06, 0.016, lc);
+  if (gore) {
+    if (solid) {
+      line((s) => s.g0 - 0.06, 0.016, lc);
+      line((s) => s.g1 + 0.06, 0.016, lc);
+    } else {
+      // painted gore: two solid lines opening apart, hatched between
+      line((s) => s.g0, 0.02, lc);
+      line((s) => s.g1, 0.02, lc);
+      if (seg.index % 4 < 2) band((s) => s.g0, (s) => s.g1, lc);
+    }
+  }
   // dashed lane dividers
   if (!seg.alt) {
     for (let k = 1; k < seg.n; k++) {
-      if (m1 + k * LANE > hw1 - 0.15) break;
-      for (const d of [-1, 1]) strip((h, m) => d * (m + k * LANE), 0.018, lc);
+      if (seg.med + k * LANE > seg.hw - 0.15) break;
+      for (const d of [-1, 1]) {
+        if (d > 0 && gore && k === seg.nL) continue; // the split itself: gore lines instead
+        const fn = (s) => fx(s, d * (s.med + k * LANE));
+        if (on(fn)) line(fn, 0.018, lc);
+      }
     }
   }
-  // centre
-  if (seg.center === 'barrier' || m1 > 0.01) {
-    strip(() => 0, m1, rgbStr(mix3(seg.road, [190, 188, 182], 0.45), fogC, f));
-    strip((h, m) => -m - 0.035, 0.014, yc);
-    strip((h, m) => m + 0.035, 0.014, yc);
-  } else if (seg.center === 'double') {
-    strip(() => -0.03, 0.012, yc);
-    strip(() => 0.03, 0.012, yc);
-  } else if (!seg.alt) {
-    strip(() => 0, 0.016, yc);
+  // centre (only where that part of the road is there)
+  if (on((s) => s.sl - s.med - 0.05) && on((s) => s.sl + s.med + 0.05)) {
+    if (seg.center === 'barrier' || seg.med > 0.01) {
+      band((s) => s.sl - s.med, (s) => s.sl + s.med, rgbStr(mix3(seg.road, [190, 188, 182], 0.45), fogC, f));
+      line((s) => s.sl - s.med - 0.035, 0.014, yc);
+      line((s) => s.sl + s.med + 0.035, 0.014, yc);
+    } else if (seg.center === 'double') {
+      line((s) => s.sl - 0.03, 0.012, yc);
+      line((s) => s.sl + 0.03, 0.012, yc);
+    } else if (!seg.alt) {
+      line((s) => s.sl, 0.016, yc);
+    }
   }
+  // guardrails along the island
+  if (seg.rail && wideGore) {
+    drawRail(seg, B, (s) => s.g0 + SH_W, fogC, f);
+    drawRail(seg, B, (s) => s.g1 - SH_W, fogC, f);
+  }
+}
+
+// A low steel guardrail at offset fn: a ribbon with posts on alternate segments.
+function drawRail(seg, B, fn, fogC, f) {
+  const p1 = seg.p1.screen, p2 = seg.p2.screen;
+  const x1 = p1.x + p1.u * fn(seg), x2 = p2.x + p2.u * fn(B);
+  const h1 = p1.scale * RAIL_H * yk, h2 = p2.scale * RAIL_H * yk;
+  if (seg.index % 2 === 0) {
+    ctx.fillStyle = rgbStr([90, 92, 98], fogC, f);
+    const pw = Math.max(1, p1.u * 0.02);
+    ctx.fillRect(x1 - pw / 2, p1.y - h1, pw, h1);
+  }
+  ctx.fillStyle = rgbStr(seg.alt ? [196, 200, 206] : [182, 186, 192], fogC, f);
+  ctx.beginPath();
+  ctx.moveTo(x1, p1.y - h1 * 0.55);
+  ctx.lineTo(x2, p2.y - h2 * 0.55);
+  ctx.lineTo(x2, p2.y - h2);
+  ctx.lineTo(x1, p1.y - h1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = rgbStr(STYLE.ink, fogC, f);
+  ctx.lineWidth = Math.max(1, p1.u * STYLE.inkW * 0.5);
+  ctx.stroke();
 }
 
 // Concrete barrier down the middle: a wall with a top, showing the face toward the camera.
@@ -1425,16 +1740,18 @@ function drawBarrier(seg, fogC, f) {
   const p1 = seg.p1.screen, p2 = seg.p2.screen;
   const y1 = p1.y, y2 = p2.y;
   if (y1 <= y2) return;
+  const nx = segments[seg.index + 1] || seg;
+  const x1 = p1.x + p1.u * seg.sl, x2 = p2.x + p2.u * nx.sl;
   const h1 = p1.scale * BARRIER_H * yk, h2 = p2.scale * BARRIER_H * yk;
   const b1 = p1.u * 0.06, b2 = p2.u * 0.06;
-  const face = p1.x < W / 2 ? 1 : -1;
+  const face = x1 < W / 2 ? 1 : -1;
   const col = seg.alt ? [178, 176, 170] : [168, 166, 160];
   ctx.fillStyle = rgbStr(col, fogC, f);
   ctx.beginPath();
-  ctx.moveTo(p1.x + face * b1, y1);
-  ctx.lineTo(p2.x + face * b2, y2);
-  ctx.lineTo(p2.x + face * b2 * 0.35, y2 - h2);
-  ctx.lineTo(p1.x + face * b1 * 0.35, y1 - h1);
+  ctx.moveTo(x1 + face * b1, y1);
+  ctx.lineTo(x2 + face * b2, y2);
+  ctx.lineTo(x2 + face * b2 * 0.35, y2 - h2);
+  ctx.lineTo(x1 + face * b1 * 0.35, y1 - h1);
   ctx.closePath();
   ctx.fill();
   ctx.strokeStyle = rgbStr(STYLE.ink, fogC, f);
@@ -1442,10 +1759,10 @@ function drawBarrier(seg, fogC, f) {
   ctx.stroke();
   ctx.fillStyle = rgbStr([222, 220, 214], fogC, f);
   ctx.beginPath();
-  ctx.moveTo(p1.x - b1 * 0.35, y1 - h1);
-  ctx.lineTo(p1.x + b1 * 0.35, y1 - h1);
-  ctx.lineTo(p2.x + b2 * 0.35, y2 - h2);
-  ctx.lineTo(p2.x - b2 * 0.35, y2 - h2);
+  ctx.moveTo(x1 - b1 * 0.35, y1 - h1);
+  ctx.lineTo(x1 + b1 * 0.35, y1 - h1);
+  ctx.lineTo(x2 + b2 * 0.35, y2 - h2);
+  ctx.lineTo(x2 - b2 * 0.35, y2 - h2);
   ctx.closePath();
   ctx.fill();
 }
@@ -1518,7 +1835,6 @@ function render() {
   }
 
   // draw back to front (painter's algorithm) with sprites interleaved
-  const camSide = playerX >= 0 ? 1 : -1;
   for (let i = visible.length - 1; i >= 0; i--) {
     const seg = visible[i];
     const f = 1 - seg.fog;
@@ -1526,11 +1842,12 @@ function render() {
     if (shown) drawSegment(seg, fogC, f);
     const alpha = seg.dn > DRAW * 0.8 ? clamp((DRAW - seg.dn) / (DRAW * 0.2), 0, 1) : 1;
     if (seg.cars.length > 1) seg.cars.sort((a, b) => b.z - a.z);
-    if (seg.barrier && shown) {
+    if (seg.barrier && shown && seg.el < seg.sl - seg.med && seg.er > seg.sl + seg.med) {
       // things on the far side of the barrier go behind it
-      drawSegItems(seg, alpha, (x) => x * camSide < 0);
+      const camSide = playerX >= seg.sl ? 1 : -1;
+      drawSegItems(seg, alpha, (x) => (x - seg.sl) * camSide < 0);
       drawBarrier(seg, fogC, f);
-      drawSegItems(seg, alpha, (x) => x * camSide >= 0);
+      drawSegItems(seg, alpha, (x) => (x - seg.sl) * camSide >= 0);
     } else {
       drawSegItems(seg, alpha, null);
     }
@@ -1560,19 +1877,23 @@ function render() {
 function drawSegItems(seg, alpha, keep) {
   const sc = seg.p1.screen.scale;
   for (const sp of seg.sprites) {
-    const ox = sprX(seg, sp.offset);
+    if (sp.gf !== undefined && !hasGore(seg)) continue;
+    const ox = sprX(seg, sp);
     if (keep && !keep(ox)) continue;
     const sx = seg.p1.screen.x + sc * ox * ROAD_W * xk;
-    const ww = sp.offset === 0 ? sp.s.ww * (seg.hw + 0.17) / 1.17 : sp.s.ww; // arches span the road
+    // arches span the road, gantries your side of it
+    const ww = sp.span ? (seg.hw - seg.med + 0.3) * ROAD_W * (640 / 602)
+      : sp.offset === 0 && sp.gf === undefined ? sp.s.ww * (seg.hw + 0.17) / 1.17 : sp.s.ww;
     drawSprite(sp.s.img, ww, sc, sx, seg.p1.screen.y, sp.s.anchor, alpha);
   }
   for (const c of seg.cars) {
     if (keep && !keep(c.offset)) continue;
+    if (c.fade <= 0) continue;
     const pct = (c.z % SEG) / SEG;
     const s = lerp(seg.p1.screen.scale, seg.p2.screen.scale, pct);
     const cx = lerp(seg.p1.screen.x, seg.p2.screen.x, pct) + s * c.offset * ROAD_W * xk;
     const cyy = lerp(seg.p1.screen.y, seg.p2.screen.y, pct);
-    drawSprite(c.spr.img, c.w * ROAD_W, s, cx, cyy, -0.5, alpha, c.rot);
+    drawSprite(c.spr.img, c.w * ROAD_W, s, cx, cyy, -0.5, alpha * c.fade, c.rot);
   }
 }
 
@@ -1735,7 +2056,7 @@ const fmtTime = (t) => {
 };
 
 function updateHud() {
-  setText(hud.score, 'score', String(Math.floor(score)).padStart(7, '0'));
+  setText(hud.score, 'score', fmtScore(score));
   setText(hud.time, 'time', String(Math.ceil(timeLeft)));
   hud.time.classList.toggle('warn', timeLeft <= 10 && state === 'playing');
   const st = stages[stageIdx];
@@ -1751,8 +2072,8 @@ function updateHud() {
   let showFork = false;
   if (st && state === 'playing' && !st.decided && st.row < PYRAMID.length - 1) {
     const pz = (position + PLAYER_Z) / SEG;
-    if (pz > st.cp - LEADIN - 120) {
-      const right = playerX > forkSplit(findSegment(pz * SEG));
+    if (pz > st.cp - st.leadin - 120) {
+      const right = onRightBranch(findSegment(pz * SEG));
       showFork = true;
       setText(hud.forkL, 'fl', '◀ ' + THEMES[PYRAMID[st.row + 1][st.col]].name);
       setText(hud.forkR, 'fr', THEMES[PYRAMID[st.row + 1][st.col + 1]].name + ' ▶');
@@ -1834,15 +2155,15 @@ function startGame() {
 function showResults(goal) {
   state = 'results';
   sound.stopLoops();
-  const final = Math.floor(score);
+  const final = Math.trunc(score);
   const isBest = final > best;
   if (isBest) {
     best = final;
     store.set('best', best);
   }
   $('resTitle').textContent = goal ? 'GOAL!' : 'TIME UP';
-  $('resScore').textContent = String(final).padStart(7, '0');
-  $('resBest').textContent = isBest ? 'NEW BEST!' : 'BEST ' + String(best).padStart(7, '0');
+  $('resScore').textContent = fmtScore(final);
+  $('resBest').textContent = isBest ? 'NEW BEST!' : 'BEST ' + fmtScore(best);
   const lines = stageTimes.map((t, i) => `<div><span>STAGE ${i + 1} · ${THEMES[stages[i].theme].name}</span><span>${fmtTime(t)}</span></div>`);
   if (!goal) lines.push(`<div><span>STAGE ${stageIdx + 1} · ${THEMES[stages[stageIdx].theme].name}</span><span>—</span></div>`);
   $('resTimes').innerHTML = lines.join('');
