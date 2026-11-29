@@ -3,7 +3,7 @@ import {
   makeLayer, drawSky, rng, LAYER_W, LAYER_H,
 } from './art.js?v=__BUILD__';
 import { AudioSys, STATIONS } from './audio.js?v=__BUILD__';
-import { STYLE, postFrame } from './style.js?v=__BUILD__';
+import { STYLE, postFrame, RES } from './style.js?v=__BUILD__';
 
 // The deploy workflow replaces the build placeholder with the commit SHA (here and in the
 // asset URLs) so each deploy gets fresh URLs that no cache has seen.
@@ -61,7 +61,7 @@ const TAIL = 440;
 const TIME_START = 75;
 const TIME_BONUS = [0, 66, 64, 62, 60];
 const GEARS = [0, 0.16, 0.34, 0.54, 0.76, 1.0001];
-const LONG_SIDE = 960;      // internal render resolution (long side)
+const LONG_SIDE = 960;      // scene size in drawing units (long side); the canvas is RES times that
 
 // ---------------------------------------------------------------------------
 // DOM + canvas
@@ -1041,7 +1041,7 @@ function sky(theme) {
   const k = theme + ':' + W + 'x' + Math.ceil(cy);
   if (!skyCache.has(k)) {
     if (skyCache.size > 8) skyCache.clear();
-    skyCache.set(k, drawSky(THEMES[theme], W, Math.ceil(cy) + 2));
+    skyCache.set(k, drawSky(THEMES[theme], Math.round(W * RES), Math.round((Math.ceil(cy) + 2) * RES)));
   }
   return skyCache.get(k);
 }
@@ -1058,7 +1058,7 @@ function layer(theme, which) {
 function drawBackground(theme, alpha) {
   const T = THEMES[theme];
   ctx.globalAlpha = alpha;
-  ctx.drawImage(sky(theme), 0, 0);
+  ctx.drawImage(sky(theme), 0, 0, W, Math.ceil(cy) + 2);
   const horizon = cy + 1;
   const layers = [[0, T.far, 0.34], [1, T.near, 0.2]];
   for (const [i, spec, hf] of layers) {
@@ -1436,8 +1436,9 @@ function resize() {
   const s = Math.max(vw, vh) / LONG_SIDE;
   W = Math.round(vw / s);
   H = Math.round(vh / s);
-  cvs.width = W;
-  cvs.height = H;
+  cvs.width = Math.round(W * RES);
+  cvs.height = Math.round(H * RES);
+  ctx.setTransform(RES, 0, 0, RES, 0, 0);
   X0 = 0; Y0 = 0; X1 = W; Y1 = H;
   const portrait = H > W;
   xk = Math.min(0.667 * H, 0.62 * W);

@@ -1,7 +1,7 @@
 // Procedural art for Off-Run: themes, roadside sprites, cars and parallax layers.
 // Everything is drawn with canvas primitives at load time, so the game ships no image assets.
 
-import { fxTheme, fxSprite, fxLayer, fxSky } from './style.js?v=__BUILD__';
+import { fxTheme, fxSprite, fxLayer, fxSky, RES } from './style.js?v=__BUILD__';
 
 const TAU = Math.PI * 2;
 
@@ -20,11 +20,15 @@ export function hex(h) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-function canvas(w, h) {
+// Art is drawn in logical units onto a canvas RES times larger, unless raw (already in pixels).
+function canvas(w, h, raw = false) {
+  const s = raw ? 1 : RES;
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  return [c, c.getContext('2d')];
+  c.width = Math.round(w * s);
+  c.height = Math.round(h * s);
+  const g = c.getContext('2d');
+  if (s !== 1) g.scale(s, s);
+  return [c, g];
 }
 
 // k < 1 darkens, k > 1 lightens
@@ -557,7 +561,7 @@ function drawWindmill() {
 }
 
 function flip(img) {
-  const [c, g] = canvas(img.width, img.height);
+  const [c, g] = canvas(img.width, img.height, true);
   g.translate(img.width, 0);
   g.scale(-1, 1);
   g.drawImage(img, 0, 0);
@@ -1151,7 +1155,7 @@ function makeLayerRaw(spec, seed) {
 
 // Sky gradient + celestial bodies into a canvas of the given size (horizon at the bottom).
 export function drawSky(theme, w, h) {
-  const [c, g] = canvas(Math.max(1, w), Math.max(1, h));
+  const [c, g] = canvas(Math.max(1, w), Math.max(1, h), true);
   const grad = g.createLinearGradient(0, 0, 0, h);
   grad.addColorStop(0, theme.sky[0]);
   grad.addColorStop(0.55, theme.sky[1]);
@@ -1204,7 +1208,7 @@ export function drawSky(theme, w, h) {
     gl.addColorStop(1, hexA(s.c2, 0));
     g.fillStyle = gl;
     g.fillRect(0, 0, w, h);
-    const [sc, sg] = canvas(Math.ceil(R * 2 + 2), Math.ceil(R * 2 + 2));
+    const [sc, sg] = canvas(Math.ceil(R * 2 + 2), Math.ceil(R * 2 + 2), true);
     const sgrad = sg.createLinearGradient(0, 0, 0, R * 2);
     sgrad.addColorStop(0, s.c1);
     sgrad.addColorStop(1, s.c2);
