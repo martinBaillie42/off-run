@@ -709,8 +709,8 @@ function readTouches(e) {
   for (const [id, key] of TBTNS) $(id).classList.toggle('on', touch[key]);
 }
 // Pedals flag: GAS (right) and BRAKE (left) are vertical sliders. Where your thumb sits on the
-// track sets how hard the pedal is pressed, top = flat out. GAS stays where you leave it when you
-// lift off (slide to the bottom to close it); BRAKE springs back to zero.
+// track sets how hard the pedal is pressed, top = flat out. Both only press while your thumb is on
+// them: lift off and the pedal springs back to zero.
 // A touch counts if it's level with a track and within a thumb's width of it.
 const SLIDERS = [['sGas', 'gas'], ['sBrake', 'brake']];
 const PEDAL_DEAD = 0.06; // bottom of the track presses nothing
@@ -735,7 +735,7 @@ function readSliders(e) {
       v = Math.max(v, f < PEDAL_DEAD ? 0 : (f - PEDAL_DEAD) / (1 - PEDAL_DEAD));
     }
     if (v >= 0) touch[key] = v;
-    else if (key === 'brake') touch[key] = 0; // gas holds its last position
+    else touch[key] = 0; // no thumb, no pedal
     showPedal(id, touch[key]);
   }
 }
