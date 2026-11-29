@@ -30,7 +30,7 @@ The title screen lets you pick one of three original radio stations and switch m
 
 ### Experiment: pedal sliders
 
-Open the game with `?pedals=1` to try analogue pedals on touch. GAS becomes a slider on the right and BRAKE a slider on the left. The higher your thumb sits on the track, the harder you press, and lifting off releases the pedal. Part throttle accelerates more gently and settles at a lower speed. Turbo is switched off in this mode. The choice is remembered on that device; `?pedals=0` turns it off again.
+Tap **PEDALS (TEST)** on the title screen (or open the game with `?pedals=1`) to try analogue pedals on touch. GAS becomes a slider on the right and BRAKE a slider on the left. The higher your thumb sits on the track, the harder you press, and lifting off releases the pedal. Part throttle accelerates more gently and settles at a lower speed. Turbo is switched off in this mode. The choice is remembered on that device. Tap the button again, or use `?pedals=0`, to turn it off. On iPhone the home-screen app keeps its settings separately from Safari, so switch it on from inside whichever one you play in.
 
 ### iPhone tips
 
