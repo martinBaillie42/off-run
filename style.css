@@ -162,12 +162,14 @@ body { position: fixed; inset: 0; }
 }
 #fork span.sel { color: var(--ink); background: var(--amber); border-color: var(--ink); }
 
-/* cut-in banner: a slanted ink band that slides across the screen */
+/* cut-in banner: a slanted ink band, a bit wider than its text, that slides in to centre */
 #msg {
   position: absolute;
   top: 32%;
-  left: -4%; right: -4%;
-  padding: 10px 12px 12px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 10px 28px 12px;
   text-align: center;
   font-size: clamp(26px, 7vmin, 58px);
   letter-spacing: 2px;
@@ -175,12 +177,12 @@ body { position: fixed; inset: 0; }
   text-shadow: var(--outline), 4px 4px 0 var(--red);
   background: linear-gradient(180deg, var(--red) 0 4px, var(--ink-a) 4px calc(100% - 4px), var(--red) calc(100% - 4px));
   opacity: 0;
-  transform: translateX(-30%) skewY(-3deg);
+  transform: translateX(-80%) skewY(-3deg);
   transition: opacity .18s, transform .22s cubic-bezier(.2, .9, .3, 1.2);
 }
-#msg.pop { opacity: 1; transform: translateX(0) skewY(-3deg); }
-/* with touch controls, stop the band short of the button column on the right */
-.touch #msg { right: calc(var(--sar) + 16px + var(--tb) + 14px); font-size: clamp(22px, 6vmin, 52px); }
+#msg.pop { opacity: 1; transform: translateX(-50%) skewY(-3deg); }
+/* with touch controls, cap the width so the centred band never reaches the button column */
+.touch #msg { max-width: calc(100% - 2 * (var(--sar) + 16px + var(--tb) + 14px)); font-size: clamp(22px, 6vmin, 52px); }
 
 /* near-miss callout: a small amber tag that kicks up and fades */
 #near {
