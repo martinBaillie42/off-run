@@ -118,8 +118,8 @@ let best = store.get('best', 0);
 // pedals on and hides the PEDALS toggle. false = everything as before.
 const GAS_ZONES = false;
 const GAS_LEVELS = 5;
-// PRESSURE_PEDALS is also set here in the code: true = GAS (right) and BRAKE (left) are round
-// on/off buttons where the pedal sliders were. Built on the pedals layout too (no turbo), so it
+// PRESSURE_PEDALS is also set here in the code: true = GAS and BRAKE are round on/off buttons
+// stacked in the bottom-right corner, BRAKE under GAS. Built on the pedals layout too (no turbo), so it
 // turns pedals on and hides the PEDALS toggle.
 const PRESSURE_PEDALS = true;
 const flags = (() => {
@@ -783,14 +783,22 @@ function showPress(id, v) {
   el.classList.toggle('on', v > 0);
 }
 function readPress(e) {
+  // The buttons are stacked close together, so each thumb presses only the nearest one in reach.
+  const btns = [];
   for (const [id, key] of PBTNS) {
     const r = $(id).getBoundingClientRect();
-    if (!r.width) continue;
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, reach = (r.width * 0.75) ** 2;
     touch[key] = 0;
-    for (const t of e.touches) if ((t.clientX - cx) ** 2 + (t.clientY - cy) ** 2 <= reach) touch[key] = 1;
-    showPress(id, touch[key]);
+    if (r.width) btns.push({ key, cx: r.left + r.width / 2, cy: r.top + r.height / 2, reach: (r.width * 0.75) ** 2 });
   }
+  for (const t of e.touches) {
+    let best = null, bestD = Infinity;
+    for (const b of btns) {
+      const d = (t.clientX - b.cx) ** 2 + (t.clientY - b.cy) ** 2;
+      if (d <= b.reach && d < bestD) { best = b; bestD = d; }
+    }
+    if (best) touch[best.key] = 1;
+  }
+  for (const [id, key] of PBTNS) showPress(id, touch[key]);
 }
 for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) controls.addEventListener(ev, (e) => (flags.pedals ? readSliders(e) : readTouches(e)), { passive: false });
 // Stop iOS pinch / double-tap zoom and rubber-band scrolling.
@@ -984,8 +992,8 @@ function update(dt) {
   playerX -= dx * sp * seg.curve * CENTRIFUGAL;
 
   const top = boosting || flags.pedals ? TURBO_TOP : MAX;
-  // Pedals pick up 60% quicker.
-  const accel = (boosting ? MAX * 0.55 : MAX * (0.34 - 0.24 * Math.min(sp, 1))) * (flags.pedals ? 1.6 : 1);
+  // Everything picks up 50% quicker than it used to, and pedals a further 60% on top.
+  const accel = (boosting ? MAX * 0.55 : MAX * (0.34 - 0.24 * Math.min(sp, 1))) * 1.5 * (flags.pedals ? 1.6 : 1);
   // Part throttle pulls less hard and settles at a lower speed; flat out is unchanged.
   if (flags.pedals) {
     // Gas and brake can both be on; the brake always wins, at full strength, whatever the gas.
