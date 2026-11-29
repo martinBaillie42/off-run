@@ -125,6 +125,7 @@ function setPedals(on) {
   flags.pedals = on;
   store.set('flag.pedals', on);
   document.body.classList.toggle('pedals', on);
+  touch.gas = touch.brake = 0;
 }
 document.body.classList.toggle('pedals', flags.pedals);
 
@@ -388,6 +389,7 @@ let turbo = 1, boosting = false, wipeT = 0, invuln = 0, scrapeT = 0, pzPrev = 0;
 
 function resetRun() {
   resetTrack();
+  resetPedals();
   position = 0; speed = 0; playerX = 0; steerVal = 0;
   timeLeft = TIME_START; score = 0; stageIdx = 0; stageTime = 0; totalTime = 0; stageTimes = [];
   crashTimer = 0; shake = 0; particles = []; bgOff = [0, 0];
@@ -698,26 +700,37 @@ function readTouches(e) {
   for (const [id, key] of TBTNS) $(id).classList.toggle('on', touch[key]);
 }
 // Pedals flag: GAS (right) and BRAKE (left) are vertical sliders. Where your thumb sits on the
-// track sets how hard the pedal is pressed, top = flat out; lift off and it springs back to zero.
+// track sets how hard the pedal is pressed, top = flat out. GAS stays where you leave it when you
+// lift off (slide to the bottom to close it); BRAKE springs back to zero.
 // A touch counts if it's level with a track and within a thumb's width of it.
 const SLIDERS = [['sGas', 'gas'], ['sBrake', 'brake']];
 const PEDAL_DEAD = 0.06; // bottom of the track presses nothing
+function showPedal(id, v) {
+  const el = $(id);
+  el.style.setProperty('--v', v.toFixed(3));
+  el.classList.toggle('on', v > 0);
+}
 function readSliders(e) {
   e.preventDefault();
-  touch.gas = touch.brake = 0;
   touch.turbo = false;
   for (const [id, key] of SLIDERS) {
-    const el = $(id), r = el.getBoundingClientRect();
+    const r = $(id).getBoundingClientRect();
     if (!r.width) continue;
     const pad = r.width * 0.75;
+    let v = -1; // -1: no thumb on this pedal
     for (const t of e.touches) {
       if (t.clientX < r.left - pad || t.clientX > r.right + pad || t.clientY < r.top - pad || t.clientY > r.bottom + pad) continue;
-      const v = clamp((r.bottom - t.clientY) / r.height, 0, 1);
-      touch[key] = Math.max(touch[key], v < PEDAL_DEAD ? 0 : (v - PEDAL_DEAD) / (1 - PEDAL_DEAD));
+      const f = clamp((r.bottom - t.clientY) / r.height, 0, 1);
+      v = Math.max(v, f < PEDAL_DEAD ? 0 : (f - PEDAL_DEAD) / (1 - PEDAL_DEAD));
     }
-    el.style.setProperty('--v', touch[key].toFixed(3));
-    el.classList.toggle('on', touch[key] > 0);
+    if (v >= 0) touch[key] = v;
+    else if (key === 'brake') touch[key] = 0; // gas holds its last position
+    showPedal(id, touch[key]);
   }
+}
+function resetPedals() {
+  touch.gas = touch.brake = 0;
+  for (const [id] of SLIDERS) showPedal(id, 0);
 }
 for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) controls.addEventListener(ev, (e) => (flags.pedals ? readSliders(e) : readTouches(e)), { passive: false });
 // Stop iOS pinch / double-tap zoom and rubber-band scrolling.
@@ -913,7 +926,13 @@ function update(dt) {
   const top = boosting ? TURBO_TOP : MAX;
   const accel = boosting ? MAX * 0.55 : MAX * (0.34 - 0.24 * Math.min(sp, 1));
   // Part throttle pulls less hard and settles at a lower speed; flat out is unchanged.
-  if (gas > 0 && speed < top * gas) speed += accel * (0.35 + 0.65 * gas) * dt;
+  if (flags.pedals) {
+    // Gas and brake can both be on. The brake bites less the more gas you're giving it:
+    // full strength with the gas closed, 30% with it wide open.
+    if (gas > 0 && speed < top * gas) speed += accel * (0.35 + 0.65 * gas) * dt;
+    else if (brake === 0) speed -= DECEL * dt;
+    if (brake > 0) speed -= BRAKE * brake * (1 - 0.7 * gas) * dt;
+  } else if (gas > 0 && speed < top * gas) speed += accel * (0.35 + 0.65 * gas) * dt;
   else if (brake > 0) speed -= BRAKE * brake * dt;
   else speed -= DECEL * dt;
   if (speed > top) speed -= DECEL * 1.5 * dt; // bleed off after a boost
