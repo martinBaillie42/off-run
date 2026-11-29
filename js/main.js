@@ -1369,8 +1369,8 @@ function shove(c) {
 // Hitboxes are 80% of the sprite width, except lorries, which are solid all the way across.
 const hitGap = (c) => Math.abs(c.offset - playerX) - PLAYER_W * 0.4 - c.w * (c.truck ? 0.5 : 0.4);
 
-// Points: near miss +1000, overtake +100, any collision -5000.
-const PTS_NEAR = 1000, PTS_PASS = 100, PTS_HIT = -5000;
+// Points: near miss +1000, overtake +100, any collision -1000.
+const PTS_NEAR = 1000, PTS_PASS = 100, PTS_HIT = -1000;
 let popAt = -1e9, popPri = 0, hitCool = 0;
 // Score callout. A callout doesn't replace a more important one still showing.
 function callout(text, cls, pri) {
