@@ -359,9 +359,6 @@ let gear = 1, rpm = 0;
 let lastBeep = 0;
 let braking = false;
 let rain = [];
-// turboLatch: one tap of turbo keeps it boosting; autoGas: the gas stays held for you. Both end
-// when gas or brake is pressed again (autoGas outlives a boost that runs the tank dry).
-let turboLatch = false, autoGas = false, prevIn = { gas: false, brake: false, boost: false };
 let turbo = 1, boosting = false, wipeT = 0, invuln = 0, scrapeT = 0, pzPrev = 0;
 
 function resetRun() {
@@ -369,7 +366,7 @@ function resetRun() {
   position = 0; speed = 0; playerX = 0; steerVal = 0;
   timeLeft = TIME_START; score = 0; stageIdx = 0; stageTime = 0; totalTime = 0; stageTimes = [];
   crashTimer = 0; shake = 0; particles = []; bgOff = [0, 0];
-  turbo = 1; boosting = false; wipeT = 0; invuln = 0; turboLatch = autoGas = false;
+  turbo = 1; boosting = false; wipeT = 0; invuln = 0;
   playerX = laneX(segments[0], 1, 0);
   pzPrev = PLAYER_Z;
   spawnTraffic();
@@ -700,6 +697,7 @@ function readInput() {
     if ((p.buttons[1] && p.buttons[1].pressed) || (p.buttons[6] && p.buttons[6].value > 0.2)) brake = true;
     if ((p.buttons[2] && p.buttons[2].pressed) || (p.buttons[5] && p.buttons[5].pressed)) boost = true;
   }
+  if (boost) gas = true;
   return { steer: clamp(steer, -1, 1), gas, brake, boost };
 }
 
@@ -715,13 +713,6 @@ function update(dt) {
   const inp = readInput();
   const playing = state === 'playing';
   let { steer, gas, brake, boost } = inp;
-  // Fresh presses (not holds): tapping turbo latches it on, a new press of gas or brake ends it.
-  const gasDown = gas && !prevIn.gas, brakeDown = brake && !prevIn.brake, boostDown = boost && !prevIn.boost;
-  prevIn = { gas, brake, boost };
-  if (gasDown || brakeDown || !playing) turboLatch = autoGas = false;
-  if (boostDown && playing && turbo >= TURBO_READY) turboLatch = autoGas = true;
-  if (turboLatch) boost = true;
-  if (boost || autoGas) gas = true;
 
   if (state === 'title') {
     // attract mode: auto-drive in the right-hand lane
@@ -756,7 +747,6 @@ function update(dt) {
 
   if (crashTimer > 0) {
     crashTimer -= dt;
-    turboLatch = autoGas = false;
     gas = false;
     boost = false;
     steer = 0;
@@ -767,7 +757,6 @@ function update(dt) {
   }
   if (wipeT > 0) {
     wipeT -= dt;
-    turboLatch = autoGas = false;
     gas = false; boost = false; brake = false; steer = 0;
     speed = Math.max(0, speed - MAX * 1.1 * dt);
     if (wipeT <= 0) respawnAfterWipeout();
@@ -776,7 +765,6 @@ function update(dt) {
 
   // turbo: needs TURBO_READY to start, but a boost already running can drain to empty
   boosting = boost && speed > MAX * 0.15 && (lastBoost ? turbo > 0.02 : turbo >= TURBO_READY);
-  if (lastBoost && !boosting) turboLatch = false; // ran dry (or was cut): the tap is used up
   if (boosting) {
     if (!lastBoost) sound.turbo();
     turbo = Math.max(0, turbo - TURBO_BURN * dt);
@@ -1470,7 +1458,7 @@ addEventListener('orientationchange', () => setTimeout(resize, 200));
 // ---------------------------------------------------------------------------
 // HUD + UI
 // ---------------------------------------------------------------------------
-const hud = { turbo: $('turboFill'), turboBox: $('turbo'), turboBtn: $('tTurbo'), score: $('score'), time: $('time'), stage: $('stage'), lap: $('lap'), speed: $('speed'), gear: $('gear'), rev: $('revFill'), fork: $('fork'), forkL: $('forkL'), forkR: $('forkR') };
+const hud = { turbo: $('turboFill'), turboBox: $('turbo'), score: $('score'), time: $('time'), stage: $('stage'), lap: $('lap'), speed: $('speed'), gear: $('gear'), rev: $('revFill'), fork: $('fork'), forkL: $('forkL'), forkR: $('forkR') };
 const lastHud = {};
 function setText(el, key, v) {
   if (lastHud[key] !== v) {
@@ -1494,7 +1482,6 @@ function updateHud() {
   hud.turbo.style.transform = `scaleX(${clamp(turbo, 0, 1).toFixed(3)})`;
   hud.turboBox.classList.toggle('on', boosting);
   hud.turboBox.classList.toggle('ready', turbo >= TURBO_READY && !boosting);
-  hud.turboBtn.classList.toggle('on', touch.turbo || turboLatch);
   setText(hud.gear, 'gear', speed < 5 && state !== 'playing' ? 'N' : String(gear));
   hud.rev.style.transform = `scaleX(${clamp(rpm, 0, 1).toFixed(3)})`;
   // fork hint
