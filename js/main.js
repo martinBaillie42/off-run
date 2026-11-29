@@ -125,6 +125,7 @@ function setPedals(on) {
   flags.pedals = on;
   store.set('flag.pedals', on);
   document.body.classList.toggle('pedals', on);
+  touch.gas = touch.brake = 0;
 }
 document.body.classList.toggle('pedals', flags.pedals);
 
@@ -388,6 +389,7 @@ let turbo = 1, boosting = false, wipeT = 0, invuln = 0, scrapeT = 0, pzPrev = 0;
 
 function resetRun() {
   resetTrack();
+  resetPedals();
   position = 0; speed = 0; playerX = 0; steerVal = 0;
   timeLeft = TIME_START; score = 0; stageIdx = 0; stageTime = 0; totalTime = 0; stageTimes = [];
   crashTimer = 0; shake = 0; particles = []; bgOff = [0, 0];
@@ -698,26 +700,37 @@ function readTouches(e) {
   for (const [id, key] of TBTNS) $(id).classList.toggle('on', touch[key]);
 }
 // Pedals flag: GAS (right) and BRAKE (left) are vertical sliders. Where your thumb sits on the
-// track sets how hard the pedal is pressed, top = flat out; lift off and it springs back to zero.
+// track sets how hard the pedal is pressed, top = flat out. GAS stays where you leave it when you
+// lift off (slide to the bottom to close it); BRAKE springs back to zero.
 // A touch counts if it's level with a track and within a thumb's width of it.
 const SLIDERS = [['sGas', 'gas'], ['sBrake', 'brake']];
 const PEDAL_DEAD = 0.06; // bottom of the track presses nothing
+function showPedal(id, v) {
+  const el = $(id);
+  el.style.setProperty('--v', v.toFixed(3));
+  el.classList.toggle('on', v > 0);
+}
 function readSliders(e) {
   e.preventDefault();
-  touch.gas = touch.brake = 0;
   touch.turbo = false;
   for (const [id, key] of SLIDERS) {
-    const el = $(id), r = el.getBoundingClientRect();
+    const r = $(id).getBoundingClientRect();
     if (!r.width) continue;
     const pad = r.width * 0.75;
+    let v = -1; // -1: no thumb on this pedal
     for (const t of e.touches) {
       if (t.clientX < r.left - pad || t.clientX > r.right + pad || t.clientY < r.top - pad || t.clientY > r.bottom + pad) continue;
-      const v = clamp((r.bottom - t.clientY) / r.height, 0, 1);
-      touch[key] = Math.max(touch[key], v < PEDAL_DEAD ? 0 : (v - PEDAL_DEAD) / (1 - PEDAL_DEAD));
+      const f = clamp((r.bottom - t.clientY) / r.height, 0, 1);
+      v = Math.max(v, f < PEDAL_DEAD ? 0 : (f - PEDAL_DEAD) / (1 - PEDAL_DEAD));
     }
-    el.style.setProperty('--v', touch[key].toFixed(3));
-    el.classList.toggle('on', touch[key] > 0);
+    if (v >= 0) touch[key] = v;
+    else if (key === 'brake') touch[key] = 0; // gas holds its last position
+    showPedal(id, touch[key]);
   }
+}
+function resetPedals() {
+  touch.gas = touch.brake = 0;
+  for (const [id] of SLIDERS) showPedal(id, 0);
 }
 for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) controls.addEventListener(ev, (e) => (flags.pedals ? readSliders(e) : readTouches(e)), { passive: false });
 // Stop iOS pinch / double-tap zoom and rubber-band scrolling.
@@ -819,7 +832,7 @@ function readInput() {
     if ((p.buttons[1] && p.buttons[1].pressed) || (p.buttons[6] && p.buttons[6].value > 0.2)) brake = 1;
     if ((p.buttons[2] && p.buttons[2].pressed) || (p.buttons[5] && p.buttons[5].pressed)) boost = true;
   }
-  if (flags.pedals) boost = false; // no turbo in the pedals experiment
+  if (flags.pedals) boost = false; // pedals: turbo is automatic at top speed (see update)
   if (boost) gas = 1;
   return { steer: clamp(steer, -1, 1), gas, brake, boost };
 }
@@ -887,6 +900,10 @@ function update(dt) {
   }
   invuln = Math.max(0, invuln - dt);
 
+  // Pedals: no turbo button. Hold the gas flat out and it kicks in by itself once you hit top
+  // speed, and keeps going while the gas stays wide open and the gauge lasts.
+  if (flags.pedals) boost = gas >= 0.95 && brake === 0 && (lastBoost || speed >= MAX * gas * 0.97);
+
   // turbo: needs TURBO_READY to start, but a boost already running can drain to empty
   boosting = boost && speed > MAX * 0.15 && (lastBoost ? turbo > 0.02 : turbo >= TURBO_READY);
   if (boosting) {
@@ -911,9 +928,15 @@ function update(dt) {
   playerX -= dx * sp * seg.curve * CENTRIFUGAL;
 
   const top = boosting ? TURBO_TOP : MAX;
-  const accel = boosting ? MAX * 0.55 : MAX * (0.34 - 0.24 * Math.min(sp, 1));
+  // Pedals pick up 60% quicker.
+  const accel = (boosting ? MAX * 0.55 : MAX * (0.34 - 0.24 * Math.min(sp, 1))) * (flags.pedals ? 1.6 : 1);
   // Part throttle pulls less hard and settles at a lower speed; flat out is unchanged.
-  if (gas > 0 && speed < top * gas) speed += accel * (0.35 + 0.65 * gas) * dt;
+  if (flags.pedals) {
+    // Gas and brake can both be on; the brake always wins, at full strength, whatever the gas.
+    if (brake > 0) speed -= BRAKE * brake * dt;
+    else if (gas > 0 && speed < top * gas) speed += accel * (0.35 + 0.65 * gas) * dt;
+    else speed -= DECEL * dt;
+  } else if (gas > 0 && speed < top * gas) speed += accel * (0.35 + 0.65 * gas) * dt;
   else if (brake > 0) speed -= BRAKE * brake * dt;
   else speed -= DECEL * dt;
   if (speed > top) speed -= DECEL * 1.5 * dt; // bleed off after a boost

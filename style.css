@@ -233,15 +233,16 @@ body { position: fixed; inset: 0; }
 #tBrake { right: calc(var(--sar) + 16px); top: calc(var(--t0) + 2 * var(--tb) + 2 * var(--tg)); font-size: 13px; }
 #tTurbo.on { background: rgba(94, 200, 255, .6); }
 
-/* Pedals experiment (?pedals=1): BRAKE slider on the left, GAS on the right, no turbo. The
-   track runs from below the HUD to the bottom; the fill and knob follow --v (0..1). */
+/* Pedals experiment (?pedals=1): BRAKE slider on the left, GAS on the right, automatic turbo. The
+   track hangs just below the HUD; the fill and knob follow --v (0..1). */
 .pedal { display: none; }
-.pedals .tbtn, .pedals #turbo { display: none; }
+.pedals .tbtn { display: none; }
 .pedals .pedal {
   display: block;
   position: absolute;
   top: calc(var(--sat) + 84px);
-  bottom: calc(var(--sab) + 16px);
+  /* three-quarters of the room between the HUD and the bottom edge */
+  height: calc((100% - var(--sat) - var(--sab) - 100px) * .75);
   width: max(54px, calc(var(--tb) * .8));
   border-radius: 27px;
   border: 3px solid rgba(246, 241, 231, .7);
