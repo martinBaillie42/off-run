@@ -116,7 +116,7 @@ let best = store.get('best', 0);
 // stacked up the right edge (tap one to set that much gas, tap the lit top zone again to lift
 // off). It's built on the pedals layout (brake slider on the left, no turbo), so it turns
 // pedals on and hides the PEDALS toggle. false = everything as before.
-const GAS_ZONES = true;
+const GAS_ZONES = false;
 const GAS_LEVELS = 5;
 const flags = (() => {
   const q = new URLSearchParams(location.search);
