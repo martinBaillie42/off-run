@@ -27,9 +27,9 @@ The title screen lets you pick one of three original radio stations and switch m
 
 ### iPhone tips
 
-- The game is landscape only. Holding the phone upright shows a rotate screen and pauses the race.
+- The game is always landscape. If the phone is upright (or rotation lock is on), the game turns itself sideways, so just hold the phone sideways and play. On Android it also goes full-screen and locks to landscape.
 - In Safari, tap **Share → Add to Home Screen** and launch from the icon to get full-screen play with no browser bars.
-- Tilt steering asks for motion-sensor permission when you first press START. You need to allow it to steer. Turn the phone like a wheel or tip it like a tray: it steers from how far the screen is tipped from level.
+- Tilt steering asks for motion-sensor permission on your first tap. If that tap is START, the race waits until you allow it. You need to allow it to steer. Turn the phone like a wheel or tip it like a tray: it steers from how far the screen is tipped from level.
 
 ## Run locally
 

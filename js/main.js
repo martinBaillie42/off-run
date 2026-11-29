@@ -73,6 +73,8 @@ let W = 0, H = 0, xk = 0, yk = 0, cy = 0;
 // Drawable extent in scene coordinates. Normally the canvas itself; grows past it when the
 // scene is rotated to stay level with the real horizon, so the rotated corners are filled.
 let X0 = 0, Y0 = 0, X1 = 0, Y1 = 0;
+// Page size in CSS pixels, and whether the page is turned a quarter turn to stay landscape.
+let pageW = innerWidth, pageH = innerHeight, pageRotated = false;
 const sound = new AudioSys();
 
 // ---------------------------------------------------------------------------
@@ -558,7 +560,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Enter') {
     // Stop the focused button (if any) from also being activated by this Enter.
     e.preventDefault();
-    if (state === 'title') startGame();
+    if (state === 'title') requestStart();
     else if (state === 'results') startGame();
     else if (state === 'paused') togglePause();
   }
@@ -573,23 +575,27 @@ const TBTNS = [['tGas', 'gas'], ['tBrake', 'brake'], ['tTurbo', 'turbo']];
 // button always hits that button, the split between two neighbours sits halfway between them,
 // and a slightly missed thumb still counts. A touch well clear of every button presses nothing
 // (so a thumb resting on the screen while you tilt doesn't fire turbo).
+// All of this works in page coordinates, which differ from the screen's when the page is turned.
 function readTouches(e) {
   e.preventDefault();
   touch.gas = touch.brake = touch.turbo = false;
-  const half = innerWidth / 2;
+  const half = pageW / 2;
   const btns = [];
   let reach = Infinity;
   for (const [id, key] of TBTNS) {
-    const r = $(id).getBoundingClientRect();
-    if (r.width) btns.push({ key, x: r.left + r.width / 2, y: r.top + r.height / 2, side: r.left + r.width / 2 < half });
-    if (r.width) reach = Math.min(reach, (r.width * 1.1) ** 2);
+    const el = $(id), r = el.getBoundingClientRect();
+    if (!r.width) continue;
+    const [x, y] = toPage(r.left + r.width / 2, r.top + r.height / 2);
+    btns.push({ key, x, y, side: x < half });
+    reach = Math.min(reach, (el.offsetWidth * 1.1) ** 2);
   }
   for (const t of e.touches) {
-    const side = t.clientX < half;
+    const [tx, ty] = toPage(t.clientX, t.clientY);
+    const side = tx < half;
     let best = null, bestD = Infinity;
     for (const b of btns) {
       if (b.side !== side) continue;
-      const d = (t.clientX - b.x) ** 2 + (t.clientY - b.y) ** 2;
+      const d = (tx - b.x) ** 2 + (ty - b.y) ** 2;
       if (d < bestD) { bestD = d; best = b; }
     }
     if (best && bestD <= reach) touch[best.key] = true;
@@ -606,7 +612,8 @@ document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || e.ta
 // that works the same whether the phone is held upright like a wheel or tilted like a tray,
 // and unlike raw beta/gamma it doesn't flip or stall when the phone is near vertical.
 function onOrient(e) {
-  const angle = (screen.orientation && screen.orientation.angle !== undefined) ? screen.orientation.angle : (window.orientation || 0);
+  // A page turned a quarter turn by CSS sits 90 degrees on from the screen.
+  const angle = ((screen.orientation && screen.orientation.angle !== undefined) ? screen.orientation.angle : (window.orientation || 0)) + (pageRotated ? 90 : 0);
   if (e.beta === null || e.gamma === null || e.beta === undefined || e.gamma === undefined) return;
   const b = e.beta * DEG, g = e.gamma * DEG, a = angle * DEG;
   const ux = -Math.cos(b) * Math.sin(g), uy = Math.sin(b);
@@ -626,6 +633,7 @@ function onOrient(e) {
 }
 
 async function enableTilt() {
+  if (tiltListening) return true;
   try {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
       const res = await DeviceOrientationEvent.requestPermission();
@@ -638,6 +646,40 @@ async function enableTilt() {
     return false;
   }
 }
+
+// iOS shows the motion prompt only from a user gesture, so it is asked on the first tap anywhere.
+// START waits for the answer: the race begins only once motion access is granted.
+const tiltNeedsPermission = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
+let tiltAsk = null, startAfterTilt = false;
+function askTilt() {
+  if (tiltListening) return Promise.resolve(true);
+  if (!tiltAsk) {
+    tiltAsk = enableTilt().then((ok) => {
+      tiltAsk = null;
+      $('tiltMsg').classList.toggle('hidden', ok);
+      if (ok && startAfterTilt && state === 'title') startGame();
+      startAfterTilt = false;
+      return ok;
+    });
+  }
+  return tiltAsk;
+}
+function requestStart() {
+  if (settings.tilt && tiltNeedsPermission && !tiltListening) {
+    startAfterTilt = true;
+    askTilt();
+    return;
+  }
+  startGame();
+}
+function onFirstTap() {
+  document.removeEventListener('touchend', onFirstTap, true);
+  document.removeEventListener('click', onFirstTap, true);
+  goLandscape();
+  if (settings.tilt) askTilt();
+}
+document.addEventListener('touchend', onFirstTap, true);
+document.addEventListener('click', onFirstTap, true);
 
 function readInput() {
   let steer = 0, gas = false, brake = false, boost = false;
@@ -1378,7 +1420,19 @@ function drawPlayer(pSeg) {
 // Resize
 // ---------------------------------------------------------------------------
 function resize() {
-  const vw = innerWidth, vh = innerHeight;
+  // Landscape always: a touch device held upright gets the page turned a quarter turn
+  // clockwise, so the game is laid out and played as landscape either way.
+  pageRotated = isTouch && innerHeight > innerWidth;
+  const bs = document.body.style;
+  document.body.classList.toggle('rotated', pageRotated);
+  bs.left = pageRotated ? innerWidth + 'px' : '';
+  bs.width = pageRotated ? innerHeight + 'px' : '';
+  bs.height = pageRotated ? innerWidth + 'px' : '';
+  pageW = pageRotated ? innerHeight : innerWidth;
+  pageH = pageRotated ? innerWidth : innerHeight;
+  document.body.style.setProperty('--vh', pageH / 100 + 'px');
+  document.body.classList.toggle('compact', pageH <= 430);
+  const vw = pageW, vh = pageH;
   const s = Math.max(vw, vh) / LONG_SIDE;
   W = Math.round(vw / s);
   H = Math.round(vh / s);
@@ -1392,17 +1446,30 @@ function resize() {
   ctx.imageSmoothingEnabled = true;
   skyCache.clear();
   document.body.classList.toggle('portrait', portrait);
-  // Landscape only: turning a phone upright mid-race pauses it behind the rotate screen.
-  if (portrait && isTouch && (state === 'playing' || state === 'countdown')) togglePause();
 }
 
-// Ask the browser to hold landscape where it can (Android, full-screen); iOS ignores this and
-// relies on the rotate screen instead.
+// Screen (client) coordinates to page coordinates.
+function toPage(x, y) {
+  return pageRotated ? [y, innerWidth - x] : [x, y];
+}
+
+// Ask the browser to hold landscape where it can. Chrome on Android only locks in full screen,
+// so a touch device goes full screen first; iOS ignores both and the page turn covers it.
 function lockLandscape() {
   try {
     const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape');
     if (p && p.catch) p.catch(() => {});
   } catch (e) { /* not supported */ }
+}
+function goLandscape() {
+  const el = document.documentElement;
+  if (isTouch && !document.fullscreenElement && el.requestFullscreen) {
+    try {
+      const p = el.requestFullscreen({ navigationUI: 'hide' });
+      if (p && p.then) { p.then(lockLandscape, lockLandscape); return; }
+    } catch (e) { /* not allowed */ }
+  }
+  lockLandscape();
 }
 addEventListener('resize', resize);
 addEventListener('orientationchange', () => setTimeout(resize, 200));
@@ -1509,13 +1576,12 @@ function startGame() {
   controls.classList.toggle('hidden', !isTouch);
   controls.classList.add('active');
   if (settings.tilt && !tiltListening) {
-    enableTilt().then((ok) => {
+    askTilt().then((ok) => {
       // Motion access refused: tilt is the only steering on touch, so say how to fix it.
       if (!ok) showMsg('ALLOW MOTION ACCESS TO STEER', 3000);
-      $('tiltMsg').classList.toggle('hidden', ok);
     });
   }
-  lockLandscape();
+  goLandscape();
   sound.startMusic(settings.station);
   sound.setMusic(settings.music); // pause may have faded the music out
   showMsg(`STAGE 1 · ${THEMES[stages[0].theme].name}`, 1200);
@@ -1605,7 +1671,7 @@ function bindUI() {
       syncSettingsUI();
     });
   }
-  on('startBtn', startGame);
+  on('startBtn', requestStart);
   on('optMusic', () => setMusic(!settings.music));
   on('optSfx', () => {
     settings.sfx = !settings.sfx;
@@ -1641,8 +1707,8 @@ function bindUI() {
   for (const s of STATIONS.keys()) document.querySelector(`[data-station="${s}"]`).textContent = STATIONS[s].name;
 }
 
-// iOS only grants motion access from a user gesture, so there tilt is re-enabled on START.
-if (settings.tilt && !(typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')) enableTilt();
+// Where no permission prompt is needed, listen straight away; iOS asks on the first tap.
+if (settings.tilt && !tiltNeedsPermission) enableTilt();
 document.body.classList.toggle('touch', isTouch);
 sound.musicOn = settings.music;
 sound.sfxOn = settings.sfx;

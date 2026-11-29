@@ -195,7 +195,7 @@ body { position: fixed; inset: 0; }
 .tbtn.on { background: rgba(255, 75, 43, .7); border-color: var(--paper); }
 /* Landscape only, tilt steering. Gas above brake on the right, turbo on the left, all in the
    top half of the screen so the lower half stays clear. --tb is the button size, --tg the gap. */
-#controls { --tb: max(56px, min(13vh, 96px)); --tg: 8px; }
+#controls { --tb: max(56px, min(calc(13 * var(--vh, 1vh)), 96px)); --tg: 8px; }
 #tGas { right: calc(var(--sar) + 16px); top: calc(50% - 2 * var(--tb) - var(--tg)); font-size: 15px; }
 #tBrake { right: calc(var(--sar) + 16px); top: calc(50% - var(--tb)); font-size: 13px; }
 #tTurbo { left: calc(var(--sal) + 16px); top: calc(50% - 1.5 * var(--tb) - var(--tg) / 2); font-size: 12px; border-color: rgba(94, 200, 255, .85); }
@@ -218,7 +218,7 @@ body { position: fixed; inset: 0; }
   content: "";
   position: fixed;
   left: 0; right: 0;
-  height: 5vh;
+  height: calc(5 * var(--vh, 1vh));
   background: #0b0710;
   pointer-events: none;
   z-index: -1;
@@ -353,40 +353,36 @@ button { font-family: inherit; font-style: inherit; font-weight: inherit; touch-
 .times div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px solid rgba(246, 241, 231, .18); }
 .times div span:last-child { color: var(--amber); font-variant-numeric: tabular-nums; }
 
-/* Landscape only: on a phone held upright, cover everything and ask for a turn. */
-.rotate-lock {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 24px;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 20px;
-  letter-spacing: 2px;
-  text-shadow: 3px 3px 0 var(--red);
+/* Landscape always: on a touch device held upright the whole page is turned a quarter turn
+   (JS sizes and places body), so the game plays sideways without asking for a rotation. The
+   safe-area insets turn with it: the page's top is the screen's right edge, its left the top. */
+body.rotated {
+  inset: auto;
+  top: 0;
+  transform-origin: 0 0;
+  transform: rotate(90deg);
+  --sat: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-left, 0px);
+  --sal: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-bottom, 0px);
 }
-.rotate-icon { font-size: 64px; margin-bottom: 12px; color: var(--amber); text-shadow: none; }
-body.touch.portrait .rotate-lock { display: flex; }
+body.rotated .screen { touch-action: pan-x pan-y; }
 
-@media (max-height: 430px) {
-  .logo { font-size: 58px; }
-  .kana { margin-top: 10px; font-size: 11px; }
-  .tag { margin: 2px 0 6px; }
-  .big-btn { padding: 7px 40px; font-size: 22px; margin: 4px auto 8px; }
-  .row { margin: 4px 0 6px; gap: 8px; }
-  .chip { padding: 5px 13px; font-size: 12px; }
-  .hint { margin: 3px auto; font-size: 11px; }
-  .hud-block.right { padding-right: 64px; }
-  .val.big { font-size: 40px; }
-  h2 { font-size: 34px; margin-bottom: 4px; }
-  .map { margin: 4px 0; }
-  .res-score { font-size: 28px; }
-  .res-body { display: flex; align-items: center; justify-content: center; gap: 22px; }
-  .res-body .times { flex: 1; margin: 0; }
-  .best { margin: 2px 0; font-size: 14px; }
-  #title::before, #title::after, #results::before, #results::after { height: 3vh; }
-}
+/* Short screens. A class set from JS rather than a media query: media queries see the
+   unrotated viewport, so they would get a turned phone wrong. */
+body.compact .logo { font-size: 58px; }
+body.compact .kana { margin-top: 10px; font-size: 11px; }
+body.compact .tag { margin: 2px 0 6px; }
+body.compact .big-btn { padding: 7px 40px; font-size: 22px; margin: 4px auto 8px; }
+body.compact .row { margin: 4px 0 6px; gap: 8px; }
+body.compact .chip { padding: 5px 13px; font-size: 12px; }
+body.compact .hint { margin: 3px auto; font-size: 11px; }
+body.compact .hud-block.right { padding-right: 64px; }
+body.compact .val.big { font-size: 40px; }
+body.compact h2 { font-size: 34px; margin-bottom: 4px; }
+body.compact .map { margin: 4px 0; }
+body.compact .res-score { font-size: 28px; }
+body.compact .res-body { display: flex; align-items: center; justify-content: center; gap: 22px; }
+body.compact .res-body .times { flex: 1; margin: 0; }
+body.compact .best { margin: 2px 0; font-size: 14px; }
+body.compact #title::before, body.compact #title::after, body.compact #results::before, body.compact #results::after { height: calc(3 * var(--vh, 1vh)); }
