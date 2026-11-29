@@ -732,14 +732,14 @@ function laneOk(c, seg, ahead, lane) {
   return !crosses(seg) && !crosses(ahead) && laneOpen(ahead, c.side, lane, 0.6);
 }
 
-// You're coming up a lot faster behind car c in its lane (30%+): it moves over to the right if
+// You're coming up a lot faster behind car c in its lane (40%+): it moves over to the right if
 // there's room. Once it's given way it finishes moving over and won't pull back into your lane
 // until you're past it (or have dropped well back).
 function yieldToMe(c, seg, ahead) {
   c.yieldT = 0.3;
   if (c.dir < 0 || c.side !== c.dir || c.lane >= Math.min(nSide(seg, 1), nSide(ahead, 1)) - 1) return;
   const d = (c.z - me.z) / SEG;
-  if (d <= 0 || d > 80 || Math.abs(me.offset - c.offset) > LANE * 0.6 || me.speed < c.speed * 1.3) return;
+  if (d <= 0 || d > 80 || Math.abs(me.offset - c.offset) > LANE * 0.6 || me.speed < c.speed * 1.4) return;
   if (laneOk(c, seg, ahead, c.lane + 1) && laneClear(c, seg, c.side, c.lane + 1, -5, 9)) {
     c.lane = c.home = c.lane + 1;
     c.cool = Math.max(c.cool, 2);
