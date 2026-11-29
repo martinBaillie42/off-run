@@ -108,6 +108,19 @@ const settings = {
 };
 let best = store.get('best', 0);
 
+// Feature flags. Turn one on with ?<flag>=1 and off with ?<flag>=0; the choice is remembered.
+//  pedals: analogue GAS and BRAKE sliders (higher up = pressed harder), brake on the left, no turbo.
+const flags = (() => {
+  const q = new URLSearchParams(location.search);
+  const out = {};
+  for (const f of ['pedals']) {
+    if (q.has(f)) store.set('flag.' + f, q.get(f) !== '0');
+    out[f] = !!store.get('flag.' + f, false);
+  }
+  return out;
+})();
+document.body.classList.toggle('pedals', flags.pedals);
+
 // ---------------------------------------------------------------------------
 // Track
 // ---------------------------------------------------------------------------
@@ -613,7 +626,7 @@ function updateCars(dt) {
 // Input
 // ---------------------------------------------------------------------------
 const keys = {};
-const touch = { gas: false, brake: false, turbo: false };
+const touch = { gas: 0, brake: 0, turbo: false };
 let tiltSteer = 0, tiltRaw = 0, tiltListening = false;
 // Screen roll relative to gravity (radians, + = device rolled left) and the smoothed value the
 // renderer counter-rotates by so the road stays level with the real horizon.
@@ -666,7 +679,29 @@ function readTouches(e) {
   }
   for (const [id, key] of TBTNS) $(id).classList.toggle('on', touch[key]);
 }
-for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) controls.addEventListener(ev, readTouches, { passive: false });
+// Pedals flag: GAS (right) and BRAKE (left) are vertical sliders. Where your thumb sits on the
+// track sets how hard the pedal is pressed, top = flat out; lift off and it springs back to zero.
+// A touch counts if it's level with a track and within a thumb's width of it.
+const SLIDERS = [['sGas', 'gas'], ['sBrake', 'brake']];
+const PEDAL_DEAD = 0.06; // bottom of the track presses nothing
+function readSliders(e) {
+  e.preventDefault();
+  touch.gas = touch.brake = 0;
+  touch.turbo = false;
+  for (const [id, key] of SLIDERS) {
+    const el = $(id), r = el.getBoundingClientRect();
+    if (!r.width) continue;
+    const pad = r.width * 0.75;
+    for (const t of e.touches) {
+      if (t.clientX < r.left - pad || t.clientX > r.right + pad || t.clientY < r.top - pad || t.clientY > r.bottom + pad) continue;
+      const v = clamp((r.bottom - t.clientY) / r.height, 0, 1);
+      touch[key] = Math.max(touch[key], v < PEDAL_DEAD ? 0 : (v - PEDAL_DEAD) / (1 - PEDAL_DEAD));
+    }
+    el.style.setProperty('--v', touch[key].toFixed(3));
+    el.classList.toggle('on', touch[key] > 0);
+  }
+}
+for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) controls.addEventListener(ev, flags.pedals ? readSliders : readTouches, { passive: false });
 // Stop iOS pinch / double-tap zoom and rubber-band scrolling.
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || e.target === cvs) e.preventDefault(); }, { passive: false });
@@ -745,15 +780,16 @@ document.addEventListener('touchend', onFirstTap, true);
 document.addEventListener('click', onFirstTap, true);
 
 function readInput() {
-  let steer = 0, gas = false, brake = false, boost = false;
+  // gas and brake run 0..1 (keys and buttons press fully, the pedal sliders anywhere between)
+  let steer = 0, gas = 0, brake = 0, boost = false;
   if (keys.ShiftLeft || keys.ShiftRight || keys.KeyX || keys.KeyN) boost = true;
   if (touch.turbo) boost = true;
   if (keys.ArrowLeft || keys.KeyA) steer -= 1;
   if (keys.ArrowRight || keys.KeyD) steer += 1;
-  if (keys.ArrowUp || keys.KeyW || keys.Space) gas = true;
-  if (keys.ArrowDown || keys.KeyS) brake = true;
-  if (touch.gas) gas = true;
-  if (touch.brake) brake = true;
+  if (keys.ArrowUp || keys.KeyW || keys.Space) gas = 1;
+  if (keys.ArrowDown || keys.KeyS) brake = 1;
+  gas = Math.max(gas, +touch.gas);
+  brake = Math.max(brake, +touch.brake);
   if (settings.tilt) steer += tiltSteer;
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   for (const p of pads) {
@@ -761,11 +797,12 @@ function readInput() {
     if (Math.abs(p.axes[0]) > 0.15) steer += p.axes[0];
     if (p.buttons[14] && p.buttons[14].pressed) steer -= 1;
     if (p.buttons[15] && p.buttons[15].pressed) steer += 1;
-    if ((p.buttons[0] && p.buttons[0].pressed) || (p.buttons[7] && p.buttons[7].value > 0.2)) gas = true;
-    if ((p.buttons[1] && p.buttons[1].pressed) || (p.buttons[6] && p.buttons[6].value > 0.2)) brake = true;
+    if ((p.buttons[0] && p.buttons[0].pressed) || (p.buttons[7] && p.buttons[7].value > 0.2)) gas = 1;
+    if ((p.buttons[1] && p.buttons[1].pressed) || (p.buttons[6] && p.buttons[6].value > 0.2)) brake = 1;
     if ((p.buttons[2] && p.buttons[2].pressed) || (p.buttons[5] && p.buttons[5].pressed)) boost = true;
   }
-  if (boost) gas = true;
+  if (flags.pedals) boost = false; // no turbo in the pedals experiment
+  if (boost) gas = 1;
   return { steer: clamp(steer, -1, 1), gas, brake, boost };
 }
 
@@ -781,13 +818,14 @@ function update(dt) {
   const inp = readInput();
   const playing = state === 'playing';
   let { steer, gas, brake, boost } = inp;
+  gas = +gas; brake = +brake;
 
   if (state === 'title') {
     // attract mode: auto-drive in the right-hand lane
     const seg = findSegment(position + PLAYER_Z);
     steer = clamp((laneX(seg, 1, seg.n - 1) - playerX) * 2 + seg.curve * 0.5, -1, 1);
-    gas = speed < MAX * 0.6;
-    brake = false;
+    gas = speed < MAX * 0.6 ? 1 : 0;
+    brake = 0;
     boost = false;
     if (position > (segments.length - DRAW - 50) * SEG) { position = 0; spawnTraffic(); }
   } else if (state === 'countdown') {
@@ -798,13 +836,13 @@ function update(dt) {
       if (n > 0) { sound.beep(false); showMsg(String(n), 900); } else { sound.beep(true); showMsg('GO!', 900); }
     }
     if (countdown <= 0) state = 'playing';
-    rpm = lerp(rpm, gas ? 0.9 : 0.15, dt * 4);
-    sound.engine(rpm, gas ? 1 : 0, true);
+    rpm = lerp(rpm, 0.15 + 0.75 * gas, dt * 4);
+    sound.engine(rpm, gas, true);
     return;
   } else if (state === 'timeup' || state === 'goal') {
-    gas = false;
+    gas = 0;
     boost = false;
-    brake = state === 'goal' && speed > MAX * 0.3;
+    brake = state === 'goal' && speed > MAX * 0.3 ? 1 : 0;
     const seg = findSegment(position + PLAYER_Z);
     steer = clamp((laneX(seg, 1, 0) - playerX) * 1.5, -1, 1);
     endTimer += dt;
@@ -815,7 +853,7 @@ function update(dt) {
 
   if (crashTimer > 0) {
     crashTimer -= dt;
-    gas = false;
+    gas = 0;
     boost = false;
     steer = 0;
     if (crashTimer <= 0) {
@@ -825,7 +863,7 @@ function update(dt) {
   }
   if (wipeT > 0) {
     wipeT -= dt;
-    gas = false; boost = false; brake = false; steer = 0;
+    gas = 0; boost = false; brake = 0; steer = 0;
     speed = Math.max(0, speed - MAX * 1.1 * dt);
     if (wipeT <= 0) respawnAfterWipeout();
   }
@@ -856,11 +894,12 @@ function update(dt) {
 
   const top = boosting ? TURBO_TOP : MAX;
   const accel = boosting ? MAX * 0.55 : MAX * (0.34 - 0.24 * Math.min(sp, 1));
-  if (gas && speed < top) speed += accel * dt;
-  else if (brake) speed -= BRAKE * dt;
+  // Part throttle pulls less hard and settles at a lower speed; flat out is unchanged.
+  if (gas > 0 && speed < top * gas) speed += accel * (0.35 + 0.65 * gas) * dt;
+  else if (brake > 0) speed -= BRAKE * brake * dt;
   else speed -= DECEL * dt;
   if (speed > top) speed -= DECEL * 1.5 * dt; // bleed off after a boost
-  braking = brake && speed > 0;
+  braking = brake > 0.05 && speed > 0;
 
   // slope: lose a little speed uphill, gain downhill
   const slope = (seg.p2.world.y - seg.p1.world.y) / SEG;
@@ -966,7 +1005,7 @@ function update(dt) {
   const target = (gear === 1 ? 0.15 : 0.35) + 0.65 * clamp((s2 - lo) / (hi - lo), 0, 1) + (speed > MAX ? (speed - MAX) / MAX : 0);
   rpm = lerp(rpm, target, dt * 10);
   const audible = state !== 'title';
-  sound.engine(rpm, gas ? 1 : 0, audible);
+  sound.engine(rpm, gas, audible);
   const skidAmt = wipeT > 0 || Math.abs(seg.curve) * s2 > 2.6 || (Math.abs(steerVal) > 0.8 && s2 > 0.85 && Math.abs(seg.curve) > 1.5) ? 1 : 0;
   sound.skid(audible && !offroad ? skidAmt * Math.max(s2, wipeT > 0 ? 0.8 : 0) : 0);
   sound.rumble(audible && edge > 0 ? s2 * (offroad ? 1 : 0.5) : 0);
@@ -1749,6 +1788,7 @@ function syncSettingsUI() {
   $('pMusic').textContent = 'MUSIC: ' + (settings.music ? 'ON' : 'OFF');
   $('best').textContent = 'BEST ' + String(best).padStart(7, '0');
   $('kbHint').classList.toggle('hidden', isTouch);
+  if (flags.pedals) $('kbHint').textContent = '← → steer · ↑ / SPACE gas · ↓ brake · P pause · M music';
 }
 
 function bindUI() {

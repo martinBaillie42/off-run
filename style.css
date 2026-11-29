@@ -231,6 +231,45 @@ body { position: fixed; inset: 0; }
 #tBrake { right: calc(var(--sar) + 16px); top: calc(var(--t0) + 2 * var(--tb) + 2 * var(--tg)); font-size: 13px; }
 #tTurbo.on { background: rgba(94, 200, 255, .6); }
 
+/* Pedals experiment (?pedals=1): BRAKE slider on the left, GAS on the right, no turbo. The
+   track runs from below the HUD to the bottom; the fill and knob follow --v (0..1). */
+.pedal { display: none; }
+.pedals .tbtn, .pedals #turbo { display: none; }
+.pedals .pedal {
+  display: block;
+  position: absolute;
+  top: calc(var(--sat) + 84px);
+  bottom: calc(var(--sab) + 16px);
+  width: max(54px, calc(var(--tb) * .8));
+  border-radius: 27px;
+  border: 3px solid rgba(246, 241, 231, .7);
+  background: rgba(30, 22, 40, .35);
+  overflow: hidden;
+  pointer-events: none;
+  --v: 0;
+}
+#sGas { right: calc(var(--sar) + 16px); }
+#sBrake { left: calc(var(--sal) + 16px); }
+.pedal .pfill {
+  position: absolute; inset: 0;
+  transform-origin: bottom; transform: scaleY(var(--v));
+  background: linear-gradient(0deg, rgba(255, 75, 43, .35), rgba(255, 75, 43, .8));
+}
+#sBrake .pfill { background: linear-gradient(0deg, rgba(94, 200, 255, .3), rgba(94, 200, 255, .8)); }
+.pedal .pknob {
+  position: absolute; left: 6%; right: 6%; height: 10px; border-radius: 5px;
+  bottom: calc(var(--v) * (100% - 10px));
+  background: var(--paper); box-shadow: 0 0 0 2px var(--ink);
+}
+.pedal span {
+  position: absolute; left: 0; right: 0; top: 12px; text-align: center;
+  font-size: 11px; letter-spacing: 0; color: var(--paper); text-shadow: var(--outline);
+}
+.pedal.on { border-color: var(--paper); }
+.pedals.touch #msg { left: calc(var(--sal) + 16px + var(--tb) + 14px); }
+#pedalHint { display: none; }
+.pedals.touch #pedalHint { display: block; }
+
 /* ---------------- Screens ---------------- */
 .screen {
   position: fixed;
