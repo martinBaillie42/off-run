@@ -241,8 +241,8 @@ body { position: fixed; inset: 0; }
   display: block;
   position: absolute;
   bottom: calc(var(--sab) + 16px);
-  /* three-quarters of the room between the HUD and the bottom edge, sat at the bottom */
-  height: calc((100% - var(--sat) - var(--sab) - 100px) * .75);
+  /* 56% of the room between the HUD and the bottom edge, sat at the bottom */
+  height: calc((100% - var(--sat) - var(--sab) - 100px) * .5625);
   width: max(54px, calc(var(--tb) * .8));
   border-radius: 27px;
   border: 3px solid rgba(246, 241, 231, .7);
