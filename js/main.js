@@ -121,6 +121,11 @@ const flags = (() => {
   }
   return out;
 })();
+function setPedals(on) {
+  flags.pedals = on;
+  store.set('flag.pedals', on);
+  document.body.classList.toggle('pedals', on);
+}
 document.body.classList.toggle('pedals', flags.pedals);
 
 // ---------------------------------------------------------------------------
@@ -714,7 +719,7 @@ function readSliders(e) {
     el.classList.toggle('on', touch[key] > 0);
   }
 }
-for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) controls.addEventListener(ev, flags.pedals ? readSliders : readTouches, { passive: false });
+for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) controls.addEventListener(ev, (e) => (flags.pedals ? readSliders(e) : readTouches(e)), { passive: false });
 // Stop iOS pinch / double-tap zoom and rubber-band scrolling.
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || e.target === cvs) e.preventDefault(); }, { passive: false });
@@ -1802,10 +1807,11 @@ function syncSettingsUI() {
   for (const b of document.querySelectorAll('[data-station]')) b.classList.toggle('sel', +b.dataset.station === settings.station);
   $('optMusic').textContent = 'MUSIC: ' + (settings.music ? 'ON' : 'OFF');
   $('optSfx').textContent = 'SOUND FX: ' + (settings.sfx ? 'ON' : 'OFF');
+  $('optPedals').textContent = 'PEDALS (TEST): ' + (flags.pedals ? 'ON' : 'OFF');
+  $('kbHint').textContent = flags.pedals ? '← → steer · ↑ / SPACE gas · ↓ brake · P pause · M music' : '← → steer · ↑ / SPACE gas · ↓ brake · SHIFT / X turbo · P pause · M music';
   $('pMusic').textContent = 'MUSIC: ' + (settings.music ? 'ON' : 'OFF');
   $('best').textContent = 'BEST ' + String(best).padStart(7, '0');
   $('kbHint').classList.toggle('hidden', isTouch);
-  if (flags.pedals) $('kbHint').textContent = '← → steer · ↑ / SPACE gas · ↓ brake · P pause · M music';
 }
 
 function bindUI() {
@@ -1826,6 +1832,7 @@ function bindUI() {
   }
   on('startBtn', requestStart);
   on('optMusic', () => setMusic(!settings.music));
+  on('optPedals', () => { setPedals(!flags.pedals); syncSettingsUI(); });
   on('optSfx', () => {
     settings.sfx = !settings.sfx;
     store.set('sfx', settings.sfx);
