@@ -195,7 +195,7 @@ body { position: fixed; inset: 0; }
 .tbtn.on { background: rgba(255, 75, 43, .7); border-color: var(--paper); }
 /* Landscape only, tilt steering. Gas above brake on the right, turbo on the left, all in the
    top half of the screen so the lower half stays clear. --tb is the button size, --tg the gap. */
-#controls { --tb: max(56px, min(calc(13 * var(--vh, 1vh)), 96px)); --tg: 8px; }
+#controls { --tb: max(56px, min(13vh, 96px)); --tg: 8px; }
 #tGas { right: calc(var(--sar) + 16px); top: calc(50% - 2 * var(--tb) - var(--tg)); font-size: 15px; }
 #tBrake { right: calc(var(--sar) + 16px); top: calc(50% - var(--tb)); font-size: 13px; }
 #tTurbo { left: calc(var(--sal) + 16px); top: calc(50% - 1.5 * var(--tb) - var(--tg) / 2); font-size: 12px; border-color: rgba(94, 200, 255, .85); }
@@ -218,7 +218,7 @@ body { position: fixed; inset: 0; }
   content: "";
   position: fixed;
   left: 0; right: 0;
-  height: calc(5 * var(--vh, 1vh));
+  height: 5vh;
   background: #0b0710;
   pointer-events: none;
   z-index: -1;
@@ -353,33 +353,28 @@ button { font-family: inherit; font-style: inherit; font-weight: inherit; touch-
 .times div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px solid rgba(246, 241, 231, .18); }
 .times div span:last-child { color: var(--amber); font-variant-numeric: tabular-nums; }
 
-/* Landscape always: on a touch device held upright the whole page is turned a quarter turn
-   clockwise, so the game plays sideways without asking for a rotation. This is pure CSS so it
-   is in place from the very first frame; JS reads the same media query and refines the size.
-   The safe-area insets turn with the page: its top is the screen's right edge, its left the
-   top, and a vh-sized length becomes a vw. */
-@media (orientation: portrait) and (pointer: coarse) {
-  body {
-    inset: auto;
-    top: 0;
-    left: 100vw;
-    width: 100vh;
-    width: 100dvh;
-    height: 100vw;
-    transform-origin: 0 0;
-    transform: rotate(90deg);
-    --vh: 1vw;
-    --sat: env(safe-area-inset-right, 0px);
-    --sab: env(safe-area-inset-left, 0px);
-    --sal: env(safe-area-inset-top, 0px);
-    --sar: env(safe-area-inset-bottom, 0px);
-  }
-  .screen { touch-action: pan-x pan-y; }
+/* Landscape only: on a phone held upright, cover everything and ask for a turn. */
+.rotate-lock {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 20px;
+  letter-spacing: 2px;
+  text-shadow: 3px 3px 0 var(--red);
 }
-@media (pointer: coarse) { #kbHint { display: none; } }
+.rotate-icon { font-size: 64px; margin-bottom: 12px; color: var(--amber); text-shadow: none; }
+body.touch.portrait .rotate-lock { display: flex; }
+/* Also from CSS, so it is there from the first frame rather than once the game script loads. */
+@media (orientation: portrait) and (pointer: coarse) { .rotate-lock { display: flex; } }
 
-/* Short screens, including a turned phone (whose page height is the screen's width). */
-@media (max-height: 430px), (orientation: portrait) and (pointer: coarse) and (max-width: 430px) {
+@media (max-height: 430px) {
   .logo { font-size: 58px; }
   .kana { margin-top: 10px; font-size: 11px; }
   .tag { margin: 2px 0 6px; }
@@ -395,5 +390,5 @@ button { font-family: inherit; font-style: inherit; font-weight: inherit; touch-
   .res-body { display: flex; align-items: center; justify-content: center; gap: 22px; }
   .res-body .times { flex: 1; margin: 0; }
   .best { margin: 2px 0; font-size: 14px; }
-  #title::before, #title::after, #results::before, #results::after { height: calc(3 * var(--vh, 1vh)); }
+  #title::before, #title::after, #results::before, #results::after { height: 3vh; }
 }

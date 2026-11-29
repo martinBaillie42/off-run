@@ -73,9 +73,6 @@ let W = 0, H = 0, xk = 0, yk = 0, cy = 0;
 // Drawable extent in scene coordinates. Normally the canvas itself; grows past it when the
 // scene is rotated to stay level with the real horizon, so the rotated corners are filled.
 let X0 = 0, Y0 = 0, X1 = 0, Y1 = 0;
-// Page size in CSS pixels, and whether the page is turned a quarter turn to stay landscape.
-let pageW = innerWidth, pageH = innerHeight, pageRotated = false;
-const ROTATE_MQ = matchMedia('(orientation: portrait) and (pointer: coarse)');
 const sound = new AudioSys();
 
 // ---------------------------------------------------------------------------
@@ -576,27 +573,23 @@ const TBTNS = [['tGas', 'gas'], ['tBrake', 'brake'], ['tTurbo', 'turbo']];
 // button always hits that button, the split between two neighbours sits halfway between them,
 // and a slightly missed thumb still counts. A touch well clear of every button presses nothing
 // (so a thumb resting on the screen while you tilt doesn't fire turbo).
-// All of this works in page coordinates, which differ from the screen's when the page is turned.
 function readTouches(e) {
   e.preventDefault();
   touch.gas = touch.brake = touch.turbo = false;
-  const half = pageW / 2;
+  const half = innerWidth / 2;
   const btns = [];
   let reach = Infinity;
   for (const [id, key] of TBTNS) {
-    const el = $(id), r = el.getBoundingClientRect();
-    if (!r.width) continue;
-    const [x, y] = toPage(r.left + r.width / 2, r.top + r.height / 2);
-    btns.push({ key, x, y, side: x < half });
-    reach = Math.min(reach, (el.offsetWidth * 1.1) ** 2);
+    const r = $(id).getBoundingClientRect();
+    if (r.width) btns.push({ key, x: r.left + r.width / 2, y: r.top + r.height / 2, side: r.left + r.width / 2 < half });
+    if (r.width) reach = Math.min(reach, (r.width * 1.1) ** 2);
   }
   for (const t of e.touches) {
-    const [tx, ty] = toPage(t.clientX, t.clientY);
-    const side = tx < half;
+    const side = t.clientX < half;
     let best = null, bestD = Infinity;
     for (const b of btns) {
       if (b.side !== side) continue;
-      const d = (tx - b.x) ** 2 + (ty - b.y) ** 2;
+      const d = (t.clientX - b.x) ** 2 + (t.clientY - b.y) ** 2;
       if (d < bestD) { bestD = d; best = b; }
     }
     if (best && bestD <= reach) touch[best.key] = true;
@@ -613,8 +606,7 @@ document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || e.ta
 // that works the same whether the phone is held upright like a wheel or tilted like a tray,
 // and unlike raw beta/gamma it doesn't flip or stall when the phone is near vertical.
 function onOrient(e) {
-  // A page turned a quarter turn by CSS sits 90 degrees on from the screen.
-  const angle = ((screen.orientation && screen.orientation.angle !== undefined) ? screen.orientation.angle : (window.orientation || 0)) + (pageRotated ? 90 : 0);
+  const angle = (screen.orientation && screen.orientation.angle !== undefined) ? screen.orientation.angle : (window.orientation || 0);
   if (e.beta === null || e.gamma === null || e.beta === undefined || e.gamma === undefined) return;
   const b = e.beta * DEG, g = e.gamma * DEG, a = angle * DEG;
   const ux = -Math.cos(b) * Math.sin(g), uy = Math.sin(b);
@@ -1421,18 +1413,7 @@ function drawPlayer(pSeg) {
 // Resize
 // ---------------------------------------------------------------------------
 function resize() {
-  // Landscape always: style.css turns the page a quarter turn clockwise on a touch device held
-  // upright (from the first frame, before this runs). Read the same media query so input and
-  // tilt agree with it, and pin the exact size (100vh can overshoot in a Safari tab).
-  pageRotated = ROTATE_MQ.matches;
-  const bs = document.body.style;
-  bs.left = pageRotated ? innerWidth + 'px' : '';
-  bs.width = pageRotated ? innerHeight + 'px' : '';
-  bs.height = pageRotated ? innerWidth + 'px' : '';
-  pageW = pageRotated ? innerHeight : innerWidth;
-  pageH = pageRotated ? innerWidth : innerHeight;
-  bs.setProperty('--vh', pageH / 100 + 'px');
-  const vw = pageW, vh = pageH;
+  const vw = innerWidth, vh = innerHeight;
   const s = Math.max(vw, vh) / LONG_SIDE;
   W = Math.round(vw / s);
   H = Math.round(vh / s);
@@ -1446,15 +1427,12 @@ function resize() {
   ctx.imageSmoothingEnabled = true;
   skyCache.clear();
   document.body.classList.toggle('portrait', portrait);
-}
-
-// Screen (client) coordinates to page coordinates.
-function toPage(x, y) {
-  return pageRotated ? [y, innerWidth - x] : [x, y];
+  // Landscape only: turning a phone upright mid-race pauses it behind the rotate screen.
+  if (portrait && isTouch && (state === 'playing' || state === 'countdown')) togglePause();
 }
 
 // Ask the browser to hold landscape where it can. Chrome on Android only locks in full screen,
-// so a touch device goes full screen first; iOS ignores both and the page turn covers it.
+// so a touch device goes full screen first; iOS ignores both and relies on the rotate screen.
 function lockLandscape() {
   try {
     const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape');
@@ -1472,7 +1450,6 @@ function goLandscape() {
   lockLandscape();
 }
 addEventListener('resize', resize);
-ROTATE_MQ.addEventListener && ROTATE_MQ.addEventListener('change', resize);
 addEventListener('orientationchange', () => setTimeout(resize, 200));
 
 // ---------------------------------------------------------------------------
