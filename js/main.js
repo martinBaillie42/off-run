@@ -118,6 +118,11 @@ let best = store.get('best', 0);
 // pedals on and hides the PEDALS toggle. false = everything as before.
 const GAS_ZONES = false;
 const GAS_LEVELS = 5;
+// PRESSURE_PEDALS is also set here in the code: true = GAS (right) and BRAKE (left) are round
+// buttons that read how hard you press, from the touch's force where the phone reports one, or
+// else from how much of your thumb is touching the glass. Built on the pedals layout too (no
+// turbo, analogue gas and brake), so it turns pedals on and hides the PEDALS toggle.
+const PRESSURE_PEDALS = true;
 const flags = (() => {
   const q = new URLSearchParams(location.search);
   const out = {};
@@ -126,10 +131,12 @@ const flags = (() => {
     out[f] = !!store.get('flag.' + f, false);
   }
   out.zones = GAS_ZONES;
-  if (out.zones) out.pedals = true;
+  out.press = PRESSURE_PEDALS && !GAS_ZONES;
+  if (out.zones || out.press) out.pedals = true;
   return out;
 })();
 document.body.classList.toggle('zones', flags.zones);
+document.body.classList.toggle('press', flags.press);
 function setPedals(on) {
   flags.pedals = on;
   store.set('flag.pedals', on);
@@ -722,6 +729,7 @@ function showPedal(id, v) {
 function readSliders(e) {
   e.preventDefault();
   touch.turbo = false;
+  if (flags.press) return readPress(e);
   if (flags.zones) readZones(e);
   for (const [id, key] of SLIDERS) {
     if (flags.zones && key === 'gas') continue;
@@ -743,6 +751,7 @@ function resetPedals() {
   touch.gas = touch.brake = 0;
   for (const [id] of SLIDERS) showPedal(id, 0);
   showZones();
+  for (const [id] of PBTNS) showPress(id, 0, '');
 }
 // Gas zones (GAS_ZONES): only a new press counts, sliding a thumb across the zones does
 // nothing. Zone 1 (bottom) is 1/5 gas, zone 5 (top) flat out. The gas stays set until you tap
@@ -765,6 +774,50 @@ function readZones(e) {
     touch.gas = Math.round(touch.gas * GAS_LEVELS) === z ? 0 : z / GAS_LEVELS;
   }
   showZones();
+}
+// Pressure pedals (PRESSURE_PEDALS): a thumb anywhere on a round button presses it, and how hard
+// sets the pedal. Two ways to tell, best first:
+//  force: Touch.force, 0..1. Only some phones report a real value (3D Touch iPhones, some
+//    Android); the rest report a flat 0 or 1, so it's trusted once it has shown an in-between
+//    value.
+//  area: Touch.radiusX/Y, the size of the contact patch. Press harder and the thumb flattens.
+//    Every phone and thumb is different, so the range calibrates itself: the lightest and
+//    firmest touches seen so far become 0 and 1 (starting from a guess, in CSS pixels).
+// If neither changes (the phone reports neither), any touch is flat out, like the old buttons.
+const PBTNS = [['pGas', 'gas'], ['pBrake', 'brake']];
+const press = { force: false, rLo: 9, rHi: 16, src: '' };
+const PRESS_MIN = 0.12; // the lightest touch still does something
+function showPress(id, v, src) {
+  const el = $(id);
+  el.style.setProperty('--v', v.toFixed(3));
+  el.classList.toggle('on', v > 0);
+  el.querySelector('i').textContent = v > 0 ? Math.round(v * 100) + '%' + (src ? ' ' + src : '') : '';
+}
+function touchLevel(t) {
+  const f = t.force;
+  if (f > 0 && f < 1) press.force = true;
+  if (press.force) return { v: clamp(f, 0, 1), src: 'force' };
+  const r = Math.max(t.radiusX || 0, t.radiusY || 0);
+  if (!(r > 0)) return { v: 1, src: '' };
+  press.rLo = Math.min(press.rLo, r);
+  press.rHi = Math.max(press.rHi, r);
+  return { v: clamp((r - press.rLo) / (press.rHi - press.rLo), 0, 1), src: 'area' };
+}
+function readPress(e) {
+  for (const [id, key] of PBTNS) {
+    const r = $(id).getBoundingClientRect();
+    if (!r.width) continue;
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, reach = (r.width * 0.75) ** 2;
+    let v = 0, src = '';
+    for (const t of e.touches) {
+      if ((t.clientX - cx) ** 2 + (t.clientY - cy) ** 2 > reach) continue;
+      const l = touchLevel(t);
+      if (l.v * (1 - PRESS_MIN) + PRESS_MIN > v) { v = PRESS_MIN + l.v * (1 - PRESS_MIN); src = l.src; }
+    }
+    // Ease in a little so the reading doesn't flicker; let go and it drops straight to zero.
+    touch[key] = v ? touch[key] + (v - touch[key]) * 0.5 : 0;
+    showPress(id, touch[key], src);
+  }
 }
 for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) controls.addEventListener(ev, (e) => (flags.pedals ? readSliders(e) : readTouches(e)), { passive: false });
 // Stop iOS pinch / double-tap zoom and rubber-band scrolling.
@@ -1860,7 +1913,7 @@ function syncSettingsUI() {
   for (const b of document.querySelectorAll('[data-station]')) b.classList.toggle('sel', +b.dataset.station === settings.station);
   $('optMusic').textContent = 'MUSIC: ' + (settings.music ? 'ON' : 'OFF');
   $('optSfx').textContent = 'SOUND FX: ' + (settings.sfx ? 'ON' : 'OFF');
-  $('optPedals').parentElement.classList.toggle('hidden', flags.zones);
+  $('optPedals').parentElement.classList.toggle('hidden', flags.zones || flags.press);
   $('optPedals').textContent = 'PEDALS (TEST): ' + (flags.pedals ? 'ON' : 'OFF');
   $('kbHint').textContent = flags.pedals ? '← → steer · ↑ / SPACE gas · ↓ brake · P pause · M music' : '← → steer · ↑ / SPACE gas · ↓ brake · SHIFT / X turbo · P pause · M music';
   $('pMusic').textContent = 'MUSIC: ' + (settings.music ? 'ON' : 'OFF');
