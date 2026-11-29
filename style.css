@@ -198,6 +198,8 @@ body { position: fixed; inset: 0; }
   pointer-events: none;
 }
 #near.pop { animation: nearPop .9s ease-out forwards; }
+#near.small { font-size: clamp(11px, 2.6vmin, 18px); color: var(--paper); }
+#near.bad { color: var(--red); font-size: clamp(16px, 4.2vmin, 30px); }
 @keyframes nearPop {
   0% { opacity: 0; transform: translateY(10px) scale(.8) skewY(-3deg); }
   15% { opacity: 1; transform: translateY(0) scale(1.08) skewY(-3deg); }
