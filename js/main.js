@@ -8,6 +8,19 @@ import { STYLE, postFrame, RES } from './style.js?v=__BUILD__';
 // The deploy workflow replaces the build placeholder with the commit SHA (here and in the
 // asset URLs) so each deploy gets fresh URLs that no cache has seen.
 const BUILD = '__BUILD__';
+const BUILD_TIME = '__BUILD_TIME__'; // commit time (ISO 8601), stamped at deploy
+
+// Which build this is, shown small on the title and pause screens: the commit's short SHA and
+// when it was committed, in your local time. Compare it with the latest commit on main.
+function showBuild() {
+  let text = 'DEV BUILD';
+  if (!BUILD.startsWith('__')) {
+    const t = new Date(BUILD_TIME);
+    const when = isNaN(t) ? '' : ` · ${t.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+    text = `BUILD ${BUILD.slice(0, 7)}${when}`;
+  }
+  for (const el of document.querySelectorAll('.build')) el.textContent = text;
+}
 
 // iOS home-screen apps keep their own cache and often just resume a suspended
 // page, so they can miss a deploy that Safari already picked up. Compare our
@@ -732,14 +745,14 @@ function laneOk(c, seg, ahead, lane) {
   return !crosses(seg) && !crosses(ahead) && laneOpen(ahead, c.side, lane, 0.6);
 }
 
-// You're coming up a lot faster behind car c in its lane (50%+): it moves over to the right if
+// You're coming up a lot faster behind car c in its lane (60%+): it moves over to the right if
 // there's room. Once it's given way it finishes moving over and won't pull back into your lane
 // until you're past it (or have dropped well back).
 function yieldToMe(c, seg, ahead) {
   c.yieldT = 0.3;
   if (c.dir < 0 || c.side !== c.dir || c.lane >= Math.min(nSide(seg, 1), nSide(ahead, 1)) - 1) return;
   const d = (c.z - me.z) / SEG;
-  if (d <= 0 || d > 80 || Math.abs(me.offset - c.offset) > LANE * 0.6 || me.speed < c.speed * 1.5) return;
+  if (d <= 0 || d > 80 || Math.abs(me.offset - c.offset) > LANE * 0.6 || me.speed < c.speed * 1.6) return;
   if (laneOk(c, seg, ahead, c.lane + 1) && laneClear(c, seg, c.side, c.lane + 1, -5, 9)) {
     c.lane = c.home = c.lane + 1;
     c.cool = Math.max(c.cool, 2);
@@ -2386,6 +2399,7 @@ function frame(now) {
 }
 
 resize();
+showBuild();
 bindUI();
 toTitle();
 requestAnimationFrame(frame);
