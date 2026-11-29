@@ -367,6 +367,7 @@ body.rotated {
   --sar: env(safe-area-inset-bottom, 0px);
 }
 body.rotated .screen { touch-action: pan-x pan-y; }
+body.touch #kbHint { display: none; }
 
 /* Short screens. A class set from JS rather than a media query: media queries see the
    unrotated viewport, so they would get a turned phone wrong. */
