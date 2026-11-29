@@ -174,6 +174,27 @@ body { position: fixed; inset: 0; }
 }
 #msg.pop { opacity: 1; transform: translateX(0) skewY(-3deg); }
 
+/* near-miss callout: a small amber tag that kicks up and fades */
+#near {
+  position: absolute;
+  top: 56%;
+  left: 0; right: 0;
+  text-align: center;
+  font-size: clamp(14px, 3.6vmin, 26px);
+  letter-spacing: 1px;
+  color: var(--amber);
+  text-shadow: var(--cel);
+  opacity: 0;
+  pointer-events: none;
+}
+#near.pop { animation: nearPop .9s ease-out forwards; }
+@keyframes nearPop {
+  0% { opacity: 0; transform: translateY(10px) scale(.8) skewY(-3deg); }
+  15% { opacity: 1; transform: translateY(0) scale(1.08) skewY(-3deg); }
+  70% { opacity: 1; transform: translateY(-6px) scale(1) skewY(-3deg); }
+  100% { opacity: 0; transform: translateY(-14px) scale(1) skewY(-3deg); }
+}
+
 /* ---------------- Touch controls ---------------- */
 #controls { position: fixed; inset: 0; z-index: 4; touch-action: none; }
 .tbtn {

@@ -53,6 +53,10 @@ const BRAKE = MAX / 1.1;
 const DECEL = MAX / 7;
 const OFF_DECEL = MAX / 1.8;
 const OFF_LIMIT = MAX / 4;
+const SHOULDER = 0.3;       // drivable shoulder past the road edge (the rumble strip)
+const SHOULDER_LIMIT = MAX * 0.82;
+const SHOULDER_DECEL = MAX / 5;
+const WALL = 8;             // segments: ordinary traffic never fills every lane within this distance
 const CENTRIFUGAL = 0.26;
 const PLAYER_W = PLAYER_WW / ROAD_W;
 const STAGE_BODY = 3300;
@@ -335,7 +339,8 @@ function pickRoads(st, r) {
 // Lateral position of a lane centre. side +1 = the player's carriageway, lane 0 = innermost.
 const laneX = (seg, side, lane) => side * (seg.med + (Math.min(lane, seg.n - 1) + 0.5) * LANE);
 // Roadside sprite offsets are stored relative to a road of half-width 1: keep their distance past the edge.
-const sprX = (seg, off) => (off === 0 ? 0 : Math.sign(off) * (seg.hw + Math.abs(off) - 1));
+// Everything sits past the shoulder, so the shoulder itself is clear to drive on.
+const sprX = (seg, off) => (off === 0 ? 0 : Math.sign(off) * (seg.hw + SHOULDER + Math.abs(off) - 1));
 // Where the fork splits your carriageway: keep to the left lanes or the right lanes.
 const forkSplit = (seg) => seg.med + LANE * Math.ceil(seg.n / 2);
 
@@ -383,11 +388,18 @@ function trafficCount() {
 function makeCar(z, dir) {
   const models = carModels();
   const m = models[Math.floor(Math.random() * models.length)];
-  const seg = findSegment(z);
   if (dir === undefined) dir = Math.random() < 0.42 ? -1 : 1;
   // Lorries and slow cars keep right (the outer lanes); quicker cars spread across.
   const slow = m.truck || Math.random() < 0.35;
-  const lane = slow ? seg.n - 1 : Math.floor(Math.random() * seg.n);
+  // Find a spot that's free and doesn't fill every lane; failing that, try further up the road.
+  let seg = findSegment(z), lane = seg.n - 1;
+  for (let k = 0; k < 6 && z < (segments.length - 20) * SEG; k++, z += 2 * WALL * SEG) {
+    seg = findSegment(z);
+    const opts = slow ? [seg.n - 1] : shuffle([...Array(seg.n).keys()]);
+    const ok = opts.find((l) => spotFree(seg, dir, l, z));
+    lane = ok ?? opts[0];
+    if (ok !== undefined) break;
+  }
   const base = MAX * (m.truck ? 0.28 + Math.random() * 0.1 : slow ? 0.33 + Math.random() * 0.1 : 0.42 + Math.random() * 0.22);
   const spr = dir > 0 ? m.rear : m.front;
   return {
@@ -403,6 +415,49 @@ function spawnTraffic() {
   cars = [];
   const n = trafficCount();
   for (let i = 0; i < n; i++) cars.push(makeCar(PLAYER_Z + (40 + (i * 520) / n + Math.random() * 20) * SEG));
+}
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const isPassing = (c) => c.side !== c.dir || c.lane !== c.home;
+
+// Cars in lane (side, lane) within WALL segments of z (all of them, or only those not overtaking).
+function laneCars(seg, side, lane, z, self, settledOnly) {
+  const x = laneX(seg, side, lane), out = [];
+  for (const o of cars) {
+    if (o === self || o.state !== 'drive' || Math.abs(o.offset - x) > 0.6) continue;
+    if (settledOnly && isPassing(o)) continue;
+    if (Math.abs(o.z - z) < WALL * SEG) out.push(o);
+  }
+  return out;
+}
+
+// If a car at (side, lane, z) completes a wall across its carriageway, the cars it walls in with.
+function wallWith(seg, side, lane, z, self, settledOnly) {
+  if (seg.n < 2) return null;
+  const all = [];
+  for (let l = 0; l < seg.n; l++) {
+    if (l === lane) continue;
+    const here = laneCars(seg, side, l, z, self, settledOnly);
+    if (!here.length) return null;
+    all.push(...here);
+  }
+  return all;
+}
+
+// A spawn spot: nobody right there, and it leaves at least one lane open.
+function spotFree(seg, side, lane, z) {
+  const x = laneX(seg, side, lane);
+  for (const o of cars) {
+    if (o.state === 'drive' && Math.abs(o.offset - x) < 0.6 && Math.abs(o.z - z) < 4 * SEG) return false;
+  }
+  return !wallWith(seg, side, lane, z);
 }
 
 // The player, as traffic sees it.
@@ -503,9 +558,22 @@ function updateCars(dt) {
       for (const o of cars) look(o);
       look(me);
 
-      const passing = c.side !== c.dir || c.lane !== c.home;
-      let target = c.base * (passing ? 1.15 : 1);
-      if (lead && leadD < 12 * SEG) {
+      const passing = isPassing(c);
+      // Overtakes are quick, and quicker still with the player closing in from behind.
+      const relMe = (c.z - me.z) * c.dir;
+      const pressed = passing && c.dir > 0 && relMe > 0 && relMe < 60 * SEG && me.speed > c.speed * 1.15;
+      let target = passing ? Math.min(c.base * (pressed ? 1.6 : 1.4), MAX * 0.9) : c.base;
+      const blocked = lead && leadD < 12 * SEG;
+      if (!passing) {
+        // Ordinary traffic that has drifted abreast across every lane breaks it up:
+        // the slowest drops back, the quickest pulls ahead. (Overtakers may block briefly.)
+        const wall = wallWith(seg, c.side, c.lane, c.z, c, true);
+        if (wall) {
+          if (wall.every((o) => c.base <= o.base)) target *= 0.75;
+          else if (!blocked && wall.every((o) => c.base > o.base)) target = c.base * 1.3;
+        }
+      }
+      if (blocked) {
         target = Math.min(target, lead.speed * (leadD < 4 * SEG ? 0.85 : 1));
         if (c.cool <= 0 && !lead.player && c.base > lead.speed * 1.08) tryOvertake(c, seg, ahead);
       }
@@ -515,13 +583,13 @@ function updateCars(dt) {
       if (passing) {
         c.passT += dt;
         const back = c.side !== c.dir ? 0 : -3;
-        if ((c.passT > 1.2 && laneClear(c, seg, c.dir, c.home, back - 3, 5)) || c.passT > 8) {
-          if (c.side !== c.dir || Math.random() < 0.7) { c.side = c.dir; c.lane = Math.min(c.home, seg.n - 1); }
+        if ((c.passT > (pressed ? 0.5 : 1.2) && laneClear(c, seg, c.dir, c.home, back - 3, 5)) || c.passT > 5) {
+          if (c.side !== c.dir || pressed || Math.random() < 0.7) { c.side = c.dir; c.lane = Math.min(c.home, seg.n - 1); }
           else c.home = c.lane; // happy to stay in this lane
           c.cool = 3 + Math.random() * 7;
         }
       }
-      c.speed = lerp(c.speed, target, dt * (target < c.speed ? 3 : 1.2));
+      c.speed = lerp(c.speed, target, dt * (target < c.speed ? 3 : passing ? 2.5 : 1.2));
       c.z += c.dir * c.speed * dt;
       c.cool -= dt;
       const tx = laneX(seg, c.side, c.lane);
@@ -796,10 +864,17 @@ function update(dt) {
   const slope = (seg.p2.world.y - seg.p1.world.y) / SEG;
   speed -= slope * MAX * 0.12 * dt;
 
-  const offroad = Math.abs(playerX) > seg.hw;
-  if (offroad) {
-    if (speed > OFF_LIMIT) speed -= OFF_DECEL * dt;
-    if (speed > 400) {
+  // The shoulder (rumble strip) costs a little top speed; past it is proper off-road.
+  const edge = Math.abs(playerX) - seg.hw;
+  const offroad = edge > SHOULDER;
+  const shoulder = edge > 0 && !offroad;
+  if (shoulder) {
+    if (speed > SHOULDER_LIMIT) speed -= SHOULDER_DECEL * dt;
+    shake = Math.max(shake, 1.2 * sp);
+  }
+  if (edge > 0) {
+    if (offroad && speed > OFF_LIMIT) speed -= OFF_DECEL * dt;
+    if (offroad && speed > 400) {
       shake = Math.max(shake, 2 * sp);
       if (Math.random() < 0.6) spawnDust();
     }
@@ -847,15 +922,22 @@ function update(dt) {
     for (const c of cars) {
       if (c.state !== 'drive') continue;
       const relNow = c.z - pz, relPrev = c.zp - pzPrev;
-      // Overtook a car going our way: a little turbo for the trouble.
-      if (c.dir > 0 && relPrev > 0 && relNow <= 0 && Math.abs(c.offset - playerX) < 1.1) turbo = Math.min(1, turbo + 0.04);
-      if (c.dir < 0 && relPrev > 0 && relNow <= 0 && Math.abs(c.offset - playerX) < 1.2) sound.swish();
+      if (relPrev > 0 && relNow <= 0) {
+        // Overtook a car going our way: a little turbo for the trouble.
+        if (c.dir > 0 && Math.abs(c.offset - playerX) < 1.1) turbo = Math.min(1, turbo + 0.04);
+        if (c.dir < 0 && Math.abs(c.offset - playerX) < 1.2) sound.swish();
+        // Threaded past it with paint to spare: near miss.
+        const gap = Math.abs(c.offset - playerX) - (PLAYER_W + c.w) / 2;
+        if (gap < NEAR && !overlap(playerX, PLAYER_W, c.offset, c.w, 0.8)) nearMiss(c);
+      }
       if (invuln > 0) continue;
       if (Math.max(relNow, relPrev) <= -c.len || Math.min(relNow, relPrev) >= PLEN) continue;
       if (!overlap(playerX, PLAYER_W, c.offset, c.w, 0.8)) continue;
       // Lorries don't give: hit one from any direction and you're the one who wipes out.
       if (c.dir < 0 || c.truck) { wipeout(c); break; }
       if (relPrev > PLEN * 0.4 && speed > c.speed) { rearEnd(c); break; }
+      // Side-swipe under turbo: you barge them out of the way and keep your speed.
+      if (boosting) { shove(c); continue; }
       // side-swipe: bounce apart
       playerX += playerX < c.offset ? -0.06 : 0.06;
       speed *= 0.9;
@@ -885,7 +967,8 @@ function update(dt) {
   sound.engine(rpm, gas ? 1 : 0, audible);
   const skidAmt = wipeT > 0 || Math.abs(seg.curve) * s2 > 2.6 || (Math.abs(steerVal) > 0.8 && s2 > 0.85 && Math.abs(seg.curve) > 1.5) ? 1 : 0;
   sound.skid(audible && !offroad ? skidAmt * Math.max(s2, wipeT > 0 ? 0.8 : 0) : 0);
-  sound.rumble(audible && offroad ? s2 : 0);
+  sound.rumble(audible && edge > 0 ? s2 * (offroad ? 1 : 0.5) : 0);
+  nearT = Math.max(0, nearT - dt);
 
   if (playing) {
     timeLeft -= dt;
@@ -931,6 +1014,38 @@ function rearEnd(c) {
   const sd = c.offset >= playerX - 0.05 ? 1 : -1;
   c.vx = sd * (2.4 + Math.random() * 1.2);
   c.vr = sd * (2 + Math.random() * 2);
+}
+
+// Barging a car aside under turbo: it spins off the road, you carry on.
+function shove(c) {
+  const sd = c.offset >= playerX ? 1 : -1;
+  c.state = 'knocked';
+  c.kz = c.speed;
+  c.vx = sd * (2.2 + Math.random() * 1.2);
+  c.vr = sd * (1.5 + Math.random() * 1.5);
+  sound.bump();
+  shake = Math.max(shake, 6);
+  sparks(10, sd);
+  score += 300;
+}
+
+// Near misses: turbo and points, more for oncoming cars and lorries, chained if you keep it up.
+const NEAR = 0.15;      // clearance (road units) that counts as a near miss
+let nearT = 0, nearChain = 0;
+function nearMiss(c) {
+  if (state !== 'playing') return;
+  const big = c.dir < 0 || c.truck;
+  turbo = Math.min(1, turbo + (big ? 0.12 : 0.07));
+  nearChain = nearT > 0 ? Math.min(nearChain + 1, 9) : 1;
+  nearT = 2.5;
+  const pts = (big ? 1000 : 500) * nearChain;
+  score += pts;
+  sound.swish();
+  const el = $('near');
+  el.textContent = `NEAR MISS${nearChain > 1 ? ' x' + nearChain : ''} +${pts}`;
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
 }
 
 // Head-on with oncoming traffic: total wipeout.

@@ -6,9 +6,11 @@ A sunset arcade road racer that runs in the browser. It uses plain HTML, CSS and
 
 - **Goal:** reach each checkpoint before the timer runs out. Each checkpoint adds time.
 - **Roads:** US highways, so you drive on the right. Each stage mixes 2-lane roads (one lane each way, dashed yellow centre), 4-lane undivided roads, divided highways (2 + 2 with a central barrier) and freeways (3 + 3 with a central barrier).
-- **Traffic:** cars and semis mostly keep to their lanes. Faster drivers now and then overtake slower ones, either in the next lane or, on 2-lane roads, by pulling into the oncoming lane.
-- **Crashes:** hit an oncoming car, or a lorry from any direction, and you wipe out (the lorry doesn't budge). Rear-end a car going your way and you lose almost all your speed while it gets knocked off the road. Even a side-swipe costs you real speed. Scraping the central barrier slows you down.
-- **Turbo:** hold turbo for a big burst of speed. You need at least a quarter of the gauge to start a boost, but once going it can run all the way down. The gauge refills slowly, gets a little for each car you pass, and gets a big top-up at each checkpoint.
+- **Traffic:** cars and semis mostly keep to their lanes. Ordinary traffic never fills every lane at once, so there's always a way through. Faster drivers now and then overtake slower ones, either in the next lane or, on 2-lane roads, by pulling into the oncoming lane. Overtakes can block the road for a moment, but they're quick, and drivers hurry to finish and pull back in when you come up fast behind them.
+- **Crashes:** hit an oncoming car, or a lorry from any direction, and you wipe out (the lorry doesn't budge). Rear-end a car going your way and you lose almost all your speed while it gets knocked off the road. Even a side-swipe costs you real speed, unless you're on turbo: then you barge the car off the road and keep going. Scraping the central barrier slows you down.
+- **Turbo:** hold turbo for a big burst of speed. You need at least a quarter of the gauge to start a boost, but once going it can run all the way down. The gauge refills slowly, gets a little for each car you pass, more for near misses, and gets a big top-up at each checkpoint.
+- **Near misses:** pass a car with paint to spare for turbo and points. Oncoming cars and lorries are worth more, and near misses in quick succession chain into a multiplier.
+- **Shoulder:** the rumble strip at the road edge is drivable. It holds you to about 80% of top speed. Beyond it is proper off-road, which slows you hard.
 - **Routes:** just before every checkpoint the road forks. Take the **left** or **right** lanes of your side as you pass the signs to choose the next stage. Right-hand routes are tougher. There are 5 stages and 15 themed regions.
 - **Don't:** hit traffic or roadside objects, or take curves too fast. The road pushes you outward.
 
