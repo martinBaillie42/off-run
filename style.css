@@ -354,36 +354,46 @@ button { font-family: inherit; font-style: inherit; font-weight: inherit; touch-
 .times div span:last-child { color: var(--amber); font-variant-numeric: tabular-nums; }
 
 /* Landscape always: on a touch device held upright the whole page is turned a quarter turn
-   (JS sizes and places body), so the game plays sideways without asking for a rotation. The
-   safe-area insets turn with it: the page's top is the screen's right edge, its left the top. */
-body.rotated {
-  inset: auto;
-  top: 0;
-  transform-origin: 0 0;
-  transform: rotate(90deg);
-  --sat: env(safe-area-inset-right, 0px);
-  --sab: env(safe-area-inset-left, 0px);
-  --sal: env(safe-area-inset-top, 0px);
-  --sar: env(safe-area-inset-bottom, 0px);
+   clockwise, so the game plays sideways without asking for a rotation. This is pure CSS so it
+   is in place from the very first frame; JS reads the same media query and refines the size.
+   The safe-area insets turn with the page: its top is the screen's right edge, its left the
+   top, and a vh-sized length becomes a vw. */
+@media (orientation: portrait) and (pointer: coarse) {
+  body {
+    inset: auto;
+    top: 0;
+    left: 100vw;
+    width: 100vh;
+    width: 100dvh;
+    height: 100vw;
+    transform-origin: 0 0;
+    transform: rotate(90deg);
+    --vh: 1vw;
+    --sat: env(safe-area-inset-right, 0px);
+    --sab: env(safe-area-inset-left, 0px);
+    --sal: env(safe-area-inset-top, 0px);
+    --sar: env(safe-area-inset-bottom, 0px);
+  }
+  .screen { touch-action: pan-x pan-y; }
 }
-body.rotated .screen { touch-action: pan-x pan-y; }
-body.touch #kbHint { display: none; }
+@media (pointer: coarse) { #kbHint { display: none; } }
 
-/* Short screens. A class set from JS rather than a media query: media queries see the
-   unrotated viewport, so they would get a turned phone wrong. */
-body.compact .logo { font-size: 58px; }
-body.compact .kana { margin-top: 10px; font-size: 11px; }
-body.compact .tag { margin: 2px 0 6px; }
-body.compact .big-btn { padding: 7px 40px; font-size: 22px; margin: 4px auto 8px; }
-body.compact .row { margin: 4px 0 6px; gap: 8px; }
-body.compact .chip { padding: 5px 13px; font-size: 12px; }
-body.compact .hint { margin: 3px auto; font-size: 11px; }
-body.compact .hud-block.right { padding-right: 64px; }
-body.compact .val.big { font-size: 40px; }
-body.compact h2 { font-size: 34px; margin-bottom: 4px; }
-body.compact .map { margin: 4px 0; }
-body.compact .res-score { font-size: 28px; }
-body.compact .res-body { display: flex; align-items: center; justify-content: center; gap: 22px; }
-body.compact .res-body .times { flex: 1; margin: 0; }
-body.compact .best { margin: 2px 0; font-size: 14px; }
-body.compact #title::before, body.compact #title::after, body.compact #results::before, body.compact #results::after { height: calc(3 * var(--vh, 1vh)); }
+/* Short screens, including a turned phone (whose page height is the screen's width). */
+@media (max-height: 430px), (orientation: portrait) and (pointer: coarse) and (max-width: 430px) {
+  .logo { font-size: 58px; }
+  .kana { margin-top: 10px; font-size: 11px; }
+  .tag { margin: 2px 0 6px; }
+  .big-btn { padding: 7px 40px; font-size: 22px; margin: 4px auto 8px; }
+  .row { margin: 4px 0 6px; gap: 8px; }
+  .chip { padding: 5px 13px; font-size: 12px; }
+  .hint { margin: 3px auto; font-size: 11px; }
+  .hud-block.right { padding-right: 64px; }
+  .val.big { font-size: 40px; }
+  h2 { font-size: 34px; margin-bottom: 4px; }
+  .map { margin: 4px 0; }
+  .res-score { font-size: 28px; }
+  .res-body { display: flex; align-items: center; justify-content: center; gap: 22px; }
+  .res-body .times { flex: 1; margin: 0; }
+  .best { margin: 2px 0; font-size: 14px; }
+  #title::before, #title::after, #results::before, #results::after { height: calc(3 * var(--vh, 1vh)); }
+}

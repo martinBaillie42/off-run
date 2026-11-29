@@ -75,6 +75,7 @@ let W = 0, H = 0, xk = 0, yk = 0, cy = 0;
 let X0 = 0, Y0 = 0, X1 = 0, Y1 = 0;
 // Page size in CSS pixels, and whether the page is turned a quarter turn to stay landscape.
 let pageW = innerWidth, pageH = innerHeight, pageRotated = false;
+const ROTATE_MQ = matchMedia('(orientation: portrait) and (pointer: coarse)');
 const sound = new AudioSys();
 
 // ---------------------------------------------------------------------------
@@ -1420,18 +1421,17 @@ function drawPlayer(pSeg) {
 // Resize
 // ---------------------------------------------------------------------------
 function resize() {
-  // Landscape always: a touch device held upright gets the page turned a quarter turn
-  // clockwise, so the game is laid out and played as landscape either way.
-  pageRotated = isTouch && innerHeight > innerWidth;
+  // Landscape always: style.css turns the page a quarter turn clockwise on a touch device held
+  // upright (from the first frame, before this runs). Read the same media query so input and
+  // tilt agree with it, and pin the exact size (100vh can overshoot in a Safari tab).
+  pageRotated = ROTATE_MQ.matches;
   const bs = document.body.style;
-  document.body.classList.toggle('rotated', pageRotated);
   bs.left = pageRotated ? innerWidth + 'px' : '';
   bs.width = pageRotated ? innerHeight + 'px' : '';
   bs.height = pageRotated ? innerWidth + 'px' : '';
   pageW = pageRotated ? innerHeight : innerWidth;
   pageH = pageRotated ? innerWidth : innerHeight;
-  document.body.style.setProperty('--vh', pageH / 100 + 'px');
-  document.body.classList.toggle('compact', pageH <= 430);
+  bs.setProperty('--vh', pageH / 100 + 'px');
   const vw = pageW, vh = pageH;
   const s = Math.max(vw, vh) / LONG_SIDE;
   W = Math.round(vw / s);
@@ -1472,6 +1472,7 @@ function goLandscape() {
   lockLandscape();
 }
 addEventListener('resize', resize);
+ROTATE_MQ.addEventListener && ROTATE_MQ.addEventListener('change', resize);
 addEventListener('orientationchange', () => setTimeout(resize, 200));
 
 // ---------------------------------------------------------------------------
