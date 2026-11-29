@@ -1404,7 +1404,6 @@ function overtake(c) {
   c.scored = true;
   if (state !== 'playing') return;
   score += PTS_PASS;
-  callout(`OVERTAKE +${PTS_PASS}`, 'small', 0);
 }
 
 // Each collision costs points once: per car hit, and at most once a second for roadside objects.

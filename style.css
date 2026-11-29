@@ -109,7 +109,7 @@ body { position: fixed; inset: 0; }
 }
 #pauseBtn:active { background: var(--red); }
 
-#speedo { text-align: center; width: 190px; }
+#speedo { position: relative; text-align: center; width: 190px; }
 .speedrow { display: flex; align-items: baseline; justify-content: center; gap: 6px; }
 #speed { font-size: 36px; font-variant-numeric: tabular-nums; min-width: 72px; text-align: right; color: var(--paper); }
 .unit { font-size: 11px; letter-spacing: 2px; color: var(--amber); }
@@ -143,7 +143,7 @@ body { position: fixed; inset: 0; }
 
 #fork {
   position: absolute;
-  top: calc(var(--sat) + 92px);
+  top: calc(var(--sat) + 112px);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -184,27 +184,27 @@ body { position: fixed; inset: 0; }
 /* with touch controls, cap the width so the centred band never reaches the button column */
 .touch #msg { max-width: calc(100% - 2 * (var(--sar) + 16px + var(--tb) + 14px)); font-size: clamp(22px, 6vmin, 52px); }
 
-/* near-miss callout: a small amber tag that kicks up and fades */
+/* near-miss / crash points: a small tag just under the speedo that flashes up and fades */
 #near {
   position: absolute;
-  top: 56%;
-  left: 0; right: 0;
+  top: calc(100% + 5px);
+  left: -40px; right: -40px;
   text-align: center;
-  font-size: clamp(14px, 3.6vmin, 26px);
+  white-space: nowrap;
+  font-size: 13px;
   letter-spacing: 1px;
   color: var(--amber);
-  text-shadow: var(--cel);
+  text-shadow: var(--outline);
   opacity: 0;
   pointer-events: none;
 }
-#near.pop { animation: nearPop .9s ease-out forwards; }
-#near.small { font-size: clamp(11px, 2.6vmin, 18px); color: var(--paper); }
-#near.bad { color: var(--red); font-size: clamp(16px, 4.2vmin, 30px); }
+#near.pop { animation: nearPop 1.1s ease-out forwards; }
+#near.bad { color: var(--red); }
 @keyframes nearPop {
-  0% { opacity: 0; transform: translateY(10px) scale(.8) skewY(-3deg); }
-  15% { opacity: 1; transform: translateY(0) scale(1.08) skewY(-3deg); }
-  70% { opacity: 1; transform: translateY(-6px) scale(1) skewY(-3deg); }
-  100% { opacity: 0; transform: translateY(-14px) scale(1) skewY(-3deg); }
+  0% { opacity: 0; transform: translateY(-3px); }
+  12% { opacity: 1; transform: translateY(0); }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 /* ---------------- Touch controls ---------------- */
