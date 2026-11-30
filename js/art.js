@@ -705,79 +705,236 @@ function shadowAndTires(g, w, h, tw, th, inset) {
   g.fillRect(w - inset - tw, h - th - 2, tw, th);
 }
 
-// Player: an original low wedge convertible. turn: -1,0,1  brake: bool
-function drawPlayer(turn, brake) {
+// Player: an original wide-hipped sports coupé, finished like a glossy cel-shaded CG racer: hard
+// sky reflections and white glints on the paint, tinted glass with a roll cage behind it, a
+// ducktail with a third brake light, full-width LED tail lights, a carbon diffuser with burnt
+// titanium tips and an offset twin stripe. turn: -1,0,1  brake: bool.
+// flat: part colours only (no reflections, glints or livery). The linework pass traces that
+// version, so panels and parts get outlines but reflections and decals stay clean.
+function drawPlayer(turn, brake, flat = false) {
   const W = 160, H = 74;
   const [c, g] = canvas(W, H);
-  const main = '#ff2e88', light = '#ff6fae', dark = '#b3155c';
-  const s = -turn * 4;
-  g.fillStyle = 'rgba(0,0,0,0.38)';
+  const P = {
+    base: '#f42a83', lit: '#ff64a6', top: '#ffa6cb', low: '#b5155e', dark: '#80104a', glint: '#fff3f8',
+    glass: '#161a30', cage: '#353954',
+    stripe: '#27e2ff', stripeTop: '#a8f5ff', stripeLow: '#16a6c8',
+    trim: '#17151d', trim2: '#2e2b37', lens: '#2c0713',
+  };
+  const deco = !flat;
+  const s = -turn * 4, sm = s * 0.55; // body roll: the roof leans out of the turn more than the deck
+  const tx = turn * 1.5;
+  const path = (pts, dx = 0) => {
+    const p = new Path2D();
+    p.moveTo(pts[0][0] + dx, pts[0][1]);
+    for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0] + dx, pts[i][1]);
+    p.closePath();
+    return p;
+  };
+  const mirror = (pts) => pts.map(([x, y]) => [160 - x, y]);
+  const fill = (p, col) => { g.fillStyle = col; g.fill(p); };
+  const rect = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const clipTo = (p, fn) => { g.save(); g.clip(p); fn(); g.restore(); };
+  const glow = (col, blur) => { g.shadowColor = col; g.shadowBlur = blur * RES; };
+  const noGlow = () => { g.shadowBlur = 0; };
+
+  const bodyPath = (dx = 0) => {
+    const p = new Path2D();
+    p.moveTo(20 + dx, 31);
+    p.lineTo(140 + dx, 31);
+    p.quadraticCurveTo(151 + dx, 32, 154 + dx, 38);
+    p.quadraticCurveTo(157 + dx, 44, 156.5 + dx, 52);
+    p.quadraticCurveTo(156 + dx, 62, 149 + dx, 66);
+    p.lineTo(11 + dx, 66);
+    p.quadraticCurveTo(4 + dx, 62, 3.5 + dx, 52);
+    p.quadraticCurveTo(3 + dx, 44, 6 + dx, 38);
+    p.quadraticCurveTo(9 + dx, 32, 20 + dx, 31);
+    p.closePath();
+    return p;
+  };
+  const cabPath = (dx = 0) => {
+    const p = new Path2D();
+    p.moveTo(33 + sm + dx, 32);
+    p.lineTo(47 + s + dx, 9.5);
+    p.quadraticCurveTo(50 + s + dx, 5.2, 58 + s + dx, 5);
+    p.lineTo(102 + s + dx, 5);
+    p.quadraticCurveTo(110 + s + dx, 5.2, 113 + s + dx, 9.5);
+    p.lineTo(127 + sm + dx, 32);
+    p.closePath();
+    return p;
+  };
+  // offset twin stripe, coloured by how much sky each band of the body faces
+  const stripes = (y0, y1, col, dx = 0) => {
+    rect(61 + dx, y0, 10, y1 - y0, col);
+    rect(73.5 + dx, y0, 2.5, y1 - y0, col);
+  };
+
+  // ground shadow
+  g.fillStyle = 'rgba(0,0,0,0.4)';
   g.beginPath();
-  g.ellipse(80, 68, 78, 7, 0, 0, TAU);
+  g.ellipse(80, 69, 78, 5.5, 0, 0, TAU);
   g.fill();
-  g.fillStyle = '#121212';
-  g.fillRect(6 + turn * 2, 44, 24, 28);
-  g.fillRect(130 + turn * 2, 44, 24, 28);
-  g.fillStyle = '#2a2a2a';
-  for (let y = 47; y < 70; y += 5) {
-    g.fillRect(6 + turn * 2, y, 24, 2);
-    g.fillRect(130 + turn * 2, y, 24, 2);
+
+  // tyres
+  for (const x of [9, 129]) {
+    g.fillStyle = '#111115';
+    g.beginPath();
+    g.roundRect(x + tx, 50, 22, 22, 3);
+    g.fill();
+    if (deco) for (let y = 62; y < 71; y += 3) rect(x + tx + 2, y, 18, 1.2, '#26252c');
   }
-  // side panel sliver when turning
+  // underbody between the tyres
+  rect(24, 62, 112, 6, P.trim);
+
+  // flanks show on the outside of the turn: the lit left one, or the shaded right one
   if (turn) {
-    poly(g, turn > 0 ? [[4, 38], [10, 30], [10, 66], [4, 64]] : [[156, 38], [150, 30], [150, 66], [156, 64]], dark);
+    fill(bodyPath(-turn * 3), flat ? P.low : turn > 0 ? P.lit : P.dark);
+    fill(cabPath(-turn * 2.5), P.glass);
   }
-  poly(g, [[6, 40], [154, 40], [157, 60], [150, 68], [10, 68], [3, 60]], main);
-  poly(g, [[14 + s, 29], [146 + s, 29], [154, 40], [6, 40]], light);
-  // cyan accent stripes on deck
-  g.fillStyle = '#2ae8ff';
-  g.fillRect(70 + s, 30, 5, 10);
-  g.fillRect(85 + s, 30, 5, 10);
-  // windshield + occupants
-  g.fillStyle = 'rgba(160,230,255,0.45)';
-  poly(g, [[38 + s * 1.5, 29], [122 + s * 1.5, 29], [112 + s * 2, 9], [48 + s * 2, 9]], 'rgba(160,230,255,0.45)');
-  g.strokeStyle = '#1b1b1b';
-  g.lineWidth = 2;
-  g.strokeRect(48 + s * 2, 9, 64, 1);
-  g.fillStyle = '#1b1b1b';
-  g.fillRect(50 + s * 1.6, 18, 18, 12);
-  g.fillRect(94 + s * 1.6, 18, 18, 12);
-  g.fillStyle = '#2b1a10';
-  g.beginPath();
-  g.arc(59 + s * 1.8, 15, 8, 0, TAU);
-  g.fill();
-  g.fillStyle = '#ffffff';
-  g.fillRect(51 + s * 1.8, 8, 16, 4);
-  // mirrors
-  g.fillStyle = dark;
-  g.fillRect(24 + s, 26, 10, 6);
-  g.fillRect(126 + s, 26, 10, 6);
-  // taillight bar
-  g.fillStyle = '#3a0010';
-  g.fillRect(14, 44, 132, 9);
-  g.fillStyle = brake ? '#ff4060' : '#c4102c';
-  if (brake) {
-    g.shadowColor = '#ff2040';
-    g.shadowBlur = 10;
+
+  // body
+  const body = bodyPath();
+  fill(body, P.base);
+  if (deco) clipTo(body, () => {
+    rect(0, 31, 160, 9, P.lit); // the upper rear face tips up into the sky
+    const hz = new Path2D(); // hard horizon reflection across the lower body
+    hz.moveTo(0, 48.5);
+    hz.quadraticCurveTo(80, 54, 160, 48.5);
+    hz.lineTo(160, 70);
+    hz.lineTo(0, 70);
+    hz.closePath();
+    fill(hz, P.low);
+    const sky = new Path2D(); // bright sky band just above that horizon
+    sky.moveTo(0, 46.6);
+    sky.quadraticCurveTo(80, 52.1, 160, 46.6);
+    sky.lineTo(160, 48.5);
+    sky.quadraticCurveTo(80, 54, 0, 48.5);
+    sky.closePath();
+    fill(sky, P.top);
+    // haunch tops catch the most sky; the left one faces the light
+    const haunch = [[2, 47], [4, 39], [11, 33], [22, 31], [42, 31], [31, 34.5], [16, 37.5], [7, 43]];
+    fill(path(haunch), P.top);
+    fill(path(mirror(haunch)), P.lit);
+    stripes(29, 40, P.stripeTop, sm * 0.3);
+    stripes(40, 49.5, P.stripe, sm * 0.3);
+    stripes(49.5, 57, P.stripeLow, sm * 0.3);
+    // glints: a crescent along the left shoulder and a dash on the right
+    fill(path([[4.5, 42], [8, 35.5], [15, 32.3], [25, 31.4], [14, 33.8], [7.5, 38.5]]), P.glint);
+    fill(path([[136, 32.2], [143, 32.4], [140, 33.4], [134, 33.3]]), P.glint);
+    fill(path([[146, 33.4], [150.5, 35.6], [152.5, 39], [149, 36.4]]), P.glint);
+    rect(30, 34.4, 100, 0.7, P.top); // sharp reflection just under the lip shadow
+    rect(14, 55.2, 132, 0.8, P.lit); // bumper top edge
+  });
+
+  // mirrors (behind the cabin)
+  for (const m of [1, -1]) {
+    const pts = [[23, 24.5], [35, 23.2], [36.5, 29], [24.5, 29.4]].map(([x, y]) => [80 + (x - 80) * m + s * 0.8, y]);
+    fill(path(pts), P.base);
+    if (deco) {
+      fill(path([pts[0], pts[1], [pts[1][0], 24.8], [pts[0][0], 25.8]]), m > 0 ? P.top : P.lit);
+      fill(path([[pts[3][0], 28], [pts[2][0], 27.6], pts[2], pts[3]]), P.dark);
+    }
   }
-  g.fillRect(16, 46, 40, 5);
-  g.fillRect(104, 46, 40, 5);
-  g.fillRect(60, 47, 40, 3);
-  g.shadowBlur = 0;
-  // plate + diffuser + exhausts
-  g.fillStyle = '#f3f3f3';
-  g.fillRect(66, 55, 28, 9);
-  g.fillStyle = '#333';
-  g.font = 'bold 7px sans-serif';
-  g.textAlign = 'center';
-  g.fillText('OFF-RUN', 80, 62);
-  g.fillStyle = '#1e1e1e';
-  g.fillRect(12, 64, 136, 5);
-  g.fillStyle = '#888';
-  g.beginPath();
-  g.arc(36, 66, 3, 0, TAU);
-  g.arc(124, 66, 3, 0, TAU);
-  g.fill();
+
+  // cabin
+  const cab = cabPath();
+  fill(cab, P.base);
+  if (deco) clipTo(cab, () => {
+    rect(0, 4, 160, 4, P.top); // the roof reflects the sky
+    fill(path([[33 + sm, 32], [47 + s, 9.5], [50 + s, 9.5], [36.5 + sm, 32]]), P.top);
+    fill(path([[123.5 + sm, 32], [110 + s, 9.5], [113 + s, 9.5], [127 + sm, 32]]), P.low);
+    stripes(4, 10.5, P.stripeTop, s);
+    fill(path([[54 + s, 5.4], [59.5 + s, 5.4], [58 + s, 7.4], [52.5 + s, 7.4]]), P.glint);
+    fill(path([[80 + s, 5.4], [84 + s, 5.4], [82.5 + s, 7.4], [78.5 + s, 7.4]]), P.glint);
+  });
+
+  // rear glass: tint, roll cage and helmet behind it, a sticker banner and sky streaks on it
+  const glass = path([[43.5 + sm, 29.5], [55 + s, 10.2], [105 + s, 10.2], [116.5 + sm, 29.5]]);
+  fill(glass, P.glass);
+  if (deco) clipTo(glass, () => {
+    const k = s * 0.8;
+    g.fillStyle = '#0b0c17';
+    g.beginPath();
+    g.ellipse(64 + k, 21, 6, 6.5, 0, 0, TAU); // driver's helmet
+    g.fill();
+    g.beginPath();
+    g.roundRect(88 + k, 17, 13, 11, 3); // passenger headrest
+    g.fill();
+    g.strokeStyle = P.cage;
+    g.lineWidth = 1.1;
+    g.beginPath(); // main hoop and diagonal
+    g.moveTo(49 + k, 30); g.lineTo(57 + k, 15); g.lineTo(103 + k, 15); g.lineTo(111 + k, 30);
+    g.moveTo(57 + k, 15.5); g.lineTo(108 + k, 29);
+    g.stroke();
+    rect(0, 10.2, 160, 4, '#0a0b14');
+    g.fillStyle = P.stripe;
+    g.font = 'bold 3.6px sans-serif';
+    g.textAlign = 'center';
+    g.fillText('OFF-RUN', 80 + s, 13.5);
+    g.fillStyle = 'rgba(175,180,235,0.4)';
+    g.fill(path([[63 + s, 14.2], [75 + s, 14.2], [62 + sm, 29.5], [50 + sm, 29.5]]));
+    g.fill(path([[79 + s, 14.2], [82 + s, 14.2], [69 + sm, 29.5], [66 + sm, 29.5]]));
+  });
+
+  // ducktail: a lip kicking up off the deck, its shadow under it, third brake light in it
+  fill(path([[25, 31.4], [29, 29.2], [131, 29.2], [135, 31.4]]), P.base);
+  if (deco) {
+    rect(29.5, 29.2, 101, 0.8, P.glint);
+    stripes(29.2, 31.4, P.stripeTop, sm * 0.3);
+  }
+  rect(26, 31.4, 108, 2, P.dark);
+  if (brake && deco) glow('#e0001c', 3);
+  rect(70, 31.8, 20, 1.2, brake && deco ? '#ffd0d8' : '#4a0816');
+  noGlow();
+
+  // tail lights: smoked lenses, LED strips, and a full-width bar between them
+  const lens = [[7, 38.5], [50, 36.5], [56, 38.6], [52, 43.5], [14, 45.5], [6, 43]];
+  const ledTop = [[9, 39], [50, 37.4], [54, 38.8], [51, 39.8], [10, 40.6]];
+  const ledIn = [[15, 42.6], [46, 41.3], [48, 42.3], [17, 43.9]];
+  // braking lights the whole lens and turns the LED strips white-hot
+  const lit = brake && deco, red = lit ? '#fff0f3' : '#e3173b';
+  for (const flip of [false, true]) {
+    const f = (pts) => path(flip ? mirror(pts) : pts);
+    if (lit) glow('#e0001c', 3);
+    fill(f(lens), lit ? '#ff1636' : P.lens);
+    noGlow();
+    if (deco) {
+      fill(f(ledTop), red);
+      fill(f(ledIn), lit ? '#ffa3b2' : '#a8102c');
+    }
+  }
+  if (lit) glow('#e0001c', 3);
+  rect(55, 38.4, 50, 3, lit ? '#ff1636' : P.lens);
+  noGlow();
+  if (deco) rect(55.5, 39.2, 49, 1.3, red);
+
+  // number plate in its recess
+  rect(65, 44.5, 30, 11, P.dark);
+  rect(67, 46, 26, 8, '#f1f1f4');
+  if (deco) {
+    g.fillStyle = '#2a2a33';
+    g.font = 'bold 5.6px sans-serif';
+    g.textAlign = 'center';
+    g.fillText('OFF-RUN', 80, 52);
+  }
+
+  // carbon diffuser, fog light, reflectors and burnt titanium exhaust tips
+  fill(path([[23, 57], [137, 57], [141, 66], [19, 66]]), P.trim);
+  if (deco) for (const x of [50, 60, 70, 90, 100, 110]) rect(x + (x - 80) * 0.03, 57.5, 1.3, 8.5, P.trim2);
+  rect(76, 58, 8, 2.2, '#5c0a1a');
+  rect(9, 53, 9, 1.6, '#86101f');
+  rect(142, 53, 9, 1.6, '#86101f');
+  for (const [ex, ey] of PLAYER_EXHAUSTS) {
+    const x = ex * W, y = ey * H;
+    g.fillStyle = '#c9c9d6';
+    g.beginPath(); g.roundRect(x - 6, y - 3.4, 12, 6.8, 3.4); g.fill();
+    if (deco) {
+      g.fillStyle = '#6b5ac0';
+      g.beginPath(); g.roundRect(x - 4.8, y - 2.5, 9.6, 5, 2.5); g.fill();
+    }
+    g.fillStyle = '#0c0b11';
+    g.beginPath(); g.roundRect(x - 4, y - 1.8, 8, 3.6, 1.8); g.fill();
+    if (deco) rect(x - 4, y - 3.1, 4, 0.7, '#f4f4fa');
+  }
   return c;
 }
 
@@ -785,10 +942,14 @@ let playerCache = null;
 export function playerSprites() {
   if (playerCache) return playerCache;
   playerCache = {};
-  for (const t of [-1, 0, 1]) for (const b of [0, 1]) playerCache[t + ':' + b] = fxSprite(drawPlayer(t, !!b));
+  for (const t of [-1, 0, 1]) for (const b of [0, 1]) {
+    playerCache[t + ':' + b] = fxSprite(drawPlayer(t, !!b), { lines: drawPlayer(t, !!b, true) });
+  }
   return playerCache;
 }
 export const PLAYER_WW = 880;
+// Exhaust tips as fractions of the player sprite, for the boost flames.
+export const PLAYER_EXHAUSTS = [[37 / 160, 62 / 74], [123 / 160, 62 / 74]];
 
 function drawSedan(col) {
   const W = 140, H = 82;

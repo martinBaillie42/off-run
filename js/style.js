@@ -126,13 +126,16 @@ function dilate(m, w, h, r) {
 
 // Mature cel animation: hard two-tone shading (cool shadow side, warm rim light from the
 // upper left), lightness flattened to flat paint, and a thin dark line on colour edges.
-function animeSprite(src, lineW) {
+// opts.lines: a same-size canvas to trace the linework from instead of src (e.g. a version
+// without reflections, so only real part edges get outlined).
+function animeSprite(src, lineW, opts = {}) {
   const [c, g] = canvas(src.width, src.height);
   g.drawImage(src, 0, 0);
   const [, img] = pixels(c);
   const d = img.data, w = c.width, h = c.height;
   const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 110;
-  const lines = dilate(edgeMask(d, w, h, 80), w, h, lineW - 1);
+  const ld = opts.lines ? pixels(opts.lines)[1].data : d;
+  const lines = dilate(edgeMask(ld, w, h, 80), w, h, lineW - 1);
   const k = Math.max(2, Math.round(Math.min(w, h) * 0.16));
   const rim = Math.max(1, Math.round(k * 0.18));
   const out = new Uint8ClampedArray(d);
@@ -215,8 +218,8 @@ function animeClouds(c, theme) {
   }
 }
 
-export function fxSprite(src) {
-  return animeSprite(src, (src.width / RES > 200 ? 2 : 1) * RES);
+export function fxSprite(src, opts) {
+  return animeSprite(src, (src.width / RES > 200 ? 2 : 1) * RES, opts);
 }
 
 export function fxLayer(c) {

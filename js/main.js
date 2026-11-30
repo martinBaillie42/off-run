@@ -1,5 +1,5 @@
 import {
-  THEMES, PYRAMID, getSprite, variantKey, playerSprites, PLAYER_WW, carModels,
+  THEMES, PYRAMID, getSprite, variantKey, playerSprites, PLAYER_WW, PLAYER_EXHAUSTS, carModels,
   makeLayer, drawSky, rng, LAYER_W, LAYER_H,
 } from './art.js?v=__BUILD__';
 import { AudioSys, STATIONS } from './audio.js?v=__BUILD__';
@@ -2076,8 +2076,8 @@ function drawPlayer(pSeg) {
   ctx.drawImage(img, dx, dy, dw, dh);
   if (boosting) {
     // exhaust flames
-    for (const ex of [36 / 160, 124 / 160]) {
-      const fx = dx + dw * ex, fy = dy + dh * (66 / 74);
+    for (const [ex, ey] of PLAYER_EXHAUSTS) {
+      const fx = dx + dw * ex, fy = dy + dh * ey;
       const r = dw * (0.05 + Math.random() * 0.03);
       const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, r * 1.8);
       g.addColorStop(0, 'rgba(255,255,255,0.95)');
