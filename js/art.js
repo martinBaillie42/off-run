@@ -705,161 +705,162 @@ function shadowAndTires(g, w, h, tw, th, inset) {
   g.fillRect(w - inset - tw, h - th - 2, tw, th);
 }
 
-// Player: an original modern sports coupe in a glossy CG-anime finish: hard sky and ground
-// reflection bands, sharp white highlights, an LED light bar and a ducktail.
+// Player: an original compact red rear-drive 2+2 coupe with black trim, in a glossy CG-anime
+// finish: hard sky and ground reflection bands and sharp white highlights.
 // turn: -1,0,1  brake: bool
 function drawPlayer(turn, brake) {
   const W = 160, H = 74;
   const [c, g] = canvas(W, H);
-  const main = '#e3256b', light = '#ff8cb6', dark = '#9a1148', deep = '#5c0a2c';
-  const accent = '#2ae8ff', glass = '#161d2c';
+  const main = '#d8121f', light = '#ff5c5c', dark = '#8c0913', deep = '#4f040a';
+  const trim = '#141418', glass = '#141a26';
   const s = -turn * 4; // upper body shifts against the turn
   const s1 = s * 1.5, s2 = s * 2; // cabin shifts more (it's further away)
   const tx = turn * 2;
   const spec = (pts, a = 0.92) => poly(g, pts, `rgba(255,255,255,${a})`);
+  const glow = (on, blur) => {
+    g.shadowColor = '#ff2030';
+    g.shadowBlur = on ? blur : 0;
+  };
 
   // shadow
   g.fillStyle = 'rgba(0,0,0,0.4)';
   g.beginPath();
-  g.ellipse(80, 68, 79, 7, 0, 0, TAU);
+  g.ellipse(80, 68, 78, 7, 0, 0, TAU);
   g.fill();
 
-  // wide rear tyres
+  // tyres
   g.fillStyle = '#111114';
-  g.fillRect(5 + tx, 44, 27, 28);
-  g.fillRect(128 + tx, 44, 27, 28);
+  g.fillRect(7 + tx, 46, 25, 26);
+  g.fillRect(128 + tx, 46, 25, 26);
   g.fillStyle = '#26262c';
-  for (let y = 47; y < 71; y += 4) {
-    g.fillRect(5 + tx, y, 27, 1.5);
-    g.fillRect(128 + tx, y, 27, 1.5);
+  for (let y = 49; y < 71; y += 4) {
+    g.fillRect(7 + tx, y, 25, 1.5);
+    g.fillRect(128 + tx, y, 25, 1.5);
   }
 
   // side panel sliver when turning
   if (turn) {
-    poly(g, turn > 0 ? [[3, 40], [11, 32], [11, 66], [3, 63]] : [[157, 40], [149, 32], [149, 66], [157, 63]], deep);
+    poly(g, turn > 0 ? [[4, 39], [12, 31], [12, 66], [4, 63]] : [[156, 39], [148, 31], [148, 66], [156, 63]], deep);
   }
 
-  // rear fascia with flared haunches
-  poly(g, [[4, 40], [20, 33], [140, 33], [156, 40], [158, 52], [154, 63], [146, 68], [14, 68], [6, 63], [2, 52]], main);
-  // left haunch catches the light, right one falls into shade
-  poly(g, [[4, 40], [20, 33], [44, 33], [26, 38], [10, 45], [3, 49]], light);
-  poly(g, [[156, 40], [140, 33], [126, 33], [142, 38], [152, 46], [157, 50]], dark);
-  // ground reflection on the lower half, split by a hard horizon line
-  poly(g, [[3, 54], [157, 54], [154, 63], [146, 68], [14, 68], [6, 63]], dark);
-  g.fillStyle = '#ffc2d8';
-  g.fillRect(4, 53, 152, 1.2);
+  // rear fascia with rounded haunches
+  poly(g, [[6, 38], [18, 31], [142, 31], [154, 38], [156, 50], [153, 62], [146, 68], [14, 68], [7, 62], [4, 50]], main);
+  poly(g, [[6, 38], [18, 31], [40, 31], [24, 36], [11, 43], [5, 47]], light);
+  poly(g, [[154, 38], [142, 31], [128, 31], [142, 36], [151, 44], [155, 48]], dark);
+  // ground reflection below a hard horizon line
+  poly(g, [[5, 52], [155, 52], [153, 62], [146, 68], [14, 68], [7, 62]], dark);
+  g.fillStyle = '#ff9a9a';
+  g.fillRect(6, 51, 148, 1.2);
 
-  // rear deck reflects the sky
-  poly(g, [[18 + s, 27], [142 + s, 27], [150, 33], [10, 33]], light);
-  // trunk shut lines
+  // short boot lid reflecting the sky
+  poly(g, [[22 + s, 25], [138 + s, 25], [146, 31], [14, 31]], light);
+
+  // cabin: C-pillars, roof and a pronounced tumblehome
+  poly(g, [[36 + s1, 25], [124 + s1, 25], [110 + s2, 4], [50 + s2, 4]], main);
+  poly(g, [[36 + s1, 25], [45 + s1, 25], [55 + s2, 6], [50 + s2, 4]], light);
+  poly(g, [[115 + s1, 25], [124 + s1, 25], [110 + s2, 4], [106 + s2, 6]], dark);
+  poly(g, [[50 + s2, 4], [110 + s2, 4], [107 + s2, 1.6], [53 + s2, 1.6]], light);
+  // black shark-fin antenna
+  poly(g, [[90 + s2, 2], [97 + s2, 2], [92 + s2, -1]], trim);
+  // rear glass with headrests and a diagonal sky reflection
+  poly(g, [[44 + s1, 24], [116 + s1, 24], [106 + s2, 7], [54 + s2, 7]], glass);
+  g.fillStyle = '#283044';
+  g.fillRect(59 + s * 1.7, 14, 12, 9);
+  g.fillRect(89 + s * 1.7, 14, 12, 9);
+  poly(g, [[60 + s1, 24], [72 + s1, 24], [86 + s2, 7], [76 + s2, 7]], 'rgba(170,215,255,0.3)');
+  poly(g, [[76 + s1, 24], [80 + s1, 24], [93 + s2, 7], [90 + s2, 7]], 'rgba(170,215,255,0.2)');
+  // third brake light at the top of the glass
+  g.fillStyle = brake ? '#ff3a48' : '#4a0a10';
+  glow(brake, 8);
+  g.fillRect(68 + s2, 8, 24, 1.8);
+  glow(false);
+
+  // black mirrors on stalks
+  g.fillStyle = trim;
+  g.fillRect(33 + s * 1.2, 19, 7, 1.5);
+  g.fillRect(120 + s * 1.2, 19, 7, 1.5);
+  poly(g, [[24 + s * 1.2, 15], [35 + s * 1.2, 14.5], [35 + s * 1.2, 21], [26 + s * 1.2, 21]], trim);
+  poly(g, [[136 + s * 1.2, 15], [125 + s * 1.2, 14.5], [125 + s * 1.2, 21], [134 + s * 1.2, 21]], trim);
+  g.fillStyle = '#3a3a44';
+  g.fillRect(25 + s * 1.2, 15, 10, 1.2);
+
+  // black lip spoiler on the boot's trailing edge
+  poly(g, [[24 + s * 0.5, 29], [136 + s * 0.5, 29], [140, 32], [20, 32]], trim);
+  g.fillStyle = '#4a4a56';
+  g.fillRect(25 + s * 0.5, 29, 110, 0.8);
+
+  // black garnish across the boot between the lamps
+  poly(g, [[50, 34.5], [110, 34.5], [109, 40], [51, 40]], trim);
+  g.fillStyle = brake ? '#ff6070' : '#5a0c14';
+  g.fillRect(54, 36.8, 52, 0.9);
+
+  // corner lamps: smoked housings, red lenses and an L-shaped LED signature
+  const lens = brake ? '#ff5260' : '#ff1f33', led = brake ? '#fff4f5' : '#ffa0a8';
+  poly(g, [[7.5, 34.5], [52.5, 33], [50.5, 42], [11.5, 44]], '#120204');
+  poly(g, [[152.5, 34.5], [107.5, 33], [109.5, 42], [148.5, 44]], '#120204');
+  glow(brake, 14);
+  poly(g, [[10, 36], [50, 34.6], [48.5, 40.5], [13, 42.4]], lens);
+  poly(g, [[150, 36], [110, 34.6], [111.5, 40.5], [147, 42.4]], lens);
+  glow(false);
+  g.fillStyle = led;
+  poly(g, [[13, 37], [47, 35.8], [47, 37.6], [13, 38.8]], led);
+  poly(g, [[147, 37], [113, 35.8], [113, 37.6], [147, 38.8]], led);
+  g.fillRect(13, 37, 2, 4.6);
+  g.fillRect(145, 37, 2, 4.6);
+  // turn-signal strips
+  g.fillStyle = '#ffb347';
+  g.fillRect(28, 40, 12, 1);
+  g.fillRect(120, 40, 12, 1);
+
+  // boot shut lines around the plate area
   g.strokeStyle = deep;
   g.lineWidth = 0.8;
   g.beginPath();
-  g.moveTo(32 + s, 28);
-  g.lineTo(28, 33);
-  g.moveTo(128 + s, 28);
-  g.lineTo(132, 33);
+  g.moveTo(52, 41);
+  g.lineTo(55, 48);
+  g.lineTo(105, 48);
+  g.lineTo(108, 41);
   g.stroke();
 
-  // cabin: C-pillars and roof
-  poly(g, [[34 + s1, 27], [126 + s1, 27], [112 + s2, 6], [48 + s2, 6]], main);
-  poly(g, [[34 + s1, 27], [44 + s1, 27], [53 + s2, 8], [48 + s2, 6]], light);
-  poly(g, [[48 + s2, 6], [112 + s2, 6], [109 + s2, 3.5], [51 + s2, 3.5]], light);
-  // shark-fin antenna
-  poly(g, [[86 + s2, 4], [93 + s2, 4], [88 + s2, 0.8]], '#1c1c22');
-  // rear glass, tinted, with headrests and a diagonal sky reflection
-  poly(g, [[42 + s1, 26], [118 + s1, 26], [108 + s2, 9], [52 + s2, 9]], glass);
-  g.fillStyle = '#2a3346';
-  g.fillRect(58 + s * 1.7, 16, 13, 9);
-  g.fillRect(89 + s * 1.7, 16, 13, 9);
-  poly(g, [[58 + s1, 26], [70 + s1, 26], [84 + s2, 9], [74 + s2, 9]], 'rgba(170,215,255,0.32)');
-  poly(g, [[74 + s1, 26], [78 + s1, 26], [91 + s2, 9], [88 + s2, 9]], 'rgba(170,215,255,0.22)');
-  // banner strip and third brake light at the top of the glass
-  poly(g, [[52 + s2, 9], [108 + s2, 9], [107 + s2, 11.5], [53 + s2, 11.5]], accent);
-  g.fillStyle = brake ? '#ff3a55' : '#5a0d18';
-  if (brake) {
-    g.shadowColor = '#ff2040';
-    g.shadowBlur = 8;
-  }
-  g.fillRect(70 + s2, 12.2, 20, 1.6);
-  g.shadowBlur = 0;
-
-  // mirrors, on stalks beside the cabin
-  g.fillStyle = deep;
-  g.fillRect(33 + s * 1.2, 20, 6, 1.5);
-  g.fillRect(121 + s * 1.2, 20, 6, 1.5);
-  poly(g, [[23 + s * 1.2, 16], [34 + s * 1.2, 15.5], [34 + s * 1.2, 22], [25 + s * 1.2, 22]], main);
-  poly(g, [[137 + s * 1.2, 16], [126 + s * 1.2, 15.5], [126 + s * 1.2, 22], [135 + s * 1.2, 22]], dark);
-  g.fillStyle = light;
-  g.fillRect(24 + s * 1.2, 16, 10, 1.4);
-
-  // ducktail spoiler
-  poly(g, [[14 + s, 25], [146 + s, 25], [150 + s, 28.5], [10 + s, 28.5]], main);
-  g.fillStyle = '#ffd6e5';
-  g.fillRect(15 + s, 25, 130, 0.9);
-
-  // twin racing stripes over roof, ducktail and deck
-  for (const x of [72, 83]) {
-    poly(g, [[x + s2 + 0.5, 3.5], [x + 4.5 + s2, 3.5], [x + 4.5 + s2, 6], [x + s2 + 0.5, 6]], accent);
-    poly(g, [[x + s, 25], [x + 5 + s, 25], [x + 5 + s * 0.5, 33], [x + s * 0.5, 33]], accent);
-  }
-
-  // full-width LED light bar with angular end clusters
-  poly(g, [[7, 35.5], [153, 35.5], [151, 45.5], [9, 45.5]], '#24060e');
-  const lit = brake ? '#ff4a64' : '#e01a3c', led = brake ? '#fff2f4' : '#ff8a9c';
-  if (brake) {
-    g.shadowColor = '#ff2040';
-    g.shadowBlur = 14;
-  }
-  poly(g, [[9, 36.5], [50, 36.5], [45, 44.5], [10, 44.5]], lit);
-  poly(g, [[151, 36.5], [110, 36.5], [115, 44.5], [150, 44.5]], lit);
-  g.fillStyle = lit;
-  g.fillRect(50, 38, 60, 4);
-  g.shadowBlur = 0;
-  // LED signature: a bright inner strip and slats in each cluster, plus the bar's core
-  g.fillStyle = led;
-  g.fillRect(12, 38, 34, 2);
-  g.fillRect(114, 38, 34, 2);
-  for (let x = 14; x < 42; x += 7) {
-    g.fillRect(x, 41.2, 4.5, 2);
-    g.fillRect(160 - x - 4.5, 41.2, 4.5, 2);
-  }
-  g.fillRect(52, 39.4, 56, 1.4);
-
   // plate recess + plate
-  poly(g, [[60, 47], [100, 47], [101, 59.5], [59, 59.5]], deep);
+  poly(g, [[61, 44], [99, 44], [100, 56.5], [60, 56.5]], deep);
   g.fillStyle = '#f3f3f3';
-  g.fillRect(66, 48.5, 28, 9);
+  g.fillRect(66, 45.8, 28, 9);
   g.fillStyle = '#333';
   g.font = 'bold 7px sans-serif';
   g.textAlign = 'center';
-  g.fillText('OFF-RUN', 80, 55.5);
+  g.fillText('OFF-RUN', 80, 52.8);
 
-  // carbon diffuser with fins and a centre fog light
-  poly(g, [[16, 60], [144, 60], [147, 68.5], [13, 68.5]], '#17171c');
-  g.fillStyle = '#34343e';
-  for (let x = 50; x <= 110; x += 10) g.fillRect(x, 60, 1.4, 8.5);
-  g.fillStyle = brake ? '#ff3a55' : '#7a1020';
-  g.fillRect(77.5, 61.5, 5, 3);
-  // big oval exhaust tips
+  // bumper reflectors
+  g.fillStyle = '#9a0a16';
+  g.fillRect(10, 55, 12, 2);
+  g.fillRect(138, 55, 12, 2);
+
+  // black diffuser with fins and a centre fog light
+  poly(g, [[16, 58.5], [144, 58.5], [148, 68.5], [12, 68.5]], trim);
+  g.fillStyle = '#30303a';
+  for (let x = 56; x <= 104; x += 8) g.fillRect(x, 58.5, 1.4, 10);
+  g.fillStyle = brake ? '#ff3a48' : '#6a0e18';
+  g.fillRect(77, 60.5, 6, 3);
+  // round exhaust tips
   for (const x of [36, 124]) {
     g.fillStyle = '#d4d4dc';
     g.beginPath();
-    g.ellipse(x, 65, 6.5, 3.4, 0, 0, TAU);
+    g.arc(x, 65, 4.2, 0, TAU);
     g.fill();
     g.fillStyle = '#0c0c0e';
     g.beginPath();
-    g.ellipse(x, 65.3, 4.8, 2.3, 0, 0, TAU);
+    g.arc(x, 65.3, 3, 0, TAU);
     g.fill();
   }
 
   // hard white specular glints
-  spec([[6, 42], [18, 36.5], [23, 36.5], [8, 45.5]]);
-  spec([[24 + s, 28], [33 + s, 28], [27, 32.5], [18, 32.5]]);
-  spec([[37 + s, 28], [40 + s, 28], [34, 32.5], [31, 32.5]], 0.75);
-  spec([[52 + s2, 3.8], [62 + s2, 3.8], [61 + s2, 5.6], [51 + s2, 5.6]], 0.85);
-  spec([[36 + s1, 25.5], [39 + s1, 25.5], [47 + s2, 10], [45 + s2, 10]], 0.7);
-  spec([[4, 55], [30, 55], [28, 56], [5, 56]], 0.5);
+  spec([[7, 40], [19, 34.5], [24, 34.5], [9, 43.5]]);
+  spec([[26 + s, 26], [35 + s, 26], [29, 30.5], [20, 30.5]]);
+  spec([[39 + s, 26], [42 + s, 26], [36, 30.5], [33, 30.5]], 0.75);
+  spec([[54 + s2, 1.9], [64 + s2, 1.9], [63 + s2, 3.6], [53 + s2, 3.6]], 0.85);
+  spec([[38 + s1, 23.5], [41 + s1, 23.5], [50 + s2, 8], [48 + s2, 8]], 0.7);
+  spec([[6, 53], [32, 53], [30, 54], [7, 54]], 0.5);
   return c;
 }
 
