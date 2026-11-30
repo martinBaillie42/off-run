@@ -720,9 +720,10 @@ const PAD = 5;
 export const PLAYER_OVERSCAN = (160 + PAD * 2) / 160;
 const CAR = {
   ink: '#1e1628',
-  top: '#ff6cae', // upward-facing paint, lit by the sky
-  paint: '#e3267f', // rear-facing paint
-  spec: '#fff1f5', // specular streaks
+  top: '#f23a3c', // upward-facing paint, lit by the sky
+  paint: '#d3121e', // rear-facing paint
+  side: '#a1101b', // the side of the car, seen when turning
+  spec: '#fff4ec', // specular streaks
   rim: '#ffcdb8', // warm rim light along the top edges
   low: '#c6aad4', // multiplied in below the horizon reflection
   shade: '#9a92c2', // multiplied in on surfaces turned away
@@ -867,7 +868,7 @@ function carShell(g, turn, brake) {
     fillC(g, f([[106, 6.6, 1], [110.4, 8.0, 1], [127.2, 26.6, 1], [122, 27.6, 1]]), C.glass);
     fillC(g, f([[150, 33.4, 1], [156.6, 37.0], [159.7, 42.0], [159.8, 50.4], [158.2, 54.0, 1], [150, 54.6, 1]]), C.paint);
     fillC(g, f([[150, 33.4, 1], [156.6, 37.0], [159.7, 42.0], [158.4, 43.0], [154, 38.4, 1]]), C.top);
-    fillC(g, f([[150, 48.6, 1], [159.8, 47.0, 1], [159.8, 50.4], [158.2, 54.0, 1], [150, 54.6, 1]]), '#ae1f6c');
+    fillC(g, f([[150, 48.6, 1], [159.8, 47.0, 1], [159.8, 50.4], [158.2, 54.0, 1], [150, 54.6, 1]]), C.side);
   }
   // Mirrors (their glass faces back at us).
   for (const x of [20.2, 127]) {
@@ -912,7 +913,7 @@ function carShell(g, turn, brake) {
   inkC(g, CAR_GLASS, 0.5);
   // roof spoiler lip with the third brake light, and a shark-fin antenna
   fillC(g, [[56.4, 7.9, 1], [103.6, 7.9, 1], [102.4, 9.9, 1], [57.6, 9.9, 1]], C.black);
-  g.fillStyle = brake ? '#ff6a7a' : '#5e0e20';
+  g.fillStyle = brake ? '#ffd8cc' : '#5e0e20';
   g.fillRect(69, 8.5, 22, 0.9);
   const fin = [[77.6, 6.2, 1], [79.0, 3.7], [80.9, 3.5], [82.4, 6.2, 1]];
   fillC(g, fin, C.top);
@@ -965,15 +966,15 @@ function carShell(g, turn, brake) {
   fillC(g, [[61, 6.9, 1], [75, 6.7], [89, 6.9, 1], [75, 7.3]], C.spec);
 
   // Lights: smoked full-width band, wraparound clusters, LED signature.
-  rrect(g, 47.6, 34.3, 64.8, 2.8, 0.6, brake ? '#e8122e' : C.smoke);
-  g.fillStyle = brake ? '#fff2e6' : '#ff3c50';
-  g.fillRect(48.4, 35.45, 63.2, 0.4);
-  rrect(g, 47.6, 34.3, 64.8, 2.8, 0.6, null, 0.4);
+  rrect(g, 47.6, 34.3, 64.8, 2.8, 0.6, brake ? '#ff7a66' : C.smoke);
+  g.fillStyle = brake ? '#fffaf4' : '#ff3c50';
+  g.fillRect(48.4, brake ? 35.2 : 35.45, 63.2, brake ? 0.9 : 0.4);
+  rrect(g, 47.6, 34.3, 64.8, 2.8, 0.6, null, 0.7);
   for (const f of [(p) => p, flipX]) {
-    fillC(g, f(CAR_TAIL), brake ? '#ff1c34' : '#4e0816');
-    fillC(g, f(CAR_TAIL_IN), brake ? '#ff8a6e' : '#7a1022');
-    inkC(g, f(CAR_LED), 0.8, false, brake ? '#fff6e8' : '#ff3a4e');
-    inkC(g, f(CAR_TAIL), 0.45);
+    fillC(g, f(CAR_TAIL), brake ? '#ff7a66' : '#4e0816');
+    fillC(g, f(CAR_TAIL_IN), brake ? '#fff1e6' : '#7a1022');
+    inkC(g, f(CAR_LED), brake ? 1.1 : 0.8, false, brake ? '#ffffff' : '#ff3a4e');
+    inkC(g, f(CAR_TAIL), 0.75);
   }
 
   // Race number board.
@@ -1009,7 +1010,7 @@ function carShell(g, turn, brake) {
     g.fillStyle = '#0b0910';
     g.fillRect(x + 0.7, 61.3, 0.5, 6.1);
   }
-  g.fillStyle = brake ? '#ff4a62' : '#5e0e20';
+  g.fillStyle = brake ? '#ffb4a6' : '#5e0e20';
   g.fillRect(77.2, 62.4, 5.6, 2.8);
   inkC(g, CAR_DIFF, 0.45);
   for (const [fx, fy] of PLAYER_EXHAUSTS) {
