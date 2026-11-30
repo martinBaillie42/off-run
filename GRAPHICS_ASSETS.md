@@ -20,7 +20,7 @@ The name in brackets is the function or file that draws the asset today.
 | 2 | [Player car](graphics-assets/02-player-car.md) | Done |
 | 3 | [Traffic vehicles](graphics-assets/03-traffic-vehicles.md) | Done |
 | 4 | [Roadside scenery sprites](graphics-assets/04-roadside-scenery.md): trees, rocks, buildings, billboards | Not started |
-| 5 | [Course furniture sprites](graphics-assets/05-course-furniture.md): arches, signs, gantry | Not started |
+| 5 | [Course furniture sprites](graphics-assets/05-course-furniture.md): arches, signs, gantry | Done |
 | 6 | [Road surface](graphics-assets/06-road-surface.md): asphalt, markings, shoulders, barriers | Done |
 | 7 | [Skies](graphics-assets/07-skies.md): gradients, sun, moon, clouds | Not started |
 | 8 | [Parallax background layers](graphics-assets/08-parallax-layers.md) | Not started |

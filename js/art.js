@@ -444,122 +444,6 @@ function drawBillboard(i) {
   return { img: c, ww: 2600, cw: 0.9 };
 }
 
-function drawSign(dir, label) {
-  const [c, g] = canvas(240, 170);
-  g.fillStyle = '#555';
-  g.fillRect(40, 100, 10, 70);
-  g.fillRect(190, 100, 10, 70);
-  g.fillStyle = '#ffffff';
-  g.fillRect(4, 4, 232, 104);
-  g.fillStyle = '#0b6e4f';
-  g.fillRect(9, 9, 222, 94);
-  g.fillStyle = '#ffffff';
-  g.font = '900 54px "Arial Black", Impact, sans-serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText(dir < 0 ? '◀' : '▶', dir < 0 ? 44 : 196, 56);
-  g.font = 'italic 900 26px "Arial Black", Impact, sans-serif';
-  const words = label.split(' ');
-  const cx = dir < 0 ? 140 : 100;
-  if (words.length > 1) {
-    g.fillText(words[0], cx, 40, 150);
-    g.fillText(words.slice(1).join(' '), cx, 74, 150);
-  } else g.fillText(label, cx, 56, 150);
-  return { img: c, ww: 2400, cw: 0.85 };
-}
-
-function drawArch(text) {
-  const [c, g] = canvas(640, 280);
-  g.fillStyle = '#2a2a33';
-  g.fillRect(10, 40, 34, 240);
-  g.fillRect(596, 40, 34, 240);
-  g.fillStyle = '#ffffff';
-  g.fillRect(0, 20, 640, 74);
-  g.fillStyle = '#ff2e88';
-  g.fillRect(6, 26, 628, 62);
-  for (let i = 0; i < 40; i++) {
-    g.fillStyle = i % 2 ? '#111' : '#fff';
-    g.fillRect(i * 16, 94, 16, 12);
-    g.fillStyle = i % 2 ? '#fff' : '#111';
-    g.fillRect(i * 16, 106, 16, 12);
-  }
-  g.fillStyle = '#fff27a';
-  g.font = 'italic 900 50px "Arial Black", Impact, sans-serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.shadowColor = '#000';
-  g.shadowOffsetX = 3;
-  g.shadowOffsetY = 3;
-  g.fillText(text, 320, 58, 600);
-  return { img: c, ww: 5600, cw: 0, anchor: -0.5 };
-}
-
-// Crash cushion at the nose of a fork: yellow drums with a black-and-yellow chevron board.
-function drawCushion() {
-  const [c, g] = canvas(120, 90);
-  for (let i = 0; i < 3; i++) {
-    g.fillStyle = i % 2 ? '#f2c230' : '#ffd84a';
-    g.fillRect(14 + i * 4, 30 + i * 6, 92 - i * 8, 18);
-    g.fillStyle = '#2a2a2a';
-    g.fillRect(14 + i * 4, 44 + i * 6, 92 - i * 8, 3);
-  }
-  g.fillStyle = '#ffd84a';
-  g.fillRect(28, 18, 64, 52);
-  g.save();
-  g.beginPath();
-  g.rect(28, 18, 64, 52);
-  g.clip();
-  g.fillStyle = '#1e1e1e';
-  for (let k = -4; k < 8; k++) {
-    g.beginPath();
-    g.moveTo(28 + k * 16, 18);
-    g.lineTo(36 + k * 16, 18);
-    g.lineTo(36 + k * 16 + 26, 70);
-    g.lineTo(28 + k * 16 + 26, 70);
-    g.closePath();
-    g.fill();
-  }
-  g.restore();
-  g.fillStyle = '#3a3a3a';
-  g.fillRect(10, 80, 100, 10);
-  return { img: c, ww: 1000, cw: 0.85, anchor: -0.5 };
-}
-
-// Overhead sign gantry across your side of the road: one panel per branch of the fork.
-// frac = where the split falls across the gantry (0..1, from the left).
-function drawGantry(left, right, frac) {
-  const [c, g] = canvas(640, 300);
-  g.fillStyle = '#6b6e75';
-  g.fillRect(8, 20, 22, 280);
-  g.fillRect(610, 20, 22, 280);
-  g.fillRect(8, 22, 624, 10);
-  g.fillRect(8, 128, 624, 8);
-  const split = 30 + (580 * frac);
-  const panel = (x0, x1, dir, label) => {
-    g.fillStyle = '#ffffff';
-    g.fillRect(x0, 34, x1 - x0, 92);
-    g.fillStyle = '#0b6e4f';
-    g.fillRect(x0 + 5, 39, x1 - x0 - 10, 82);
-    g.fillStyle = '#ffffff';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.font = '900 46px "Arial Black", Impact, sans-serif';
-    const ax = dir < 0 ? x0 + 34 : x1 - 34;
-    g.fillText(dir < 0 ? '◀' : '▶', ax, 80);
-    g.font = 'italic 900 24px "Arial Black", Impact, sans-serif';
-    const words = label.split(' ');
-    const cx = dir < 0 ? (x0 + 60 + x1) / 2 : (x0 + x1 - 60) / 2;
-    const mw = x1 - x0 - 80;
-    if (words.length > 1) {
-      g.fillText(words[0], cx, 64, mw);
-      g.fillText(words.slice(1).join(' '), cx, 96, mw);
-    } else g.fillText(label, cx, 80, mw);
-  };
-  panel(40, split - 8, -1, left);
-  panel(split + 8, 600, 1, right);
-  return { img: c, ww: 5600, cw: 0, anchor: -0.5 };
-}
-
 function drawUmbrella(seed) {
   const [c, g] = canvas(110, 120);
   const cols = [['#ff3b3b', '#ffffff'], ['#2a9df4', '#ffffff'], ['#ffb703', '#fb5607']][seed % 3];
@@ -670,7 +554,7 @@ export function getSprite(key, side = 1) {
     case 'pylon': s = drawPylon(); break;
     case 'billboard': s = drawBillboard(+(a || 0)); break;
     case 'sign': s = drawSign(+a, b); break;
-    case 'arch': s = drawArch(a); break;
+    case 'arch': s = drawArch(a, +(b || 6.44)); break;
     case 'cushion': s = drawCushion(); break;
     case 'gantry': s = drawGantry(a, b, +key.split(':')[3]); break;
     case 'umbrella': s = drawUmbrella(+(a || 0)); break;
@@ -679,11 +563,17 @@ export function getSprite(key, side = 1) {
     case 'windmill': s = drawWindmill(); break;
     default: s = drawBush('#ff00ff');
   }
-  s = { ...s, img: fxSprite(s.img) };
+  if (!s.mips) s = { ...s, img: fxSprite(s.img) }; // furniture brings its own finish
   if (s.anchor === undefined) s.anchor = side < 0 ? -1 : 0;
   if (side < 0 && s.flips) s = { ...s, img: flip(s.img) };
   cache.set(ck, s);
   return s;
+}
+
+// Forgets the fork signs and gantries drawn so far. Each names the places at its fork, so a long
+// session would otherwise keep every one it has passed.
+export function dropForkSigns() {
+  for (const k of cache.keys()) if (k.startsWith('sign:') || k.startsWith('gantry:')) cache.delete(k);
 }
 
 // Picks a concrete sprite key for a theme object type (adds variants).
@@ -1282,9 +1172,18 @@ function plate(g, x, y, w, h) {
 // Renders a vehicle: d.body draws the tyres and shell opaque; an ink silhouette makes the
 // outline, d.shadow goes under everything and d.glow adds the lights' bloom on top.
 function vehicle(W, H, ww, d) {
-  const P = TPAD, cw = W + P * 2, ch = H + P;
-  const [a, ga] = canvas(cw * TD, ch * TD);
-  ga.scale(TD, TD);
+  return inkFinish(W, H, ww, d, TD, TPAD, 3);
+}
+
+// The traffic's finish, also used for the course furniture. d.body draws the sprite opaque in a
+// W x H frame of units; an ink silhouette round it makes the outline (d.ink units thick),
+// d.shadow (if any) goes under everything and d.glow (if any) adds bloom on top. D = extra
+// detail, P = spare room at the sides and top for the outline and glow (the bottom edge is the
+// ground), levels = how many copies to keep, each half the size of the last.
+function inkFinish(W, H, ww, d, D, P, levels) {
+  const cw = W + P * 2, ch = H + P;
+  const [a, ga] = canvas(cw * D, ch * D);
+  ga.scale(D, D);
   ga.translate(P, P);
   ga.lineJoin = ga.lineCap = 'round';
   d.body(ga);
@@ -1297,21 +1196,21 @@ function vehicle(W, H, ww, d) {
   const [c, g] = canvas(a.width, a.height, true);
   const units = () => g.setTransform(px, 0, 0, px, px * P, px * P);
   units();
-  d.shadow(g);
+  if (d.shadow) d.shadow(g);
   g.setTransform(1, 0, 0, 1, 0, 0);
-  const r = 0.85 * px;
+  const r = (d.ink || 0.85) * px;
   for (let i = 0; i < 12; i++) g.drawImage(t, Math.cos((i / 12) * TAU) * r, Math.sin((i / 12) * TAU) * r);
   g.drawImage(a, 0, 0);
   units();
   if (d.glow) d.glow(g, px);
-  return { img: c, ww, over: cw / W, mips: mipChain(c) };
+  return { img: c, ww, over: cw / W, mips: mipChain(c, levels) };
 }
 
-// Half- and quarter-size copies: a far-off car is drawn from the copy nearest its size on
-// screen, so its fine lines don't shimmer.
-function mipChain(c) {
+// Copies each half the size of the last (n in all, counting the full size): something far off is
+// drawn from the copy nearest its size on screen, so its fine lines don't shimmer.
+function mipChain(c, n = 3) {
   const out = [c];
-  for (let cur = c; out.length < 3 && cur.width > 96; ) {
+  for (let cur = c; out.length < n && cur.width > 96; ) {
     const [h, gh] = canvas(Math.ceil(cur.width / 2), Math.ceil(cur.height / 2), true);
     gh.drawImage(cur, 0, 0, h.width, h.height);
     out.push((cur = h));
@@ -1319,7 +1218,7 @@ function mipChain(c) {
   return out;
 }
 
-// The smallest copy of a traffic sprite that is still at least px pixels wide.
+// The smallest copy of a sprite (traffic or course furniture) that is still at least px pixels wide.
 export function mipFor(spr, px) {
   const m = spr.mips;
   if (!m) return spr.img;
@@ -2739,6 +2638,517 @@ export function carModels() {
   ];
   carCache = specs.map(([k, col]) => ({ rear: rear[k](col), front: front[k](col), truck: k === 4 }));
   return carCache;
+}
+
+// ---------------------------------------------------------------------------
+// Course furniture: the start, checkpoint and goal arches, the fork's roadside direction signs
+// and overhead gantries, and the crash cushion at the gore nose. Finished like the traffic
+// (inkFinish): flat tones, a band of sky on lit faces, the road's blue-grey cel shade on faces
+// turned away, a warm rim light against the light, an ink silhouette, soft contact shadows and
+// LED bloom. The fittings are Japanese: dark-green expressway guide signs with white lettering,
+// lane arrows on a lattice-truss gantry, water-filled cushion drums. Each is drawn to real size
+// (RU_M metres to a road unit), so it sits with the cars.
+// ---------------------------------------------------------------------------
+
+const FPAD = 4; // spare room at the sides and top for the outline and the glow
+const RU_M = 4.235; // metres per road unit: a 3.6 m lane is 0.85 road units
+const SIGN_FONT = '"Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif';
+const LED_FONT = '"Arial Black", "Helvetica Neue", Arial, "Liberation Sans", sans-serif';
+const titleCase = (s) => s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+
+// The road's cool cel shade (cool() in main.js) on a hex colour: blue-grey, so steel and
+// concrete in shade don't turn purple.
+function coolOf(h, k = 1) {
+  const [r, g, b] = hex(h);
+  return `rgb(${Math.round(r * (1 - 0.36 * k))},${Math.round(g * (1 - 0.34 * k))},${Math.round(Math.min(255, b * (1 - 0.18 * k) + 10 * k))})`;
+}
+// Tones for a material: its face, a band of sky on the lit side with a specular line in it,
+// cool shade on the far side, and members seen through a gap.
+const tones = (face, sky, hi) => ({ face, sky, hi, lo: coolOf(face, 0.7), deep: coolOf(face, 1.25) });
+const GALV = tones('#c3c8d5', '#dde1eb', '#f7f8fc'); // galvanised steel
+const ALU = tones('#d6d9e3', '#eceef5', '#ffffff'); // aluminium truss
+const CONCRETE = tones('#cbc7bf', '#e6e3dd', '#f3f1ec');
+const GRAPHITE = { face: '#2b2936', sky: '#4a4658', hi: '#615c70', lo: '#201e2a', deep: '#17151f' };
+const SIGN_GREEN = '#12704b'; // expressway guide signs
+const SIGN_WHITE = '#f6f7fb';
+
+// A round member lit from the upper left, upright or lying (up = false): flat tone, a band of
+// sky with a specular line on the lit side, cool shade on the far side, a rim of warm light on
+// its edge against the light.
+function fTube(g, x, y, w, h, M, up = true) {
+  const band = (a, b, col) => {
+    g.fillStyle = col;
+    if (up) g.fillRect(x + w * a, y, w * (b - a), h);
+    else g.fillRect(x, y + h * a, w, h * (b - a));
+  };
+  band(0, 1, M.face);
+  band(0.1, 0.38, M.sky);
+  band(0.18, 0.27, M.hi);
+  band(0.62, 1, M.lo);
+  if (up) band(0.86, 0.96, CAR.rim);
+  else band(0, 0.1, CAR.rim);
+}
+
+// A block seen square-on: a lit top with the rim light along it, cool shade down the right.
+function fBox(g, x, y, w, h, M, top = 0.16) {
+  g.fillStyle = M.face;
+  g.fillRect(x, y, w, h);
+  g.fillStyle = M.sky;
+  g.fillRect(x, y, w, h * top);
+  g.fillStyle = M.lo;
+  g.fillRect(x + w * 0.7, y + h * top, w * 0.3, h * (1 - top));
+  g.fillStyle = CAR.rim;
+  g.fillRect(x, y, w, Math.max(0.4, h * 0.04));
+  g.strokeStyle = CAR.ink;
+  g.lineWidth = 0.5;
+  g.strokeRect(x, y, w, h);
+}
+
+// A truss seen square-on, upright or lying: two chords t thick, a strut every bay and zig-zag
+// diagonals on the near face (tm thick); the far face's diagonals cross the other way, darker,
+// behind them.
+function boxTruss(g, x, y, w, h, t, up, M, tm = t) {
+  const L = up ? h : w, D = up ? w : h; // length, depth
+  const n = Math.max(1, Math.round(L / D)), bay = L / n, e = t / 2;
+  const at = (s, a) => (up ? [x + a, y + s] : [x + s, y + a]);
+  const strut = (i, a0, a1, col, lw) => {
+    g.strokeStyle = col;
+    g.lineWidth = lw;
+    g.beginPath();
+    g.moveTo(...at(i * bay, a0));
+    g.lineTo(...at((i + 1) * bay, a1));
+    g.stroke();
+  };
+  g.lineCap = 'butt';
+  for (let i = 0; i < n; i++) strut(i, i % 2 ? e : D - e, i % 2 ? D - e : e, M.deep, tm * 0.8);
+  for (let i = 0; i < n; i++) strut(i, i % 2 ? D - e : e, i % 2 ? e : D - e, M.face, tm);
+  g.lineCap = 'round';
+  for (let i = 0; i <= n; i++) {
+    const s = Math.min(L - tm, Math.max(0, i * bay - tm / 2));
+    if (up) fTube(g, x, y + s, w, tm, M, false);
+    else fTube(g, x + s, y, tm, h, M, true);
+  }
+  if (up) {
+    fTube(g, x, y, t, h, M, true);
+    fTube(g, x + w - t, y, t, h, M, true);
+  } else {
+    fTube(g, x, y, w, t, M, false);
+    fTube(g, x, y + h - t, w, t, M, false);
+  }
+}
+
+// A chevron at (x, y) pointing along (ux, uy): hh half as wide as it is across, d deep, its
+// arms tk thick (measured along).
+function chevron(g, x, y, ux, uy, hh, d, tk) {
+  const pt = (a, c) => [x + a * ux - c * uy, y + a * uy + c * ux];
+  g.beginPath();
+  for (const [a, c] of [[-d / 2 - tk / 2, -hh], [-d / 2 + tk / 2, -hh], [d / 2 + tk / 2, 0], [-d / 2 + tk / 2, hh], [-d / 2 - tk / 2, hh], [d / 2 - tk / 2, 0]]) g.lineTo(...pt(a, c));
+  g.closePath();
+  g.fill();
+}
+
+// A flat sign face catching the sky: two hard diagonal bands of a lighter tone.
+function signSheen(g, x, y, w, h, r, col) {
+  g.save();
+  g.beginPath();
+  g.roundRect(x, y, w, h, r);
+  g.clip();
+  g.fillStyle = col;
+  for (const [a, b] of [[0.1, 0.3], [0.35, 0.39]]) {
+    g.beginPath();
+    g.moveTo(x + w * a, y);
+    g.lineTo(x + w * b, y);
+    g.lineTo(x + w * b - h * 0.8, y + h);
+    g.lineTo(x + w * a - h * 0.8, y + h);
+    g.fill();
+  }
+  g.restore();
+}
+
+// A dark-green guide sign panel with its inset white border, sheen and rim light; fn adds the
+// lettering and arrows in white.
+function signPanel(g, x, y, w, h, r, inset, line, fn) {
+  const p = paintOf(SIGN_GREEN);
+  rrect(g, x, y, w, h, r, p.face);
+  signSheen(g, x, y, w, h, r, p.sky);
+  g.strokeStyle = SIGN_WHITE;
+  g.lineWidth = line;
+  g.beginPath();
+  g.roundRect(x + inset, y + inset, w - inset * 2, h - inset * 2, Math.max(0.5, r - inset));
+  g.stroke();
+  g.fillStyle = g.strokeStyle = SIGN_WHITE;
+  fn(g);
+  g.fillStyle = CAR.rim;
+  g.fillRect(x + r, y, w - r * 2, Math.max(0.6, line * 0.4));
+  rrect(g, x, y, w, h, r, null, 0.6);
+}
+
+// Accent colours of the arches' LED screens and banners.
+const ARCHES = {
+  START: { acc: '#2ae8ff', core: 'rgba(225,253,255,0.9)', halo: 'rgba(42,232,255,0.95)', fill: 'rgba(130,240,255,0.42)' },
+  CHECKPOINT: { acc: '#ffb02e', core: 'rgba(255,246,226,0.9)', halo: 'rgba(255,166,36,0.95)', fill: 'rgba(255,206,120,0.42)' },
+  GOAL: { acc: '#ff3a8c', core: 'rgba(255,236,244,0.9)', halo: 'rgba(255,46,136,0.95)', fill: 'rgba(255,140,190,0.42)', check: true },
+};
+
+// Start, checkpoint or goal arch over the whole road: aluminium box-truss towers on ballast
+// blocks, a truss beam at 7 m with an LED screen hung in the middle, banners on the towers.
+// span = the distance between the tower centres (road units); the sprite is half a block wider
+// each side, and as tall as the real thing.
+function drawArch(text, span) {
+  const A = ARCHES[text] || ARCHES.CHECKPOINT;
+  const W = 640, ru = W / (span + 0.36), m = ru / RU_M, H = Math.ceil(8.2 * m);
+  const Y = (h) => H - h * m; // metres above the road -> y
+  const TX = [0.18 * ru, W - 0.18 * ru]; // tower centres
+  const tw = 0.8 * m, t = Math.max(1.3, 0.07 * m); // tower width, tube size
+  // the screen, and the band of its face the word goes in (a chequered strip runs under it)
+  const sw = Math.min(15, Math.max(8, span * RU_M * 0.55)) * m, fr = 0.16 * m, sq = 0.17 * m;
+  const S = { x0: W / 2 - sw / 2, y0: Y(8.1), y1: Y(5.1) };
+  const F = { x0: S.x0 + fr, x1: S.x0 + sw - fr, y0: S.y0 + fr, y1: S.y1 - fr - sq * 2 };
+  const th = F.y1 - F.y0, cy = (F.y0 + F.y1) / 2, gap = 0.3 * m;
+  // the word as big as fits, and marks either side of it where there's room
+  const mg = canvas(1, 1, true)[1];
+  let fs = (th * 0.62) / 0.72;
+  mg.font = `italic 900 ${fs}px ${LED_FONT}`;
+  const room = F.x1 - F.x0 - 0.8 * m;
+  let ww = mg.measureText(text).width;
+  if (ww > room * 0.84) {
+    fs *= (room * 0.84) / ww;
+    ww = room * 0.84;
+  }
+  const font = `italic 900 ${fs.toFixed(2)}px ${LED_FONT}`;
+  const free = room / 2 - ww / 2 - gap; // on each side of the word
+  const word = (g) => {
+    g.font = font;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(text, W / 2, cy);
+  };
+  const marks = A.check
+    ? (g) => { // a chequered flag either side
+        const fh = th * 0.56, fw = fh * 1.4, q = fw / 4;
+        if (free < fw) return;
+        for (const s of [-1, 1]) {
+          const x0 = W / 2 + s * (ww / 2 + gap + fw / 2) - fw / 2;
+          for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === 0) g.fillRect(x0 + i * q, cy - fh / 2 + (j * fh) / 3, q, fh / 3);
+        }
+      }
+    : (g) => { // chevrons pointing in at the word
+        const step = th * 0.34, n = Math.max(0, Math.min(3, Math.floor(free / step)));
+        for (const s of [-1, 1]) for (let k = 0; k < n; k++) chevron(g, W / 2 + s * (ww / 2 + gap + (k + 0.5) * step), cy, -s, 0, th * 0.27, step * 0.5, step * 0.34);
+      };
+
+  const body = (g) => {
+    // ballast blocks under the towers, with a reflector strip
+    const bw = 0.36 * ru, by = Y(0.55);
+    for (const x of TX) {
+      fBox(g, x - bw / 2, by, bw, H - by, GRAPHITE, 0.14);
+      g.fillStyle = A.acc;
+      g.fillRect(x - bw / 2 + 0.1 * m, Y(0.34), bw - 0.2 * m, 0.07 * m);
+    }
+    // aluminium box truss: the towers, the beam across them and a corner block where they meet
+    for (const x of TX) boxTruss(g, x - tw / 2, Y(6.2), tw, Y(0.6) - Y(6.2), t, true, ALU);
+    boxTruss(g, TX[0], Y(7.05), TX[1] - TX[0], 0.8 * m, t, false, ALU);
+    for (const x of TX) {
+      fTube(g, x - tw / 2 - 0.12 * m, Y(0.64), tw + 0.24 * m, 0.09 * m, GALV, false); // base plate
+      const cb = tw + 0.16 * m;
+      fBox(g, x - cb / 2, Y(7.15), cb, cb, ALU, 0.2);
+    }
+    // a banner round each tower: chevrons pointing on, or the goal's chequers
+    for (const x of TX) {
+      const bw2 = tw + 0.14 * m, x0 = x - bw2 / 2, y0 = Y(5.0), bh = Y(1.1) - y0;
+      g.fillStyle = A.check ? '#17141e' : SIGN_WHITE;
+      g.fillRect(x0, y0, bw2, bh);
+      if (A.check) {
+        const e = 0.1 * m, q = (bw2 - e * 2) / 3, n = Math.floor(bh / q), oy = y0 + (bh - n * q) / 2;
+        g.fillStyle = SIGN_WHITE;
+        for (let i = 0; i < 3; i++) for (let j = 0; j < n; j++) if ((i + j) % 2 === 0) g.fillRect(x0 + e + i * q, oy + j * q, q, q);
+        g.fillStyle = A.acc;
+        g.fillRect(x0, y0, e, bh);
+        g.fillRect(x0 + bw2 - e, y0, e, bh);
+      } else {
+        const step = bw2 * 0.62, n = Math.floor((bh - 0.3 * m) / step);
+        g.fillStyle = A.acc;
+        for (let k = 0; k < n; k++) chevron(g, x, y0 + bh / 2 + (k - (n - 1) / 2) * step, 0, -1, bw2 * 0.34, step * 0.45, step * 0.32);
+      }
+      // the cloth wraps the tower: a lit band on the left, cool shade on the right
+      g.save();
+      g.globalCompositeOperation = 'multiply';
+      g.fillStyle = '#c3cae2';
+      g.fillRect(x0 + bw2 * 0.68, y0, bw2 * 0.32, bh);
+      g.restore();
+      g.fillStyle = 'rgba(255,255,255,0.2)';
+      g.fillRect(x0 + bw2 * 0.1, y0, bw2 * 0.16, bh);
+      g.fillStyle = CAR.rim;
+      g.fillRect(x0, y0, bw2, Math.max(0.4, 0.03 * m));
+      g.strokeStyle = CAR.ink;
+      g.lineWidth = 0.5;
+      g.strokeRect(x0, y0, bw2, bh);
+    }
+    // the LED screen: graphite housing, a navy face with a faint grid of LEDs
+    const sh = S.y1 - S.y0, fw = F.x1 - F.x0, fh = S.y1 - fr - F.y0;
+    rrect(g, S.x0, S.y0, sw, sh, 0.1 * m, GRAPHITE.face);
+    g.fillStyle = GRAPHITE.sky;
+    g.fillRect(S.x0 + 0.1 * m, S.y0, sw - 0.2 * m, fr * 0.45);
+    g.fillStyle = '#0e1327';
+    g.fillRect(F.x0, F.y0, fw, fh);
+    g.fillStyle = '#1a2343';
+    const p = Math.max(1.5, 0.11 * m), d = p * 0.42;
+    for (let y = F.y0 + p / 2; y < F.y1 - p / 4; y += p) for (let x = F.x0 + p / 2; x < F.x1; x += p) g.fillRect(x - d / 2, y - d / 2, d, d);
+    g.fillStyle = A.acc;
+    word(g);
+    g.fillStyle = A.check ? SIGN_WHITE : A.acc;
+    marks(g);
+    const n = Math.round(fw / sq), q = fw / n;
+    for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) {
+      g.fillStyle = (i + j) % 2 ? '#15121c' : SIGN_WHITE;
+      g.fillRect(F.x0 + i * q, F.y1 + j * sq, q + 0.05, sq + 0.05);
+    }
+    // a sheen across the glass, the rim light along the top, ink round the face
+    g.save();
+    g.beginPath();
+    g.rect(F.x0, F.y0, fw, fh);
+    g.clip();
+    g.fillStyle = 'rgba(200,215,255,0.08)';
+    g.beginPath();
+    g.moveTo(F.x0 + fw * 0.06, F.y0);
+    g.lineTo(F.x0 + fw * 0.2, F.y0);
+    g.lineTo(F.x0 + fw * 0.2 - fh, F.y0 + fh);
+    g.lineTo(F.x0 + fw * 0.06 - fh, F.y0 + fh);
+    g.fill();
+    g.restore();
+    g.fillStyle = CAR.rim;
+    g.fillRect(S.x0 + 0.1 * m, S.y0, sw - 0.2 * m, Math.max(0.45, 0.035 * m));
+    g.strokeStyle = CAR.ink;
+    g.lineWidth = 0.5;
+    g.strokeRect(F.x0, F.y0, fw, fh);
+    rrect(g, S.x0, S.y0, sw, sh, 0.1 * m, null, 0.5);
+    glint(g, S.x0 + 0.45 * m, S.y0 + 0.04 * m, Math.max(1.6, 0.3 * m));
+    glint(g, TX[0] + tw * 0.2, Y(7.15), Math.max(1.4, 0.24 * m));
+  };
+  const shadow = (g) => {
+    for (const x of TX) tShadow(g, x, H - 0.06 * m, 0.24 * ru, 0.16 * m, 0.5);
+  };
+  const glow = (g, px) => {
+    const lit = (g) => {
+      word(g);
+      marks(g);
+    };
+    bloom(g, px, A.halo, 7, A.fill, lit);
+    bloom(g, px, A.core, 2.4, 'rgba(255,255,255,0.16)', lit);
+  };
+  return { ...inkFinish(W, H, (span + 0.36) * 2000, { body, shadow, glow, ink: 0.8 }, 1.25, FPAD, 6), cw: 0, anchor: -0.5 };
+}
+
+// Overhead direction signs before a fork, Japanese expressway style: a lattice-truss beam on
+// round galvanised posts, carrying a dark-green panel for each branch with its destination in
+// white over an arrow for each of its lanes. It spans your side of the road (main.js stretches
+// it to fit): the posts stand 602 units apart, just outside the four lanes, 3.7 road units.
+// frac = where the split falls across the lanes (0..1, from the left).
+function drawGantry(left, right, frac) {
+  const W = 640, m = 602 / (3.7 * RU_M), H = Math.ceil(8.25 * m);
+  const Y = (h) => H - h * m; // metres above the road -> y
+  const PX = [19, 621], pw = 0.55 * m; // post centres, post diameter
+  const c0 = 320 - (1.7 * 602) / 3.7, c1 = W - c0; // the lanes
+  const split = c0 + (c1 - c0) * frac;
+  const lanes = [0, 1, 2, 3].map((i) => c0 + ((c1 - c0) * (i + 0.5)) / 4);
+  const py0 = Y(8.0), ph = Y(5.3) - py0, r = 0.12 * m;
+  const fs = (0.68 * m) / 0.72;
+  const body = (g) => {
+    // concrete footings and the posts, with a cap and a base flange
+    for (const x of PX) {
+      const fw = 1.0 * m;
+      fBox(g, x - fw / 2, Y(0.35), fw, 0.35 * m, CONCRETE, 0.24);
+      fTube(g, x - pw / 2, Y(7.7), pw, Y(0.35) - Y(7.7), GALV, true);
+      fTube(g, x - pw / 2 - 0.08 * m, Y(0.47), pw + 0.16 * m, 0.12 * m, GALV, false);
+      rrect(g, x - pw / 2 - 0.05 * m, Y(7.8), pw + 0.1 * m, 0.12 * m, 0.04 * m, GALV.sky, 0.5);
+      g.strokeStyle = CAR.ink;
+      g.lineWidth = 0.5;
+      g.strokeRect(x - pw / 2, Y(7.7), pw, Y(0.47) - Y(7.7));
+    }
+    // the lattice truss, post to post
+    boxTruss(g, PX[0], Y(7.46), PX[1] - PX[0], 1.52 * m, 0.22 * m, false, GALV, 0.1 * m);
+    // a panel over each branch's lanes
+    for (const [x0, x1, label] of [[46, split - 5, left], [split + 5, W - 46, right]]) {
+      const w = x1 - x0;
+      signPanel(g, x0, py0, w, ph, r, 0.13 * m, 0.08 * m, (g) => {
+        g.font = `700 ${fs.toFixed(2)}px ${SIGN_FONT}`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(titleCase(label), (x0 + x1) / 2, py0 + ph * 0.3, w - 0.8 * m);
+        for (const lx of lanes) {
+          if (lx < x0 || lx > x1) continue;
+          const tip = py0 + ph * 0.5, tail = py0 + ph * 0.9, hw = 0.31 * m, hl = 0.46 * m, sw = 0.12 * m;
+          g.beginPath();
+          for (const [x, y] of [[lx, tip], [lx + hw, tip + hl], [lx + sw, tip + hl], [lx + sw, tail], [lx - sw, tail], [lx - sw, tip + hl], [lx - hw, tip + hl]]) g.lineTo(x, y);
+          g.closePath();
+          g.fill();
+        }
+      });
+    }
+  };
+  const shadow = (g) => {
+    for (const x of PX) tShadow(g, x, H - 0.05 * m, 0.8 * m, 0.14 * m, 0.5);
+  };
+  return { ...inkFinish(W, H, 5600, { body, shadow }, 1.1, FPAD, 6), cw: 0, anchor: -0.5 };
+}
+
+// Roadside advance sign before a fork, Japanese style: a dark-green panel on two galvanised
+// posts, the destination in white beside an arrow bending off toward its branch (dir -1 left,
+// 1 right).
+function drawSign(dir, label) {
+  const W = 240, H = 200;
+  const X = (x) => (dir < 0 ? x : W - x); // laid out for the left branch, mirrored for the right
+  const words = titleCase(label).split(' ');
+  const lines = words.length > 1 ? [words[0], words.slice(1).join(' ')] : words;
+  const mg = canvas(1, 1, true)[1];
+  let fs = 36;
+  mg.font = `700 ${fs}px ${SIGN_FONT}`;
+  const widest = Math.max(...lines.map((s) => mg.measureText(s).width));
+  if (widest > 136) fs *= 136 / widest;
+  const body = (g) => {
+    for (const x of [60, 180]) {
+      fTube(g, x - 5, 40, 10, H - 46, GALV, true);
+      g.strokeStyle = CAR.ink;
+      g.lineWidth = 0.5;
+      g.strokeRect(x - 5, 40, 10, H - 46);
+      fBox(g, x - 12, H - 7, 24, 7, CONCRETE, 0.3);
+    }
+    signPanel(g, 4, 6, 232, 106, 6, 4, 3, (g) => {
+      // the arrow: up, then off at 45 degrees toward the branch
+      const k = Math.SQRT1_2, ex = 58 - 30 * k, ey = 70 - 30 * k;
+      g.lineWidth = 13;
+      g.lineCap = 'butt';
+      g.beginPath();
+      g.moveTo(X(58), 103);
+      g.lineTo(X(58), 70);
+      g.lineTo(X(ex), ey);
+      g.stroke();
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(X(ex - 24 * k), ey - 24 * k);
+      g.lineTo(X(ex + 17 * k), ey - 17 * k);
+      g.lineTo(X(ex - 17 * k), ey + 17 * k);
+      g.closePath();
+      g.fill();
+      g.font = `700 ${fs.toFixed(2)}px ${SIGN_FONT}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      lines.forEach((s, i) => g.fillText(s, X(150), lines.length > 1 ? 42 + i * 38 : 61));
+    });
+  };
+  const shadow = (g) => {
+    for (const x of [60, 180]) tShadow(g, x, H - 1, 16, 3, 0.5);
+  };
+  return { ...inkFinish(W, H, 2400, { body, shadow }, 1.25, FPAD, 6), cw: 0.85 };
+}
+
+// Crash cushion at the gore nose, Japanese style: water-filled yellow cushion drums banded with
+// black chevrons, and behind them a black arrow board pointing both ways with an amber flasher
+// at each end.
+function drawCushion() {
+  const W = 120, H = 118, Yp = paintOf('#ffc21c'), BLACK = '#1d1a24';
+  const drum = (g, cx, base, dia, h) => {
+    const rx = dia / 2, ry = dia * 0.13, top = base - h;
+    const shape = () => {
+      g.beginPath();
+      g.moveTo(cx - rx, top);
+      g.lineTo(cx - rx, base);
+      g.ellipse(cx, base, rx, ry, 0, Math.PI, 0, true);
+      g.lineTo(cx + rx, top);
+      g.ellipse(cx, top, rx, ry, 0, 0, Math.PI, true);
+      g.closePath();
+    };
+    shape();
+    g.fillStyle = Yp.face;
+    g.fill();
+    g.save();
+    g.clip();
+    // a lit band on the left, shade round the right
+    g.fillStyle = Yp.sky;
+    g.fillRect(cx - rx * 0.8, top, rx * 0.42, h + ry);
+    g.fillStyle = Yp.hi;
+    g.fillRect(cx - rx * 0.64, top, rx * 0.09, h + ry);
+    g.fillStyle = Yp.side;
+    g.fillRect(cx + rx * 0.42, top, rx * 0.58, h + ry);
+    // two black bands of yellow chevrons, following the drum round
+    for (const [y1, y2] of [[top + h * 0.3, top + h * 0.48], [top + h * 0.62, top + h * 0.8]]) {
+      g.beginPath();
+      g.ellipse(cx, y1, rx, ry, 0, Math.PI, 0, true);
+      g.lineTo(cx + rx, y2);
+      g.ellipse(cx, y2, rx, ry, 0, 0, Math.PI, false);
+      g.closePath();
+      g.fillStyle = BLACK;
+      g.fill();
+      g.save();
+      g.clip();
+      g.strokeStyle = Yp.face;
+      g.lineCap = 'butt';
+      for (const a of [-1.05, -0.35, 0.35, 1.05]) {
+        const c = Math.cos(a), x = cx + rx * Math.sin(a), ym = (y1 + y2) / 2 + ry * c, hh = (y2 - y1) * 0.3;
+        g.lineWidth = (y2 - y1) * 0.26 * c;
+        g.beginPath();
+        g.moveTo(x - rx * 0.2 * c, ym - hh);
+        g.lineTo(x, ym + hh);
+        g.lineTo(x + rx * 0.2 * c, ym - hh);
+        g.stroke();
+      }
+      g.restore();
+    }
+    g.restore();
+    // the lid, lighter, with a recess and a filler cap, and the rim light on its back edge
+    g.fillStyle = Yp.top;
+    g.beginPath();
+    g.ellipse(cx, top, rx, ry, 0, 0, TAU);
+    g.fill();
+    g.fillStyle = Yp.face;
+    g.beginPath();
+    g.ellipse(cx, top + ry * 0.12, rx * 0.74, ry * 0.62, 0, 0, TAU);
+    g.fill();
+    g.fillStyle = Yp.hi;
+    g.beginPath();
+    g.ellipse(cx - rx * 0.12, top, rx * 0.2, ry * 0.32, 0, 0, TAU);
+    g.fill();
+    g.strokeStyle = CAR.rim;
+    g.lineWidth = 0.9;
+    g.beginPath();
+    g.ellipse(cx, top, rx - 0.6, ry - 0.4, 0, Math.PI * 1.1, Math.PI * 1.9);
+    g.stroke();
+    g.strokeStyle = CAR.ink;
+    g.lineWidth = 0.6;
+    shape();
+    g.stroke();
+    g.beginPath();
+    g.ellipse(cx, top, rx, ry, 0, 0, Math.PI);
+    g.stroke();
+  };
+  const FLASH = [22, 98];
+  const body = (g) => {
+    // the arrow board on two posts, its chevrons pointing out both ways
+    for (const x of [38, 82]) fTube(g, x - 2, 44, 4, 52, GALV, true);
+    rrect(g, 16, 18, 88, 30, 2.5, BLACK);
+    g.fillStyle = '#34303f';
+    g.fillRect(17.5, 18.6, 85, 2.2);
+    g.fillStyle = Yp.face;
+    for (const [x, p] of [[28, -1], [42, -1], [78, 1], [92, 1]]) chevron(g, x, 33, p, 0, 9.5, 6.5, 4.4);
+    g.fillStyle = CAR.rim;
+    g.fillRect(19, 18, 82, 0.7);
+    rrect(g, 16, 18, 88, 30, 2.5, null, 0.5);
+    for (const x of FLASH) roundLamp(g, x, 13, 4.2, '#ffab2e', '#fff1c8');
+    // drums: two behind, one in front
+    drum(g, 33, 96, 40, 46);
+    drum(g, 87, 96, 40, 46);
+    drum(g, 60, 109, 50, 54);
+  };
+  const shadow = (g) => tShadow(g, 60, H - 4, 58, 9, 0.55);
+  const glow = (g, px) =>
+    bloom(g, px, 'rgba(255,160,30,0.95)', 5, 'rgba(255,200,90,0.5)', (g) => {
+      for (const x of FLASH) {
+        g.beginPath();
+        g.arc(x, 13, 3.6, 0, TAU);
+        g.fill();
+      }
+    });
+  return { ...inkFinish(W, H, 1000, { body, shadow, glow }, 1.5, 7, 6), cw: 0.85, anchor: -0.5 };
 }
 
 // ---------------------------------------------------------------------------

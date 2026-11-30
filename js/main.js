@@ -1,5 +1,5 @@
 import {
-  THEMES, PYRAMID, getSprite, variantKey, playerSprites, PLAYER_WW, PLAYER_OVERSCAN, PLAYER_EXHAUSTS, carModels, mipFor,
+  THEMES, PYRAMID, getSprite, dropForkSigns, variantKey, playerSprites, PLAYER_WW, PLAYER_OVERSCAN, PLAYER_EXHAUSTS, carModels, mipFor,
   makeLayer, drawSky, rng, LAYER_W, LAYER_H,
 } from './art.js?v=__BUILD__';
 import { AudioSys, STATIONS } from './audio.js?v=__BUILD__';
@@ -263,6 +263,11 @@ function colorize(from, to, a, b, blendStart, blendLen) {
   }
 }
 
+// The start arch stands this far up the road, so it's seen whole from the grid.
+const START_AT = 24;
+// An arch spans the whole road and its shoulders, its towers standing just beyond them.
+const archSpan = (seg) => (2 * seg.hw + seg.xw + 2 * (SHOULDER + 0.15)).toFixed(2);
+
 function addSprite(i, key, offset) {
   const seg = segments[i];
   if (!seg) return;
@@ -368,8 +373,8 @@ function buildStage(st) {
   }
 
   colorize(st.start, st.end, st.theme, st.theme, 0, 1);
-  decorate(st.start + (st.row === 0 ? 20 : 0), st.cp - leadin + 20, st.theme, 1, r() * 1e9);
-  if (st.row === 0) addSprite(10, 'arch:START', 0);
+  decorate(st.start + (st.row === 0 ? START_AT + 4 : 0), st.cp - leadin + 20, st.theme, 1, r() * 1e9);
+  if (st.row === 0) addSprite(START_AT, 'arch:START:' + archSpan(segments[START_AT]), 0);
 
   // lead-in: fork signs and the fork itself (or goal signs) + sparse scenery
   const T = THEMES[st.theme];
@@ -394,7 +399,7 @@ function buildStage(st) {
     }
   }
   if (!T.water) decorate(st.cp - leadin, st.cp, st.theme, 0.25, r() * 1e9);
-  addSprite(st.cp, final ? 'arch:GOAL' : 'arch:CHECKPOINT', 0);
+  addSprite(st.cp, (final ? 'arch:GOAL:' : 'arch:CHECKPOINT:') + archSpan(segments[st.cp]), 0);
   if (final) decorate(st.cp + 20, st.end, st.theme, 1, r() * 1e9);
 }
 
@@ -493,6 +498,7 @@ function decideFork(st, goRight) {
 
 function resetTrack() {
   segments = [];
+  dropForkSigns();
   trackSeed = Math.floor(Math.random() * 1e6);
   stages = [newStage(0, 0)];
   buildStage(stages[0]);
@@ -2358,10 +2364,12 @@ function drawSegItems(seg, alpha, keep) {
     const ox = sprX(seg, sp);
     if (keep && !keep(ox)) continue;
     const sx = seg.p1.screen.x + sc * ox * ROAD_W * xk;
-    // arches span the road, gantries your side of it
-    const ww = sp.span ? (seg.hw + seg.xw - seg.med + 0.3) * ROAD_W * (640 / 602)
-      : sp.offset === 0 && sp.gf === undefined ? sp.s.ww * (seg.hw + seg.xw / 2 + 0.17) / 1.17 : sp.s.ww;
-    drawSprite(sp.s.img, ww, sc, sx, seg.p1.screen.y, sp.s.anchor, alpha);
+    // gantries span your side of the road (arches are drawn to fit theirs)
+    const ww = sp.span ? (seg.hw + seg.xw - seg.med + 0.3) * ROAD_W * (640 / 602) : sp.s.ww;
+    // course furniture carries spare room for its outline and glow (`over`), and smaller
+    // copies for when it's far off
+    const over = sp.s.over || 1, dw = ww * sc * xk;
+    drawSprite(mipFor(sp.s, dw * over * RES), ww * over, sc, sx + dw * (sp.s.anchor + 0.5), seg.p1.screen.y, -0.5, alpha);
   }
   for (const c of seg.cars) {
     if (keep && !keep(c.offset)) continue;
