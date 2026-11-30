@@ -6,6 +6,21 @@ Every graphic Off-Run uses, grouped by type. Nearly all of them are drawn in cod
 
 The name in brackets is the function or file that draws the asset today.
 
+## Style references
+
+The target look is the MF Ghost anime: road-race scenes rendered in CG and finished to sit with hand-drawn animation. Match new art to the assets already done in that style:
+
+- **Player car** (section 2; `carShell`, `carGlow` in `js/art.js`): ink outlines, flat paint tones with a hard horizon reflection, sharp specular streaks, a warm rim light, cool shade.
+- **Road surface** (section 6; `drawSegment` in `js/main.js`): Japanese road markings and roadside details, a hard sky reflection on the far asphalt, rim light on concrete and steel, blue-grey shade (`cool()`).
+
+Sources so far. The notes are summaries, not quotes. Add any new reference you use here.
+
+- [CGWorld: making the CG of MF Ghost, part 1](https://cgworld.jp/article/316anime-mfg01.html) and [part 2](https://cgworld.jp/article/316anime-mfg02.html) (Japanese). From search snippets only: the road races are fully CG, and the cars get gradients and reflections rather than flat cel shading, so they don't look detached from the backgrounds. The articles themselves haven't been read: cgworld.jp couldn't be reached from the cloud environment.
+- [Motor1: MF Ghost is the Initial D sequel](https://www.motor1.com/news/559129/initial-d-sequel-mf-ghost/). The cars are CG, with extra lines that imitate hand-drawn animation.
+- [MF Ghost courses (fan wiki)](https://shapes.inc/fandom/mf-ghost/courses). The races run on public roads around Odawara and Hakone; the opening round climbs the Hakone Turnpike. Fan-maintained, so check it before relying on it.
+- [Converging chevron report, Appendix 13](https://www.eng.mu.edu/drakopoa/web_documents/Chevron_report/APPX_13.pdf). Converging chevron road markings come from Japan. They're the basis for the slow-down chevrons before sharp bends.
+- [Osaka University thesis on curve markings](https://app.hus.osaka-u.ac.jp/wp-content/uploads/2024/03/Bachelor_2014_Iio.pdf). Japanese markings before and in bends (wide and narrow chevrons, optical dots) and how drivers respond to them.
+
 ## 1. Image files
 
 - [ ] App icon 180×180: `icons/icon-180.png` (Apple touch icon)
@@ -93,7 +108,7 @@ Drawn by `getSprite()`; which ones appear depends on the region's `objects` list
 
 ## 6. Road surface (drawn every frame in `js/main.js`)
 
-Styled after the CG roads of the MF Ghost anime: Japanese road markings and roadside details, finished to match the player car (flat tones, a hard sky reflection on the far asphalt, ink edges, rim light on concrete and steel, blue-grey shade).
+Styled after the CG roads of the MF Ghost anime (see [Style references](#style-references)): Japanese road markings and roadside details, finished to match the player car (flat tones, a hard sky reflection on the far asphalt, ink edges, rim light on concrete and steel, blue-grey shade).
 
 - [x] Asphalt laid in slabs of uneven tone per region, a shade deeper by day (`theme.road`), with a hard sky reflection in the distance (`theme.sheen`; stronger at night and in the rain)
 - [x] Asphalt wear: oil down each lane, patched repairs, sealed cracks, grain streaks
