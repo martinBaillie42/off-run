@@ -1,5 +1,5 @@
 import {
-  THEMES, PYRAMID, getSprite, variantKey, playerSprites, PLAYER_WW, carModels,
+  THEMES, PYRAMID, getSprite, variantKey, playerSprites, PLAYER_WW, PLAYER_OVERSCAN, PLAYER_EXHAUSTS, carModels,
   makeLayer, drawSky, rng, LAYER_W, LAYER_H,
 } from './art.js?v=__BUILD__';
 import { AudioSys, STATIONS } from './audio.js?v=__BUILD__';
@@ -2006,7 +2006,7 @@ function applyHorizonLock() {
   }
   // Pivot: the middle of the player's car as drawPlayer places it.
   const img = playerSprites()['0:0'];
-  const dw = PLAYER_WW * (CAM_DEPTH / PLAYER_Z) * xk;
+  const dw = PLAYER_WW * PLAYER_OVERSCAN * (CAM_DEPTH / PLAYER_Z) * xk;
   const dh = (dw * img.height) / img.width;
   const px = W / 2, py = cy + yk - dh / 2;
   ctx.translate(px, py);
@@ -2057,7 +2057,7 @@ function drawPlayer(pSeg) {
   if (wipeT > 0) turn = Math.floor(wipeT * 14) % 3 - 1;
   const img = sprs[turn + ':' + (braking ? 1 : 0)];
   const scale = CAM_DEPTH / PLAYER_Z;
-  const dw = PLAYER_WW * scale * xk;
+  const dw = PLAYER_WW * PLAYER_OVERSCAN * scale * xk;
   const dh = (dw * img.height) / img.width;
   const sp = speed / MAX;
   const bounce = (Math.random() - 0.5) * 2 * sp * (offRoad(pSeg, playerX) > 0 ? 3 : 0.8);
@@ -2076,9 +2076,9 @@ function drawPlayer(pSeg) {
   ctx.drawImage(img, dx, dy, dw, dh);
   if (boosting) {
     // exhaust flames
-    for (const ex of [36 / 160, 124 / 160]) {
-      const fx = dx + dw * ex, fy = dy + dh * (66 / 74);
-      const r = dw * (0.05 + Math.random() * 0.03);
+    for (const [ex, ey] of PLAYER_EXHAUSTS) {
+      const fx = dx + dw * ex, fy = dy + dh * ey;
+      const r = (dw / PLAYER_OVERSCAN) * (0.05 + Math.random() * 0.03);
       const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, r * 1.8);
       g.addColorStop(0, 'rgba(255,255,255,0.95)');
       g.addColorStop(0.3, 'rgba(120,200,255,0.9)');

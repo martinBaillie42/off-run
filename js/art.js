@@ -705,79 +705,435 @@ function shadowAndTires(g, w, h, tw, th, inset) {
   g.fillRect(w - inset - tw, h - th - 2, tw, th);
 }
 
-// Player: an original low wedge convertible. turn: -1,0,1  brake: bool
+// ---------------------------------------------------------------------------
+// Player car: an original race-prepped coupe, drawn like a cel-shaded anime CG car: crisp ink
+// outlines, flat paint tones with a hard horizon reflection, sharp specular streaks, a warm rim
+// light from the sun ahead, burnt-titanium exhausts and glowing LED lights. It gets its own
+// finish instead of fxSprite (which would strip the soft shadow and light glow) and is drawn at
+// twice the usual resolution, as it's the biggest thing on screen. The car is drawn in a 160 x 74
+// frame, with PAD spare on each side for the turning car's flank and the glow of its lights.
+// ---------------------------------------------------------------------------
+
+const PD = 2; // extra detail for the player car
+const PAD = 5;
+// The sprite is this much wider than the car's nominal width (PLAYER_WW), so draw it that much wider.
+export const PLAYER_OVERSCAN = (160 + PAD * 2) / 160;
+const CAR = {
+  ink: '#1e1628',
+  top: '#ff6cae', // upward-facing paint, lit by the sky
+  paint: '#e3267f', // rear-facing paint
+  spec: '#fff1f5', // specular streaks
+  rim: '#ffcdb8', // warm rim light along the top edges
+  low: '#c6aad4', // multiplied in below the horizon reflection
+  shade: '#9a92c2', // multiplied in on surfaces turned away
+  black: '#1c1824', blackLit: '#463f55', blackHi: '#615a72',
+  smoke: '#2a1424', // smoked lens of the light band
+  white: '#f7f3fb',
+  cyan: '#2ae8ff',
+  glass: '#211b35',
+};
+// Boost flames come out of these (fractions of the sprite's width and height).
+export const PLAYER_EXHAUSTS = [37.2, 122.8].map((x) => [(x + PAD) / (160 + PAD * 2), 64.6 / 74]);
+
+// Smooth path through points (Catmull-Rom). A point [x, y, 1] is a hard corner.
+function curve(g, pts, closed = true) {
+  const n = pts.length;
+  const P = (i) => pts[closed ? (i + n) % n : Math.max(0, Math.min(n - 1, i))];
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+    const c1 = p1[2] ? p1 : [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = p2[2] ? p2 : [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    g.bezierCurveTo(c1[0], c1[1], c2[0], c2[1], p2[0], p2[1]);
+  }
+  if (closed) g.closePath();
+}
+// A left half (top centre, down the left side, to bottom centre) mirrored into a whole outline.
+const sym = (half) => [...half, ...half.slice(1, -1).reverse().map(([x, y, k]) => [160 - x, y, k])];
+const flipX = (pts) => pts.map(([x, y, k]) => [160 - x, y, k]);
+function fillC(g, pts, col, closed = true) {
+  g.fillStyle = col;
+  g.beginPath();
+  curve(g, pts, closed);
+  g.fill();
+}
+function inkC(g, pts, w = 0.45, closed = true, col = CAR.ink) {
+  g.strokeStyle = col;
+  g.lineWidth = w;
+  g.lineJoin = g.lineCap = 'round';
+  g.beginPath();
+  curve(g, pts, closed);
+  g.stroke();
+}
+function rrect(g, x, y, w, h, r, col, line = 0) {
+  g.beginPath();
+  g.roundRect(x, y, w, h, r);
+  if (col) {
+    g.fillStyle = col;
+    g.fill();
+  }
+  if (line) {
+    g.strokeStyle = CAR.ink;
+    g.lineWidth = line;
+    g.stroke();
+  }
+}
+
+const CAR_BODY = sym([
+  [80, 26.6], [45.2, 26.6, 1], [37, 27.5], [25, 28.7], [14.5, 30.8], [8.0, 33.6], [4.4, 37.4],
+  [2.6, 42], [2.2, 46.5], [2.6, 50.6], [3.8, 53.6, 1], [6.6, 54.6], [30.6, 54.6, 1],
+  [32.6, 56.0], [33.6, 60.2], [35.4, 62.8], [39.6, 63.8, 1], [80, 63.9],
+]);
+// where the body stops facing up (trunk lid, fender tops) and starts facing us
+const CAR_CREST = [[0, 44.5, 1], [2.4, 42.4], [5.8, 38.0], [14, 34.6], [28, 32.2], [44, 31.0], [80, 30.7]];
+// the top edge of the whole shell, haunch to roof, for the rim light
+const CAR_TOPLINE = [[2.4, 43.5], [3.0, 40], [4.4, 37.4], [8.0, 33.6], [14.5, 30.8], [25, 28.7], [34, 27.9],
+  [38.6, 25.4], [42.8, 21.0], [48.2, 13.8], [53.6, 7.1], [57.6, 6.0], [70, 6.0]];
+const CAR_ROOF = sym([[80, 6.0], [57.6, 6.0], [53.6, 7.1], [48.2, 13.8], [42.8, 21.0], [38.6, 25.4], [34, 28.2, 1], [80, 28.2]]);
+const CAR_GLASS = sym([[80, 9.6], [59.0, 9.6], [56.2, 10.5], [51.2, 17.0], [47.4, 22.8], [46.8, 25.2], [48.8, 26.2, 1], [80, 26.2]]);
+const CAR_TAIL = [[4.0, 38.0, 1], [8.6, 35.6], [24, 34.6], [48.2, 34.3, 1], [48.2, 37.1, 1], [26, 38.6], [12, 40.6], [4.9, 43.4, 1]];
+const CAR_TAIL_IN = [[7.2, 39.2, 1], [12, 37.5], [26, 36.6], [47.4, 36.1, 1], [47.4, 36.6, 1], [26, 37.9], [12, 39.6], [7.8, 41.6, 1]];
+const CAR_LED = [[6.0, 39.8], [10.6, 37.3], [26, 35.9], [47.6, 35.4]];
+const CAR_SLASH = [[1.5, 45.2, 1], [33.5, 41.8, 1], [37.4, 44.0, 1], [1.5, 48.8, 1]];
+const CAR_PIN = [[1.5, 50.0, 1], [38.0, 45.0, 1], [38.8, 45.6, 1], [1.5, 50.9, 1]];
+const CAR_DIFF = sym([[80, 61.0], [43.6, 61.0, 1], [40.0, 62.2, 1], [41.4, 67.6, 1], [80, 67.6]]);
+const CAR_WING = [[14, 17.6, 1], [80, 18.4], [146, 17.6, 1], [146, 23.0, 1], [80, 23.8], [14, 23.0, 1]];
+const CAR_WING_TOP = [[14, 17.6, 1], [80, 18.4], [146, 17.6, 1], [146, 20.0, 1], [80, 20.8], [14, 20.0, 1]];
+const CAR_PLATE = [[11.4, 13.4, 1], [15.2, 14.0, 1], [15.4, 27.6, 1], [11.8, 28.6, 1]];
+
+// Bold italic race number, drawn as shapes so it doesn't depend on fonts. Only 0 and 7 have
+// shapes (any other character draws as a 7).
+function raceNumber(g, str, cx, cy, h) {
+  const w = h * 0.68, gap = h * 0.14, total = str.length * w + (str.length - 1) * gap;
+  g.save();
+  g.translate(cx - total / 2, cy - h / 2);
+  g.transform(1, 0, -0.2, 1, h * 0.1, 0); // italic
+  for (const ch of str) {
+    g.beginPath();
+    if (ch === '0') {
+      g.roundRect(0, 0, w, h, w * 0.4);
+      g.roundRect(w * 0.31, h * 0.21, w * 0.38, h * 0.58, w * 0.14);
+      g.fill('evenodd');
+    } else {
+      g.rect(0, 0, w, h * 0.22);
+      g.moveTo(w * 0.6, h * 0.22);
+      g.lineTo(w, h * 0.22);
+      g.lineTo(w * 0.46, h);
+      g.lineTo(w * 0.07, h);
+      g.closePath();
+      g.fill();
+    }
+    g.translate(w + gap, 0);
+  }
+  g.restore();
+}
+
+function carShadow(g) {
+  g.save();
+  g.translate(80, 69.9);
+  g.scale(1, 0.048);
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, 80);
+  gr.addColorStop(0, 'rgba(12,6,20,0.62)');
+  gr.addColorStop(0.7, 'rgba(12,6,20,0.5)');
+  gr.addColorStop(1, 'rgba(12,6,20,0)');
+  g.fillStyle = gr;
+  g.fillRect(-80, -80, 160, 160);
+  g.restore();
+}
+
+function carTires(g, turn) {
+  for (const sd of [-1, 1]) {
+    const w = 26.6, x = sd < 0 ? 4.6 : 160 - 4.6 - w, y = 48.5, h = 23.1;
+    // the outside of the turn shows a sliver of sidewall
+    if (turn && sd === -turn) rrect(g, sd > 0 ? x + w - 3 : x - 0.6, y + 3, 3.6, h - 4.5, 1.6, '#34303d', 0.45);
+    rrect(g, x, y, w, h, 4.6, '#1b1821');
+    g.fillStyle = '#2b2733'; // bulging sidewalls
+    g.fillRect(x, y + 4, 2.6, h - 8);
+    g.fillRect(x + w - 2.6, y + 4, 2.6, h - 8);
+    g.fillStyle = '#3a3546'; // tread catching the light
+    g.fillRect(x + 2.6, 60.4, w - 5.2, 1.7);
+    g.fillStyle = '#0f0d14'; // grooves
+    for (const f of [0.3, 0.5, 0.7]) g.fillRect(x + w * f - 0.45, y, 0.9, h - 1.2);
+    rrect(g, x, y, w, h, 4.6, null, 0.45);
+  }
+}
+
+function carShell(g, turn, brake) {
+  const C = CAR;
+  const both = (pts, fn) => { fn(pts); fn(flipX(pts)); };
+  // The outside of the turn shows a little of the car's side: window and flank.
+  if (turn) {
+    const f = turn < 0 ? (p) => p : flipX;
+    fillC(g, f([[106, 6.6, 1], [110.4, 8.0, 1], [127.2, 26.6, 1], [122, 27.6, 1]]), C.glass);
+    fillC(g, f([[150, 33.4, 1], [156.6, 37.0], [159.7, 42.0], [159.8, 50.4], [158.2, 54.0, 1], [150, 54.6, 1]]), C.paint);
+    fillC(g, f([[150, 33.4, 1], [156.6, 37.0], [159.7, 42.0], [158.4, 43.0], [154, 38.4, 1]]), C.top);
+    fillC(g, f([[150, 48.6, 1], [159.8, 47.0, 1], [159.8, 50.4], [158.2, 54.0, 1], [150, 54.6, 1]]), '#ae1f6c');
+  }
+  // Mirrors (their glass faces back at us).
+  for (const x of [20.2, 127]) {
+    rrect(g, x, 24.0, 12.8, 5.2, 2, C.paint);
+    rrect(g, x + 1.2, 25.1, 10.4, 3.2, 1.2, '#a7b3dd');
+    g.fillStyle = '#6c74a6';
+    g.fillRect(x + 1.2, 26.8, 10.4, 1.5);
+    rrect(g, x, 24.0, 12.8, 5.2, 2, null, 0.45);
+  }
+
+  // Greenhouse: C-pillars and roof face up, so they're lit. Then the rear window.
+  fillC(g, CAR_ROOF, C.top);
+  fillC(g, CAR_GLASS, C.glass);
+  g.save();
+  g.beginPath();
+  curve(g, CAR_GLASS);
+  g.clip();
+  // through the tint: roll-cage hoop, passenger headrest, driver's helmet with a stripe
+  inkC(g, [[57, 27], [57, 15.5], [103, 15.5], [103, 27]], 1.2, false, '#3e3658');
+  rrect(g, 89, 14.6, 9.4, 9.6, 3, '#3a3252');
+  g.fillStyle = '#d8d0e8';
+  g.beginPath();
+  g.arc(65, 17.6, 5.3, 0, TAU);
+  g.fill();
+  g.fillStyle = C.paint;
+  g.fillRect(63.9, 12, 2.2, 11);
+  g.fillStyle = 'rgba(24,18,46,0.5)';
+  g.fillRect(40, 8, 80, 20);
+  // hard-edged sky reflections
+  fillC(g, [[60.5, 8, 1], [70, 8, 1], [59, 28, 1], [49.5, 28, 1]], 'rgba(214,206,255,0.24)');
+  fillC(g, [[73, 8, 1], [75.6, 8, 1], [64.6, 28, 1], [62, 28, 1]], 'rgba(214,206,255,0.3)');
+  fillC(g, [[95, 8, 1], [97, 8, 1], [86, 28, 1], [84, 28, 1]], 'rgba(214,206,255,0.16)');
+  // sunstrip
+  g.fillStyle = C.white;
+  g.fillRect(40, 9.6, 80, 2.9);
+  g.fillStyle = C.ink;
+  g.font = 'italic bold 2.3px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('OFF-RUN  RACING', 80, 11.15);
+  g.restore();
+  inkC(g, CAR_GLASS, 0.5);
+  // roof spoiler lip with the third brake light, and a shark-fin antenna
+  fillC(g, [[56.4, 7.9, 1], [103.6, 7.9, 1], [102.4, 9.9, 1], [57.6, 9.9, 1]], C.black);
+  g.fillStyle = brake ? '#ff6a7a' : '#5e0e20';
+  g.fillRect(69, 8.5, 22, 0.9);
+  const fin = [[77.6, 6.2, 1], [79.0, 3.7], [80.9, 3.5], [82.4, 6.2, 1]];
+  fillC(g, fin, C.top);
+  inkC(g, fin, 0.4);
+
+  // Body.
+  fillC(g, CAR_BODY, C.paint);
+  g.save();
+  g.beginPath();
+  curve(g, CAR_BODY);
+  g.clip();
+  both(CAR_SLASH, (p) => fillC(g, p, C.white));
+  // shading, multiplied in so it falls on the livery too
+  g.globalCompositeOperation = 'multiply';
+  fillC(g, sym([[80, 48.0], [40, 48.1], [16, 48.8], [6, 50.0], [0, 51.5, 1], [0, 80, 1], [80, 80]]), C.low);
+  both([[0, 38, 1], [4.2, 40.2], [5.6, 45], [6.4, 50], [7.4, 56.5], [0, 60, 1]], (p) => fillC(g, p, C.shade));
+  fillC(g, sym([[80, 55.6], [36, 55.0], [12, 54.2], [0, 53.4, 1], [0, 80, 1], [80, 80]]), C.shade);
+  fillC(g, [[26, 32.4], [44, 31.0], [80, 30.7], [116, 31.0], [134, 32.4], [134, 34.2], [116, 32.6], [80, 32.3], [44, 32.6], [26, 34.2]], C.shade);
+  g.globalCompositeOperation = 'source-over';
+  // top surfaces: trunk lid and the tops of the rear fenders
+  fillC(g, [[0, 0, 1], ...CAR_CREST, ...flipX(CAR_CREST).reverse(), [160, 0, 1]], C.top);
+  both(CAR_PIN, (p) => fillC(g, p, C.cyan));
+  // lower valance in black, edged with a cyan pinstripe
+  g.fillStyle = C.black;
+  g.fillRect(30, 56.4, 100, 10);
+  g.fillStyle = C.cyan;
+  g.fillRect(30, 56.1, 100, 0.6);
+  // trunk-lid shut lines
+  g.globalAlpha = 0.38;
+  both([[45.4, 26.7, 1], [44.0, 30.9, 1], [48.2, 34.3, 1]], (p) => inkC(g, p, 0.35, false));
+  both([[48.2, 37.1, 1], [50.0, 41.8, 1], [80, 41.8, 1]], (p) => inkC(g, p, 0.35, false));
+  g.globalAlpha = 1;
+  g.restore();
+  // ink where the body meets the tires
+  both([[3.8, 53.6, 1], [6.6, 54.6], [30.6, 54.6, 1], [32.6, 56.0], [33.6, 60.2], [35.4, 62.8], [39.6, 63.8, 1], [80, 63.9]], (p) => inkC(g, p, 0.45, false));
+
+  // Rim light and specular streaks along the top of the shell (one clip for body + roof).
+  g.save();
+  g.beginPath();
+  curve(g, CAR_BODY);
+  curve(g, CAR_ROOF);
+  g.clip();
+  inkC(g, CAR_TOPLINE, 1.3, false, C.spec);
+  inkC(g, flipX(CAR_TOPLINE), 1.1, false, C.rim);
+  g.restore();
+  fillC(g, [[6.6, 37.2, 1], [14, 34.1], [22, 32.5], [31, 31.3, 1], [22, 33.2], [14, 35.1]], C.spec);
+  fillC(g, [[133, 31.6, 1], [140, 32.8], [147, 34.8, 1], [140, 33.5]], C.spec);
+  fillC(g, [[47, 30.5, 1], [70, 30.2], [92, 30.5, 1], [70, 31.0]], C.spec);
+  fillC(g, [[96, 30.55, 1], [100, 30.4], [104, 30.6, 1], [100, 30.95]], C.spec);
+  fillC(g, [[61, 6.9, 1], [75, 6.7], [89, 6.9, 1], [75, 7.3]], C.spec);
+
+  // Lights: smoked full-width band, wraparound clusters, LED signature.
+  rrect(g, 47.6, 34.3, 64.8, 2.8, 0.6, brake ? '#e8122e' : C.smoke);
+  g.fillStyle = brake ? '#fff2e6' : '#ff3c50';
+  g.fillRect(48.4, 35.45, 63.2, 0.4);
+  rrect(g, 47.6, 34.3, 64.8, 2.8, 0.6, null, 0.4);
+  for (const f of [(p) => p, flipX]) {
+    fillC(g, f(CAR_TAIL), brake ? '#ff1c34' : '#4e0816');
+    fillC(g, f(CAR_TAIL_IN), brake ? '#ff8a6e' : '#7a1022');
+    inkC(g, f(CAR_LED), 0.8, false, brake ? '#fff6e8' : '#ff3a4e');
+    inkC(g, f(CAR_TAIL), 0.45);
+  }
+
+  // Race number board.
+  rrect(g, 66.6, 43.4, 26.8, 9.8, 1.4, C.white);
+  g.fillStyle = '#ddd5ea';
+  g.fillRect(66.8, 50.6, 26.4, 2.4);
+  g.fillStyle = C.paint;
+  raceNumber(g, '07', 80.6, 48.6, 7.2);
+  g.fillStyle = C.ink;
+  raceNumber(g, '07', 80, 48.3, 7.2);
+  rrect(g, 66.6, 43.4, 26.8, 9.8, 1.4, null, 0.45);
+
+  // Sponsor-style decals on the valance (made up).
+  g.fillStyle = C.white;
+  g.fillRect(43, 57.6, 13, 2.6);
+  g.fillStyle = C.ink;
+  g.font = 'bold 1.9px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('SUNSET', 49.5, 58.95);
+  g.fillStyle = '#ffd23a';
+  g.fillRect(104, 57.6, 13, 2.6);
+  for (let i = 0; i < 4; i++) {
+    const x = 106 + i * 2.6;
+    fillC(g, [[x, 58.0, 1], [x + 1.4, 58.9, 1], [x, 59.8, 1], [x - 0.6, 59.8, 1], [x + 0.8, 58.9, 1], [x - 0.6, 58.0, 1]], C.ink);
+  }
+
+  // Diffuser with strakes, a rain light, and burnt-titanium exhaust tips.
+  fillC(g, CAR_DIFF, C.black);
+  for (const x of [48, 56.5, 65, 94, 102.5, 111]) {
+    g.fillStyle = C.blackHi;
+    g.fillRect(x, 61.3, 0.7, 6.1);
+    g.fillStyle = '#0b0910';
+    g.fillRect(x + 0.7, 61.3, 0.5, 6.1);
+  }
+  g.fillStyle = brake ? '#ff4a62' : '#5e0e20';
+  g.fillRect(77.2, 62.4, 5.6, 2.8);
+  inkC(g, CAR_DIFF, 0.45);
+  for (const [fx, fy] of PLAYER_EXHAUSTS) {
+    const x = fx * 160, y = fy * 74, r = 3.6;
+    g.fillStyle = '#6a58dc';
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
+    g.fill();
+    g.fillStyle = '#e9b44c';
+    g.beginPath();
+    g.arc(x, y, r, Math.PI, TAU);
+    g.fill();
+    g.fillStyle = '#4f8bf2';
+    g.fillRect(x - r, y - 0.5, r * 2, 1.0);
+    g.fillStyle = '#0c0a12';
+    g.beginPath();
+    g.arc(x, y + 0.2, r * 0.66, 0, TAU);
+    g.fill();
+    g.strokeStyle = C.ink;
+    g.lineWidth = 0.45;
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
+    g.stroke();
+  }
+
+  // Rear wing: struts, main plane (lit top surface, black trailing face), end plates.
+  for (const x of [53.8, 103]) {
+    g.fillStyle = C.black;
+    g.fillRect(x, 22.4, 3.2, 6.8);
+    g.fillStyle = C.blackHi;
+    g.fillRect(x + 0.5, 22.4, 0.7, 6.8);
+    g.strokeStyle = C.ink;
+    g.lineWidth = 0.4;
+    g.strokeRect(x, 22.4, 3.2, 6.8);
+  }
+  fillC(g, CAR_WING, C.black);
+  fillC(g, CAR_WING_TOP, C.blackLit);
+  fillC(g, [[19, 18.4, 1], [50, 18.75], [79, 19.1, 1], [50, 19.3]], '#857c9c');
+  g.fillStyle = C.white;
+  g.font = 'italic bold 1.9px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('OFF-RUN', 80, 22.3);
+  inkC(g, CAR_WING, 0.45);
+  for (const f of [(p) => p, flipX]) {
+    fillC(g, f(CAR_PLATE), C.black);
+    fillC(g, f([[12.6, 15.6, 1], [13.6, 15.7, 1], [13.8, 25.8, 1], [12.8, 26.0, 1]]), C.paint);
+    inkC(g, f(CAR_PLATE), 0.45);
+  }
+  // a glint where the sun catches the left shoulder
+  fillC(g, [[11.4, 31.4, 1], [11.9, 34.1, 1], [14.6, 34.6, 1], [11.9, 35.1, 1], [11.4, 37.8, 1], [10.9, 35.1, 1], [8.2, 34.6, 1], [10.9, 34.1, 1]], '#ffffff');
+}
+
+// LED glow: soft bloom on the lights, and anamorphic streaks when braking.
+function carGlow(g, brake, k) {
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  g.shadowColor = brake ? 'rgba(255,26,44,1)' : 'rgba(255,36,60,0.5)';
+  g.shadowBlur = (brake ? 9 : 3.5) * k;
+  g.fillStyle = brake ? 'rgba(255,50,40,0.3)' : 'rgba(255,50,70,0.15)';
+  for (const f of [(p) => p, flipX]) {
+    g.beginPath();
+    curve(g, f(brake ? CAR_TAIL : CAR_TAIL_IN));
+    g.fill();
+  }
+  g.fillRect(48.4, brake ? 34.6 : 35.3, 63.2, brake ? 2.2 : 0.7);
+  if (brake) {
+    g.fillRect(69, 8.5, 22, 0.9);
+    g.fillRect(77.2, 62.4, 5.6, 2.8);
+  }
+  g.restore();
+  if (!brake) return;
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  // [from, brightest, to, y]: each fades out before the edge of the sprite
+  for (const [x0, xp, x1, y] of [[-3, 22, 58, 37.3], [102, 138, 163, 37.3], [62, 80, 98, 8.95]]) {
+    const p = (xp - x0) / (x1 - x0);
+    const gr = g.createLinearGradient(x0, 0, x1, 0);
+    gr.addColorStop(0, 'rgba(255,60,90,0)');
+    gr.addColorStop(Math.max(0, p - 0.12), 'rgba(255,90,90,0.55)');
+    gr.addColorStop(p, 'rgba(255,244,236,1)');
+    gr.addColorStop(Math.min(1, p + 0.12), 'rgba(255,90,90,0.55)');
+    gr.addColorStop(1, 'rgba(255,60,90,0)');
+    g.fillStyle = gr;
+    g.fillRect(x0, y - 0.25, x1 - x0, 0.5);
+  }
+  g.restore();
+}
+
+// turn: -1, 0, 1 (the body rolls away from the turn)  brake: bool
 function drawPlayer(turn, brake) {
   const W = 160, H = 74;
-  const [c, g] = canvas(W, H);
-  const main = '#ff2e88', light = '#ff6fae', dark = '#b3155c';
-  const s = -turn * 4;
-  g.fillStyle = 'rgba(0,0,0,0.38)';
-  g.beginPath();
-  g.ellipse(80, 68, 78, 7, 0, 0, TAU);
-  g.fill();
-  g.fillStyle = '#121212';
-  g.fillRect(6 + turn * 2, 44, 24, 28);
-  g.fillRect(130 + turn * 2, 44, 24, 28);
-  g.fillStyle = '#2a2a2a';
-  for (let y = 47; y < 70; y += 5) {
-    g.fillRect(6 + turn * 2, y, 24, 2);
-    g.fillRect(130 + turn * 2, y, 24, 2);
-  }
-  // side panel sliver when turning
-  if (turn) {
-    poly(g, turn > 0 ? [[4, 38], [10, 30], [10, 66], [4, 64]] : [[156, 38], [150, 30], [150, 66], [156, 64]], dark);
-  }
-  poly(g, [[6, 40], [154, 40], [157, 60], [150, 68], [10, 68], [3, 60]], main);
-  poly(g, [[14 + s, 29], [146 + s, 29], [154, 40], [6, 40]], light);
-  // cyan accent stripes on deck
-  g.fillStyle = '#2ae8ff';
-  g.fillRect(70 + s, 30, 5, 10);
-  g.fillRect(85 + s, 30, 5, 10);
-  // windshield + occupants
-  g.fillStyle = 'rgba(160,230,255,0.45)';
-  poly(g, [[38 + s * 1.5, 29], [122 + s * 1.5, 29], [112 + s * 2, 9], [48 + s * 2, 9]], 'rgba(160,230,255,0.45)');
-  g.strokeStyle = '#1b1b1b';
-  g.lineWidth = 2;
-  g.strokeRect(48 + s * 2, 9, 64, 1);
-  g.fillStyle = '#1b1b1b';
-  g.fillRect(50 + s * 1.6, 18, 18, 12);
-  g.fillRect(94 + s * 1.6, 18, 18, 12);
-  g.fillStyle = '#2b1a10';
-  g.beginPath();
-  g.arc(59 + s * 1.8, 15, 8, 0, TAU);
-  g.fill();
-  g.fillStyle = '#ffffff';
-  g.fillRect(51 + s * 1.8, 8, 16, 4);
-  // mirrors
-  g.fillStyle = dark;
-  g.fillRect(24 + s, 26, 10, 6);
-  g.fillRect(126 + s, 26, 10, 6);
-  // taillight bar
-  g.fillStyle = '#3a0010';
-  g.fillRect(14, 44, 132, 9);
-  g.fillStyle = brake ? '#ff4060' : '#c4102c';
-  if (brake) {
-    g.shadowColor = '#ff2040';
-    g.shadowBlur = 10;
-  }
-  g.fillRect(16, 46, 40, 5);
-  g.fillRect(104, 46, 40, 5);
-  g.fillRect(60, 47, 40, 3);
-  g.shadowBlur = 0;
-  // plate + diffuser + exhausts
-  g.fillStyle = '#f3f3f3';
-  g.fillRect(66, 55, 28, 9);
-  g.fillStyle = '#333';
-  g.font = 'bold 7px sans-serif';
-  g.textAlign = 'center';
-  g.fillText('OFF-RUN', 80, 62);
-  g.fillStyle = '#1e1e1e';
-  g.fillRect(12, 64, 136, 5);
-  g.fillStyle = '#888';
-  g.beginPath();
-  g.arc(36, 66, 3, 0, TAU);
-  g.arc(124, 66, 3, 0, TAU);
-  g.fill();
+  const roll = (g) => {
+    g.translate(80, 60);
+    g.rotate(-turn * 0.042);
+    g.translate(-80, -60);
+  };
+  // the car itself, opaque
+  const [a, ga] = canvas((W + PAD * 2) * PD, H * PD);
+  ga.scale(PD, PD);
+  ga.translate(PAD, 0);
+  carTires(ga, turn);
+  ga.save();
+  roll(ga);
+  carShell(ga, turn, brake);
+  ga.restore();
+  // its silhouette in ink, for the outline
+  const k = a.width / (W + PAD * 2);
+  const [t, gt] = canvas(a.width, a.height, true);
+  gt.drawImage(a, 0, 0);
+  gt.globalCompositeOperation = 'source-in';
+  gt.fillStyle = CAR.ink;
+  gt.fillRect(0, 0, t.width, t.height);
+  // ground shadow, outline, car, light glow
+  const [c, g] = canvas(a.width, a.height, true);
+  g.setTransform(k, 0, 0, k, k * PAD, 0);
+  carShadow(g);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const r = 0.8 * k;
+  for (let i = 0; i < 16; i++) g.drawImage(t, Math.cos((i / 16) * TAU) * r, Math.sin((i / 16) * TAU) * r);
+  g.drawImage(a, 0, 0);
+  g.setTransform(k, 0, 0, k, k * PAD, 0);
+  roll(g);
+  carGlow(g, brake, k);
   return c;
 }
 
@@ -785,7 +1141,7 @@ let playerCache = null;
 export function playerSprites() {
   if (playerCache) return playerCache;
   playerCache = {};
-  for (const t of [-1, 0, 1]) for (const b of [0, 1]) playerCache[t + ':' + b] = fxSprite(drawPlayer(t, !!b));
+  for (const t of [-1, 0, 1]) for (const b of [0, 1]) playerCache[t + ':' + b] = drawPlayer(t, !!b);
   return playerCache;
 }
 export const PLAYER_WW = 880;

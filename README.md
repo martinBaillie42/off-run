@@ -1,6 +1,6 @@
 # Off-Run
 
-A sunset arcade road racer that runs in the browser. It uses plain HTML, CSS and JavaScript with no build step and no external assets. All graphics, music and sound are generated in code, so it's ready for GitHub Pages and plays well on an iPhone. The art has a mature, cel-animated anime look: hard two-tone shading with thin linework, painted cloud skies, film grain, and speed lines when you're flat out.
+A sunset arcade road racer that runs in the browser. It uses plain HTML, CSS and JavaScript with no build step and no external assets. All graphics, music and sound are generated in code, so it's ready for GitHub Pages and plays well on an iPhone. The art has a mature, cel-animated anime look: hard two-tone shading with thin linework, painted cloud skies, film grain, and speed lines when you're flat out. Your car is an original race-prepped coupe drawn like a cel-shaded anime CG car: ink outlines, glossy paint with hard reflections, a big rear wing and glowing LED tail lights.
 
 ## Play
 
