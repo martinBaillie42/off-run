@@ -1,5 +1,5 @@
 import {
-  THEMES, PYRAMID, getSprite, variantKey, playerSprites, PLAYER_WW, PLAYER_OVERSCAN, PLAYER_EXHAUSTS, carModels,
+  THEMES, PYRAMID, getSprite, variantKey, playerSprites, PLAYER_WW, PLAYER_OVERSCAN, PLAYER_EXHAUSTS, carModels, mipFor,
   makeLayer, drawSky, rng, LAYER_W, LAYER_H,
 } from './art.js?v=__BUILD__';
 import { AudioSys, STATIONS } from './audio.js?v=__BUILD__';
@@ -1990,7 +1990,10 @@ function drawSegItems(seg, alpha, keep) {
     const s = lerp(seg.p1.screen.scale, seg.p2.screen.scale, pct);
     const cx = lerp(seg.p1.screen.x, seg.p2.screen.x, pct) + s * c.offset * ROAD_W * xk;
     const cyy = lerp(seg.p1.screen.y, seg.p2.screen.y, pct);
-    drawSprite(c.spr.img, c.w * ROAD_W, s, cx, cyy, -0.5, alpha * c.fade, c.rot);
+    // Traffic sprites carry spare room for their outline and light glow (`over`), and smaller
+    // copies for when they're far off.
+    const ww = c.w * ROAD_W * (c.spr.over || 1);
+    drawSprite(mipFor(c.spr, ww * s * xk * RES), ww, s, cx, cyy, -0.5, alpha * c.fade, c.rot);
   }
 }
 
