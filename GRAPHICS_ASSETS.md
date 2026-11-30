@@ -11,6 +11,7 @@ The name in brackets is the function or file that draws the asset today.
 The target look is the MF Ghost anime: road-race scenes rendered in CG and finished to sit with hand-drawn animation. Match new art to the assets already done in that style:
 
 - **Player car** (section 2; `carShell`, `carGlow` in `js/art.js`): ink outlines, flat paint tones with a hard horizon reflection, sharp specular streaks, a warm rim light, cool shade.
+- **Traffic** (section 3; `vehicle`, `paintOf`, `paintBody` in `js/art.js`): the player car's look carried over to everyday vehicles, with paint tones worked out from one colour (a sky band and a dark horizon line), glass with hard-edged reflections, chrome trim, and glowing LED lamps (`bloom`).
 - **Road surface** (section 6; `drawSegment` in `js/main.js`): Japanese road markings and roadside details, a hard sky reflection on the far asphalt, rim light on concrete and steel, blue-grey shade (`cool()`).
 
 Sources so far. The notes are summaries, not quotes. Add any new reference you use here.
@@ -46,7 +47,7 @@ Original red race-prepped coupe, rear view. `drawPlayer()` / `playerSprites()` m
 
 ## 3. Traffic vehicles
 
-Five original, unbadged models, each with a rear view (traffic going your way) and a front view with lit headlamps (oncoming traffic). They're drawn like the cel-shaded CG cars of a modern racing anime: ink outlines, flat paint tones with a hard sky reflection and a dark horizon line, specular streaks, glass with hard-edged reflections, chrome, and glowing LED lamps. Like the player car they get their own finish (`vehicle`) instead of the cel-shading pass, with half- and quarter-size copies for distant cars (`mipFor`). `carModels()` paints them in 16 colour combinations.
+Five original, unbadged models, each with a rear view (traffic going your way) and a front view with lit headlamps (oncoming traffic). They're drawn like the CG cars of the MF Ghost anime (see [Style references](#style-references)): ink outlines, flat paint tones with a hard sky reflection and a dark horizon line, specular streaks, glass with hard-edged reflections, chrome, and glowing LED lamps. Like the player car they get their own finish (`vehicle`) instead of the cel-shading pass, with half- and quarter-size copies for distant cars (`mipFor`). `carModels()` paints them in 16 colour combinations.
 
 - [x] Sedan, rear (`drawSedan`)
 - [x] Sedan, front (`drawSedanFront`)
