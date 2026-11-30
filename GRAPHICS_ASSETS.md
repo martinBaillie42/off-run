@@ -6,6 +6,21 @@ Every graphic Off-Run uses, grouped by type. Nearly all of them are drawn in cod
 
 The name in brackets is the function or file that draws the asset today.
 
+## Style references
+
+The target look is the MF Ghost anime: road-race scenes rendered in CG and finished to sit with hand-drawn animation. Match new art to the assets already done in that style:
+
+- **Player car** (section 2; `carShell`, `carGlow` in `js/art.js`): ink outlines, flat paint tones with a hard horizon reflection, sharp specular streaks, a warm rim light, cool shade.
+- **Road surface** (section 6; `drawSegment` in `js/main.js`): Japanese road markings and roadside details, a hard sky reflection on the far asphalt, rim light on concrete and steel, blue-grey shade (`cool()`).
+
+Sources so far. The notes are summaries, not quotes. Add any new reference you use here.
+
+- [CGWorld: making the CG of MF Ghost, part 1](https://cgworld.jp/article/316anime-mfg01.html) and [part 2](https://cgworld.jp/article/316anime-mfg02.html) (Japanese). From search snippets only: the road races are fully CG, and the cars get gradients and reflections rather than flat cel shading, so they don't look detached from the backgrounds. The articles themselves haven't been read: cgworld.jp couldn't be reached from the cloud environment.
+- [Motor1: MF Ghost is the Initial D sequel](https://www.motor1.com/news/559129/initial-d-sequel-mf-ghost/). The cars are CG, with extra lines that imitate hand-drawn animation.
+- [MF Ghost courses (fan wiki)](https://shapes.inc/fandom/mf-ghost/courses). The races run on public roads around Odawara and Hakone; the opening round climbs the Hakone Turnpike. Fan-maintained, so check it before relying on it.
+- [Converging chevron report, Appendix 13](https://www.eng.mu.edu/drakopoa/web_documents/Chevron_report/APPX_13.pdf). Converging chevron road markings come from Japan. They're the basis for the slow-down chevrons before sharp bends.
+- [Osaka University thesis on curve markings](https://app.hus.osaka-u.ac.jp/wp-content/uploads/2024/03/Bachelor_2014_Iio.pdf). Japanese markings before and in bends (wide and narrow chevrons, optical dots) and how drivers respond to them.
+
 ## 1. Image files
 
 - [ ] App icon 180×180: `icons/icon-180.png` (Apple touch icon)
@@ -93,22 +108,28 @@ Drawn by `getSprite()`; which ones appear depends on the region's `objects` list
 
 ## 6. Road surface (drawn every frame in `js/main.js`)
 
-- [ ] Asphalt, alternating bands per region (`theme.road`)
-- [ ] Lane dividers, dashed (`theme.lane`)
-- [ ] Centre line: dashed yellow, 2-lane roads
-- [ ] Centre line: double, 4-lane undivided roads
-- [ ] Edge lines and thin ink road-edge lines
-- [ ] Central concrete barrier (`BARRIER_H`)
-- [ ] Shoulder: paved, with rumble-strip grooves (divided highways and freeways)
-- [ ] Shoulder: concrete curb (town)
-- [ ] Shoulder: gravel / dirt / sand / slush (smaller roads, by region; `theme.verge`)
-- [ ] Fork gore: painted hatched area between solid lines
-- [ ] Gore island with grass
-- [ ] Steel guardrails with posts (`RAIL_H`)
-- [ ] Grass bands per region (`theme.grass`)
-- [ ] Water beside the road (Sunset Coast, Palm Lagoon, …; `theme.water`)
-- [ ] Neon grid ground (Midnight Grid; `theme.grid`)
-- [ ] Distance fog (`theme.fog`)
+Styled after the CG roads of the MF Ghost anime (see [Style references](#style-references)): Japanese road markings and roadside details, finished to match the player car (flat tones, a hard sky reflection on the far asphalt, ink edges, rim light on concrete and steel, blue-grey shade).
+
+- [x] Asphalt laid in slabs of uneven tone per region, a shade deeper by day (`theme.road`), with a hard sky reflection in the distance (`theme.sheen`; stronger at night and in the rain)
+- [x] Asphalt wear: oil down each lane, patched repairs, sealed cracks, grain streaks
+- [x] Tyre marks through the bends
+- [x] Lane dividers: long dashes, smeared by motion blur at speed (`theme.lane`)
+- [x] Centre line, 2-lane roads: white dashes on the straights, solid orange (no passing) through the bends
+- [x] Centre line, 4-lane undivided roads: double orange
+- [x] Road studs along the centre line (glowing at night)
+- [x] Arrow-feather slow-down chevrons before sharp bends
+- [x] Edge lines and thin ink road-edge lines
+- [x] Central concrete barrier: New Jersey profile, rim-lit top, precast joints, amber reflectors (`BARRIER_H`)
+- [x] Shoulder: paved, with rumble-strip grooves and a concrete gutter (divided highways and freeways)
+- [x] Shoulder: raised concrete curb with a rim-lit edge (town)
+- [x] Shoulder: concrete U-gutter, then gravel / dirt / sand / slush (smaller roads, by region; `theme.verge`)
+- [x] Fork gore: diagonal zebra stripes between solid lines
+- [x] Gore island with grass and a cel shadow along its shoulders
+- [x] White steel guardrails with posts and amber reflectors (`RAIL_H`)
+- [x] Grass bands per region, with a cel shadow along the shoulder and tufts (`theme.grass`)
+- [x] Water beside the road, with a sea wall, surf and sun glitter (Sunset Coast, Palm Lagoon, …; `theme.water`)
+- [x] Neon grid ground, glowing close up (Midnight Grid; `theme.grid`)
+- [x] Distance fog (`theme.fog`)
 
 ## 7. Skies (`drawSky`, `animeClouds`)
 
