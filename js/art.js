@@ -705,78 +705,170 @@ function shadowAndTires(g, w, h, tw, th, inset) {
   g.fillRect(w - inset - tw, h - th - 2, tw, th);
 }
 
-// Player: an original low wedge convertible. turn: -1,0,1  brake: bool
+// Player: an original wide-body GT race coupe, drawn with the glossy, crisply lit look of a
+// modern CG racing anime: fastback glass, carbon roof and wing, LED light bar, race livery.
+// turn: -1,0,1  brake: bool
 function drawPlayer(turn, brake) {
   const W = 160, H = 74;
   const [c, g] = canvas(W, H);
-  const main = '#ff2e88', light = '#ff6fae', dark = '#b3155c';
-  const s = -turn * 4;
-  g.fillStyle = 'rgba(0,0,0,0.38)';
+  const paint = '#e8174f', hi = '#ff5a80', deep = '#9c0c35', carbon = '#1d1f26', carbonHi = '#3a3e4a';
+  const stripe = '#f4f6fa', pin = '#2ae8ff';
+  const s = -turn * 4; // upper body sways against the turn
+  const t2 = turn * 2;
+  const lin = (x0, y0, x1, y1, stops) => {
+    const gr = g.createLinearGradient(x0, y0, x1, y1);
+    for (const [o, col] of stops) gr.addColorStop(o, col);
+    return gr;
+  };
+  // ground shadow
+  g.fillStyle = 'rgba(0,0,0,0.42)';
   g.beginPath();
-  g.ellipse(80, 68, 78, 7, 0, 0, TAU);
+  g.ellipse(80, 68, 79, 7, 0, 0, TAU);
   g.fill();
-  g.fillStyle = '#121212';
-  g.fillRect(6 + turn * 2, 44, 24, 28);
-  g.fillRect(130 + turn * 2, 44, 24, 28);
-  g.fillStyle = '#2a2a2a';
-  for (let y = 47; y < 70; y += 5) {
-    g.fillRect(6 + turn * 2, y, 24, 2);
-    g.fillRect(130 + turn * 2, y, 24, 2);
+  // wide slick tyres with a sidewall stripe
+  for (const x of [5 + t2, 131 + t2]) {
+    g.fillStyle = '#101114';
+    g.fillRect(x, 42, 24, 30);
+    g.fillStyle = '#1f2127';
+    g.fillRect(x + 2, 44, 20, 26);
+    g.fillStyle = '#d8dce4';
+    g.fillRect(x + 3, 46, 2, 22);
+    g.fillRect(x + 19, 46, 2, 22);
   }
   // side panel sliver when turning
   if (turn) {
-    poly(g, turn > 0 ? [[4, 38], [10, 30], [10, 66], [4, 64]] : [[156, 38], [150, 30], [150, 66], [156, 64]], dark);
+    poly(g, turn > 0 ? [[3, 40], [9, 28], [9, 66], [3, 63]] : [[157, 40], [151, 28], [151, 66], [157, 63]], deep);
   }
-  poly(g, [[6, 40], [154, 40], [157, 60], [150, 68], [10, 68], [3, 60]], main);
-  poly(g, [[14 + s, 29], [146 + s, 29], [154, 40], [6, 40]], light);
-  // cyan accent stripes on deck
-  g.fillStyle = '#2ae8ff';
-  g.fillRect(70 + s, 30, 5, 10);
-  g.fillRect(85 + s, 30, 5, 10);
-  // windshield + occupants
-  g.fillStyle = 'rgba(160,230,255,0.45)';
-  poly(g, [[38 + s * 1.5, 29], [122 + s * 1.5, 29], [112 + s * 2, 9], [48 + s * 2, 9]], 'rgba(160,230,255,0.45)');
-  g.strokeStyle = '#1b1b1b';
-  g.lineWidth = 2;
-  g.strokeRect(48 + s * 2, 9, 64, 1);
-  g.fillStyle = '#1b1b1b';
-  g.fillRect(50 + s * 1.6, 18, 18, 12);
-  g.fillRect(94 + s * 1.6, 18, 18, 12);
-  g.fillStyle = '#2b1a10';
+  // lower body: wide-body haunches that flare out over the tyres
+  g.fillStyle = lin(0, 32, 0, 68, [[0, hi], [0.35, paint], [1, deep]]);
   g.beginPath();
-  g.arc(59 + s * 1.8, 15, 8, 0, TAU);
+  g.moveTo(8, 36);
+  g.quadraticCurveTo(1, 44, 3, 58);
+  g.lineTo(9, 67);
+  g.lineTo(151, 67);
+  g.lineTo(157, 58);
+  g.quadraticCurveTo(159, 44, 152, 36);
+  g.closePath();
   g.fill();
-  g.fillStyle = '#ffffff';
-  g.fillRect(51 + s * 1.8, 8, 16, 4);
-  // mirrors
-  g.fillStyle = dark;
-  g.fillRect(24 + s, 26, 10, 6);
-  g.fillRect(126 + s, 26, 10, 6);
-  // taillight bar
-  g.fillStyle = '#3a0010';
-  g.fillRect(14, 44, 132, 9);
-  g.fillStyle = brake ? '#ff4060' : '#c4102c';
-  if (brake) {
-    g.shadowColor = '#ff2040';
-    g.shadowBlur = 10;
-  }
-  g.fillRect(16, 46, 40, 5);
-  g.fillRect(104, 46, 40, 5);
-  g.fillRect(60, 47, 40, 3);
-  g.shadowBlur = 0;
-  // plate + diffuser + exhausts
-  g.fillStyle = '#f3f3f3';
-  g.fillRect(66, 55, 28, 9);
-  g.fillStyle = '#333';
-  g.font = 'bold 7px sans-serif';
-  g.textAlign = 'center';
-  g.fillText('OFF-RUN', 80, 62);
-  g.fillStyle = '#1e1e1e';
-  g.fillRect(12, 64, 136, 5);
-  g.fillStyle = '#888';
+  // crisp horizontal shoulder crease, catching the light
+  g.fillStyle = 'rgba(255,255,255,0.85)';
+  g.fillRect(12, 37, 136, 1.2);
+  // rear deck (ducktail) above the lights
+  poly(g, [[16 + s, 29], [144 + s, 29], [153, 36], [7, 36]], lin(0, 29, 0, 36, [[0, '#ffd0dc'], [0.4, hi], [1, paint]]));
+  // fastback greenhouse: C-pillars in body colour around the raked rear glass
+  poly(g, [[34 + s * 1.5, 30], [126 + s * 1.5, 30], [114 + s * 2, 7], [46 + s * 2, 7]], paint);
+  // carbon roof
+  poly(g, [[48 + s * 2, 5], [112 + s * 2, 5], [115 + s * 2, 8], [45 + s * 2, 8]], carbon);
+  g.fillStyle = carbonHi;
+  g.fillRect(52 + s * 2, 5.6, 56, 0.8);
+  // rear glass with a sweeping reflection
+  const gx = s * 1.75;
+  poly(g, [[42 + gx, 29], [118 + gx, 29], [109 + gx, 10], [51 + gx, 10]], lin(0, 10, 0, 29, [[0, '#26344a'], [1, '#0f1622']]));
+  g.save();
   g.beginPath();
-  g.arc(36, 66, 3, 0, TAU);
-  g.arc(124, 66, 3, 0, TAU);
+  g.moveTo(42 + gx, 29); g.lineTo(118 + gx, 29); g.lineTo(109 + gx, 10); g.lineTo(51 + gx, 10);
+  g.closePath();
+  g.clip();
+  g.fillStyle = 'rgba(190,230,255,0.55)';
+  poly(g, [[58 + gx, 29], [70 + gx, 29], [88 + gx, 10], [76 + gx, 10]], 'rgba(190,230,255,0.5)');
+  poly(g, [[74 + gx, 29], [78 + gx, 29], [96 + gx, 10], [92 + gx, 10]], 'rgba(190,230,255,0.35)');
+  // sun-strip banner across the top of the glass
+  g.fillStyle = '#f4f6fa';
+  g.fillRect(50 + gx, 10, 60, 5);
+  g.fillStyle = '#e8174f';
+  g.font = 'bold 4.6px sans-serif';
+  g.textAlign = 'center';
+  g.fillText('OFF-RUN', 80 + gx, 14.2);
+  g.restore();
+  // twin racing stripes over roof, deck and bumper
+  g.fillStyle = stripe;
+  poly(g, [[70 + s * 2, 5], [76 + s * 2, 5], [75.5 + s * 2, 8], [69.5 + s * 2, 8]], stripe);
+  poly(g, [[84 + s * 2, 5], [90 + s * 2, 5], [90.5 + s * 2, 8], [84.5 + s * 2, 8]], stripe);
+  poly(g, [[68 + s, 29], [75 + s, 29], [74, 36], [66, 36]], stripe);
+  poly(g, [[85 + s, 29], [92 + s, 29], [94, 36], [86, 36]], stripe);
+  g.fillRect(66, 52, 8, 15);
+  g.fillRect(86, 52, 8, 15);
+  // cyan pinstripes along the shoulders
+  g.fillStyle = pin;
+  g.fillRect(10, 39, 46, 1);
+  g.fillRect(104, 39, 46, 1);
+  // carbon GT wing on swan-neck stanchions
+  g.fillStyle = carbon;
+  g.fillRect(52 + s * 1.2, 22, 3, 8);
+  g.fillRect(105 + s * 1.2, 22, 3, 8);
+  const wx = s * 1.3;
+  poly(g, [[12 + wx, 17], [148 + wx, 17], [150 + wx, 24], [10 + wx, 24]], carbon);
+  g.fillStyle = carbonHi;
+  g.fillRect(14 + wx, 17.8, 132, 1.4);
+  g.fillStyle = paint;
+  g.fillRect(14 + wx, 21.5, 132, 1);
+  g.fillStyle = 'rgba(255,255,255,0.8)';
+  g.fillRect(30 + wx, 17.6, 40, 0.6);
+  // wing endplates with a livery flash
+  poly(g, [[7 + wx, 13], [14 + wx, 13], [14 + wx, 27], [7 + wx, 27]], carbon);
+  poly(g, [[146 + wx, 13], [153 + wx, 13], [153 + wx, 27], [146 + wx, 27]], carbon);
+  g.fillStyle = paint;
+  g.fillRect(8 + wx, 14, 5, 5);
+  g.fillRect(147 + wx, 14, 5, 5);
+  // mirrors
+  g.fillStyle = deep;
+  g.fillRect(22 + s, 25, 11, 6);
+  g.fillRect(127 + s, 25, 11, 6);
+  g.fillStyle = carbon;
+  g.fillRect(22 + s, 29, 11, 2);
+  g.fillRect(127 + s, 29, 11, 2);
+  // full-width LED light bar with C-shaped ends (much brighter and thicker when braking)
+  g.fillStyle = '#16060c';
+  g.fillRect(10, 40, 140, 10);
+  const lit = brake ? '#ff3a5c' : '#b00c26';
+  const core = brake ? '#ffffff' : '#ff4a62';
+  const bw = brake ? 3.4 : 2.4;
+  g.fillStyle = lit;
+  g.fillRect(12, 41, 40, bw);
+  g.fillRect(12, 41, 4, 8);
+  g.fillRect(12, 49 - bw, 32, bw);
+  g.fillRect(108, 41, 40, bw);
+  g.fillRect(144, 41, 4, 8);
+  g.fillRect(116, 49 - bw, 32, bw);
+  g.fillRect(52, 44, 56, brake ? 2.4 : 1.6);
+  g.fillStyle = core;
+  g.fillRect(16, 41.8, 34, brake ? 1.6 : 0.9);
+  g.fillRect(110, 41.8, 34, brake ? 1.6 : 0.9);
+  if (brake) {
+    g.fillRect(13, 42, 2, 6);
+    g.fillRect(145, 42, 2, 6);
+    g.fillRect(56, 44.6, 48, 1.2);
+  }
+  // race number roundel on the bumper and the plate
+  g.fillStyle = stripe;
+  g.beginPath();
+  g.arc(30, 56, 6, 0, TAU);
+  g.fill();
+  g.fillStyle = '#111';
+  g.font = 'bold 8px sans-serif';
+  g.textAlign = 'center';
+  g.fillText('7', 30, 59);
+  g.fillStyle = '#f3f3f3';
+  g.fillRect(70, 53, 20, 8);
+  g.fillStyle = '#222';
+  g.font = 'bold 5px sans-serif';
+  g.fillText('OFF-RUN', 80, 59);
+  // carbon diffuser with strakes, tow hook and twin exhausts
+  g.fillStyle = carbon;
+  poly(g, [[14, 62], [146, 62], [150, 69], [10, 69]], carbon);
+  g.fillStyle = carbonHi;
+  for (const x of [50, 60, 100, 110]) g.fillRect(x, 62, 1.2, 7);
+  g.fillStyle = '#ff2e88';
+  g.fillRect(78, 62, 4, 3);
+  g.fillStyle = '#b8bcc6';
+  g.beginPath();
+  g.arc(36, 66, 3.6, 0, TAU);
+  g.arc(124, 66, 3.6, 0, TAU);
+  g.fill();
+  g.fillStyle = '#0b0b0d';
+  g.beginPath();
+  g.arc(36, 66, 2.2, 0, TAU);
+  g.arc(124, 66, 2.2, 0, TAU);
   g.fill();
   return c;
 }
