@@ -114,20 +114,35 @@ export const PYRAMID = [
   [11, 14, 12, 13, 9],
 ];
 
+const mixRgb = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const WHITE = [255, 255, 255];
+
 for (const t of THEMES) {
   t.fog = t.fog || t.sky[2];
   fxTheme(t);
+  // Night (a starry sky) lights the road furniture with the region's neon or lava glow instead of
+  // the sun, and its asphalt reflects that glow; rain leaves the road wet and shiny.
+  t.night = (t.stars || 0) > 0.1;
+  const sky = hex(t.sky[2]);
+  // daylight asphalt a shade deeper, so the white paint stands out
+  const road = t.road.map((h) => (t.night ? hex(h) : mixRgb(hex(h), [28, 28, 38], 0.14)));
   t.rgb = {
-    road: t.road.map(hex),
+    road,
     verge: t.verge.map(hex),
     // paved shoulder: the road surface a shade lighter
-    pave: t.road.map((h) => hex(h).map((v) => Math.min(255, Math.round(v + (255 - v) * 0.1)))),
+    pave: road.map((c) => c.map((v) => Math.min(255, Math.round(v + (255 - v) * 0.1)))),
     lane: hex(t.lane),
     grass: t.grass.map(hex),
     water: t.water ? t.water.c.map(hex) : null,
     fog: hex(t.fog),
     grid: t.grid ? hex(t.grid) : null,
+    // rim light on the top edges of curbs, barriers and guardrails (and glints on water)
+    rim: t.night ? mixRgb(hex(t.lane), WHITE, 0.4) : mixRgb(t.sun ? hex(t.sun.c2) : sky, WHITE, 0.5),
+    // what the far asphalt reflects
+    sheen: t.night ? sky : mixRgb(sky, WHITE, t.rain ? 0.2 : 0.15),
   };
+  // how strongly it reflects it: from SHEEN[0] segments ahead, and more from SHEEN[1]
+  t.sheen = t.rain ? [0.3, 0.2] : t.night ? [0.2, 0.15] : [0.14, 0.12];
 }
 
 // ---------------------------------------------------------------------------

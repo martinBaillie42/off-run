@@ -185,6 +185,13 @@ const easeInOut = (a, b, p) => a + (b - a) * (-Math.cos(p * Math.PI) / 2 + 0.5);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
+// Repeatable pseudo-random number in [0, 1) for item i (and feature k): road details stay put.
+function hash(i, k = 0) {
+  let x = Math.imul(i | 0, 0x27d4eb2d) ^ Math.imul((k + 0x165667b1) | 0, 0x9e3779b1);
+  x = Math.imul(x ^ (x >>> 15), 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+}
 
 function addSegment(curve, y) {
   const n = segments.length;
@@ -227,7 +234,15 @@ function colorize(from, to, a, b, blendStart, blendLen) {
     const t = clamp((i - blendStart) / blendLen, 0, 1);
     const alt = Math.floor(i / RUMBLE) % 2;
     s.ta = a; s.tb = b; s.bl = t;
-    s.road = mix3(A.rgb.road[alt], B.rgb.road[alt], t);
+    // The asphalt is laid in slabs of uneven length, alternately a shade lighter and darker.
+    const c8 = Math.floor(i / 8);
+    const slab = i % 8 < 3 + Math.floor(hash(c8, 1) * 3) ? 0.3 * hash(c8, 2) : 0.7 + 0.3 * hash(c8, 3);
+    s.road = mix3(mix3(A.rgb.road[0], A.rgb.road[1], slab), mix3(B.rgb.road[0], B.rgb.road[1], slab), t);
+    s.rim = mix3(A.rgb.rim, B.rgb.rim, t);
+    s.sheen = mix3(A.rgb.sheen, B.rgb.sheen, t);
+    s.shA = lerp(A.sheen[0], B.sheen[0], t);
+    s.shB = lerp(A.sheen[1], B.sheen[1], t);
+    s.nt = (A.night ? 1 - t : 0) + (B.night ? t : 0);
     s.verge = mix3(A.rgb.verge[alt], B.rgb.verge[alt], t);
     s.pave = mix3(A.rgb.pave[alt], B.rgb.pave[alt], t);
     s.pv = (A.paved ? 1 - t : 0) + (B.paved ? t : 0);
@@ -468,6 +483,8 @@ function decideFork(st, goRight) {
     }
     const sh = (i) => (i <= st.nose ? 0 : ROAD_W * (forkSpread(st, i) - c0));
     for (let i = st.nose - 1; i <= st.nose + FK_SPREAD + 1; i++) segments[i].curve += sh(i + 2) - 2 * sh(i + 1) + sh(i);
+    // the bend markings around there are worked out again for the new curves
+    for (let i = st.nose - 80; i <= st.nose + FK_SPREAD + 40; i++) if (segments[i]) segments[i].np = undefined;
     playerX -= c0;
     for (const c of cars) if (c.state === 'drive') c.offset = fx(findSegment(c.z), c.bx);
   }
@@ -1657,17 +1674,6 @@ function rgbStr(c, fog, f) {
   return `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
 }
 
-function quad(x1, y1, w1, x2, y2, w2, col) {
-  ctx.fillStyle = col;
-  ctx.beginPath();
-  ctx.moveTo(x1 - w1, y1);
-  ctx.lineTo(x2 - w2, y2);
-  ctx.lineTo(x2 + w2, y2);
-  ctx.lineTo(x1 + w1, y1);
-  ctx.closePath();
-  ctx.fill();
-}
-
 function project(p, camX, camY, camZ) {
   p.camera.x = -camX;
   p.camera.y = p.world.y - camY;
@@ -1678,9 +1684,100 @@ function project(p, camX, camY, camZ) {
   p.screen.u = s * ROAD_W * xk; // pixels per road unit
 }
 
-const YELLOW = [255, 196, 36];
-const SH_W = 0.32;          // shoulder strip as drawn (road units)
-const RAIL_H = 170;         // gore guardrail height (world units)
+// ---------------------------------------------------------------------------
+// Road surface
+// ---------------------------------------------------------------------------
+// Drawn like the CG road of a Japanese street-racing anime and finished to match the player car:
+// flat paint tones, a hard sky reflection on the far asphalt, ink edges, rim light on concrete
+// and steel, cool shade on faces turned away. The details are Japanese: crisp white paint with
+// long dashes, an orange no-passing centre line through the bends of 2-lane roads, arrow-feather
+// chevrons before the sharp ones, concrete gutters and curbs, white guardrails with amber
+// reflectors, and asphalt that's been patched, sealed and marked by tyres.
+const YELLOW = [250, 170, 34];    // Japanese road-marking orange-yellow (no passing, no crossing)
+const SH_W = 0.32;                // shoulder strip as drawn (road units)
+const RAIL_H = 170;               // gore guardrail height (world units)
+const DASH = 12, DASH_ON = 5;     // lane dashes: 5 segments painted, 7 bare
+const GUTTER = 0.075;             // concrete gutter along the edge of smaller roads (road units)
+const CURB = 0.055;               // town curb (road units)
+const SHEEN = [16, 58];           // the far asphalt reflects the sky from here, and more from here (segments)
+const BEND = 2.6;                 // a bend this sharp gets slow-down chevrons before it...
+const NO_PASS = 1.8;              // ...and on a 2-lane road, this sharp a no-passing centre line
+const CHEVRONS = [4, 11, 19, 28, 38, 49]; // segments before a sharp bend: they close up toward it
+const CHEV_L = 4;                 // each chevron bar is this many segments long
+const DETAIL = 80;                // fine details fade out by here (segments)...
+const EDGE = 130;                 // ...and gutters and curbs by here, deep in the fog
+const CONCRETE = [212, 208, 200], STEEL = [236, 238, 244], DARK = [16, 14, 24], AMBER = [255, 170, 40];
+const INK = STYLE.ink;
+// Cool cel shadow on faces turned away from the light (k = strength): blue-grey, so concrete and
+// steel in shade don't turn purple.
+const cool = (c, k = 1) => [c[0] * (1 - 0.36 * k), c[1] * (1 - 0.34 * k), c[2] * (1 - 0.18 * k) + 10 * k];
+
+// The segment being drawn: screen x, y, pixels per road unit and scale at its near (1) and far
+// (2) edges. Offsets given to the helpers below are lateral, in road units.
+const SG = { x1: 0, y1: 0, u1: 0, s1: 1, x2: 0, y2: 0, u2: 0, s2: 1 };
+let frameT = 0, paintBlur = 0;
+// The fill colour last set by the helpers (setting it costs a colour parse; null = unknown).
+let lastFill = null;
+function setFill(c) {
+  if (c !== lastFill) ctx.fillStyle = lastFill = c;
+}
+// Fill a quad with horizontal top and bottom edges, unless it's entirely off-screen.
+function fillQuad(ax, bx, ya, cx, dx, yb, c) {
+  if (Math.max(ax, bx, cx, dx) < X0 || Math.min(ax, bx, cx, dx) > X1) return;
+  setFill(c);
+  ctx.beginPath();
+  ctx.moveTo(ax, ya);
+  ctx.lineTo(cx, yb);
+  ctx.lineTo(dx, yb);
+  ctx.lineTo(bx, ya);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Fill between offsets a1..b1 at the near edge and a2..b2 at the far edge.
+function trap(a1, b1, a2, b2, c) {
+  const g = SG;
+  fillQuad(g.x1 + g.u1 * a1, g.x1 + g.u1 * b1, g.y1, g.x2 + g.u2 * a2, g.x2 + g.u2 * b2, g.y2, c);
+}
+
+// The same over part of the segment's length, t0..t1 (0 = near edge, 1 = far edge), between
+// offsets a0..b0 at t0 and a1..b1 at t1 (perspective-correct).
+function piece(t0, t1, a0, b0, a1, b1, c) {
+  const g = SG, us = g.u1 / g.s1;
+  const i0 = (1 - t0) / g.s1 + t0 / g.s2, i1 = (1 - t1) / g.s1 + t1 / g.s2;
+  const k0 = t0 / g.s2 / i0, k1 = t1 / g.s2 / i1;
+  const xa = g.x1 + (g.x2 - g.x1) * k0, ya = g.y1 + (g.y2 - g.y1) * k0, ua = us / i0;
+  const xb = g.x1 + (g.x2 - g.x1) * k1, yb = g.y1 + (g.y2 - g.y1) * k1, ub = us / i1;
+  fillQuad(xa + ua * a0, xa + ua * b0, ya, xb + ub * a1, xb + ub * b1, yb, c);
+}
+
+function quad4(ax, ay, bx, by, cx, cy, dx, dy, c) {
+  setFill(c);
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.lineTo(bx, by);
+  ctx.lineTo(cx, cy);
+  ctx.lineTo(dx, dy);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Markings that depend on the bends around a segment, worked out once per segment:
+// np = a no-passing centre line (2-lane roads), yb = which part of a slow-down chevron this
+// segment holds, from 0 (its back end) to CHEV_L - 1 (-1: none).
+function marks(seg) {
+  if (seg.np !== undefined) return seg;
+  const i = seg.index, cv = (j) => Math.abs((segments[j] || seg).curve);
+  let np = false;
+  for (let j = i - 30; j <= i + 50 && !np; j++) np = cv(j) >= NO_PASS;
+  let e = -1; // segments to the next sharp bend
+  for (let d = 0; d <= 60; d++) if (cv(i + d) >= BEND && cv(i + d - 1) < BEND) { e = d; break; }
+  seg.np = np;
+  seg.yb = -1;
+  if (e >= 0) for (let k = 0; k < CHEV_L; k++) if (CHEVRONS.includes(e + k)) { seg.yb = k; break; }
+  return seg;
+}
+
 function drawSegment(seg, fogC, f) {
   const p1 = seg.p1.screen, p2 = seg.p2.screen;
   const y1 = Math.ceil(p1.y), y2 = Math.floor(p2.y);
@@ -1688,119 +1785,342 @@ function drawSegment(seg, fogC, f) {
   const nx = segments[seg.index + 1] || seg;
   // Far-end geometry: the next segment's, unless a fork's gore starts or ends there (then this one's).
   const B = hasGore(nx) === hasGore(seg) ? nx : seg;
-  const u1 = p1.u, u2 = p2.u;
-  const X = (o1, o2) => [p1.x + u1 * o1, p2.x + u2 * o2];
+  const g = SG;
+  lastFill = null; // sprites and cars drawn in between may have changed it
+  g.x1 = p1.x; g.y1 = y1; g.u1 = p1.u; g.s1 = p1.scale;
+  g.x2 = p2.x; g.y2 = y2; g.u2 = p2.u; g.s2 = p2.scale;
+  const i = seg.index, n = seg.dn;
+  const near = n < 45, mid = n < DETAIL, edge = n < EDGE; // levels of detail
+  const fade = clamp((DETAIL - n) / 30, 0, 1), efade = clamp((EDGE - n) / 30, 0, 1); // fading out with distance
+  const col = (c) => rgbStr(c, fogC, f);
   // a line at offset fn(segment) with half-width wd, and a band between two offsets
-  const line = (fn, wd, col) => quad(p1.x + u1 * fn(seg), y1, u1 * wd, p2.x + u2 * fn(B), y2, u2 * wd, col);
-  const band = (fa, fb, col) => {
-    const a1 = fa(seg), b1 = fb(seg), a2 = fa(B), b2 = fb(B);
-    quad(p1.x + (u1 * (a1 + b1)) / 2, y1, (u1 * (b1 - a1)) / 2, p2.x + (u2 * (a2 + b2)) / 2, y2, (u2 * (b2 - a2)) / 2, col);
-  };
+  const line = (fn, wd, c) => { const a = fn(seg), b = fn(B); trap(a - wd, a + wd, b - wd, b + wd, c); };
+  const band = (fa, fb, c) => trap(fa(seg), fb(seg), fa(B), fb(B), c);
+  const on = (a, b) => offRoad(seg, a) < -0.02 && offRoad(B, b) < -0.02;
+  const T = THEMES[seg.bl < 0.5 ? seg.ta : seg.tb];
+  const gore = hasGore(seg), solid = gore && !seg.gp;
+  const wideGore = solid && seg.g1 - seg.g0 > 2 * SH_W && B.g1 - B.g0 > 2 * SH_W;
+  const paved = seg.pv > 0.5 || seg.rt === 'freeway' || seg.rt === 'dual' || seg.rt === 'super';
+  const town = paved && seg.pv > 0.5;
+  const ic = col(INK), iw = STYLE.inkW;
+  // The far asphalt reflects the sky in two hard steps, like the horizon reflection on the car.
+  const sh = clamp((n - SHEEN[0]) / 2.5, 0, 1) * seg.shA + clamp((n - SHEEN[1]) / 4, 0, 1) * seg.shB;
+  const road = mix3(seg.road, seg.sheen, sh), pave = mix3(seg.pave, seg.sheen, sh);
 
-  // Ground, split so a sea can lie on one side: the split follows the road on that side.
-  const wt = THEMES[seg.bl < 0.5 ? seg.ta : seg.tb].water;
+  // --- Ground, split so a sea can lie on one side: the split follows the road on that side.
+  const wt = T.water;
   const gx = (s) => (wt && wt.side > 0 ? s.er - s.hw - s.xw : wt && wt.side < 0 ? s.el + s.hw : (s.el + s.er) / 2);
-  const [m1, m2] = X(gx(seg), gx(B));
-  const mid = Math.round((m1 + m2) / 2);
-  ctx.fillStyle = rgbStr(seg.gl, fogC, f);
-  ctx.fillRect(X0, y2, mid - X0, y1 - y2 + 1);
-  ctx.fillStyle = rgbStr(seg.gr, fogC, f);
-  ctx.fillRect(mid, y2, X1 - mid, y1 - y2 + 1);
+  const mx = Math.round((p1.x + p1.u * gx(seg) + p2.x + p2.u * gx(B)) / 2);
+  ctx.fillStyle = col(seg.gl);
+  ctx.fillRect(X0, y2, mx - X0, y1 - y2 + 1);
+  ctx.fillStyle = lastFill = col(seg.gr);
+  ctx.fillRect(mx, y2, X1 - mx, y1 - y2 + 1);
 
   if (seg.gridA > 0.05) {
-    const gc = rgbStr(seg.gridC, fogC, Math.max(f, 1 - seg.gridA));
+    // neon grid lines with a soft glow close up
+    const ff = Math.max(f, 1 - seg.gridA), gc = rgbStr(seg.gridC, fogC, ff);
+    const hc = n < 30 ? rgbStr(mix3(seg.gridC, [255, 255, 255], 0.55), fogC, ff) : null;
     for (let k = 1; k <= 7; k++) {
-      line((s) => s.el - 0.25 - k * 1.3, 0.02, gc);
-      line((s) => s.er + 0.25 + k * 1.3, 0.02, gc);
+      for (const sd of [-1, 1]) {
+        const fn = sd < 0 ? (s) => s.el - 0.25 - k * 1.3 : (s) => s.er + 0.25 + k * 1.3;
+        if (hc) {
+          ctx.globalAlpha = 0.3;
+          line(fn, 0.07, gc);
+          ctx.globalAlpha = 1;
+          line(fn, 0.022, gc);
+          line(fn, 0.008, hc);
+        } else line(fn, 0.02, gc);
+      }
     }
   }
 
-  // Shoulders: paved on highways (and in town), gravel or dirt to suit the region on smaller roads.
-  const paved = seg.pv > 0.5 || seg.rt === 'freeway' || seg.rt === 'dual' || seg.rt === 'super';
-  const shc = rgbStr(paved ? seg.pave : seg.verge, fogC, f);
-  const gore = hasGore(seg), solid = gore && !seg.gp;
+  for (const sd of [-1, 1]) {
+    // the outer edge of the shoulder on this side
+    const o1 = sd < 0 ? seg.el - SH_W : seg.er + SH_W, o2 = sd < 0 ? B.el - SH_W : B.er + SH_W;
+    if (wt && wt.side === sd) {
+      // sea wall: a concrete cap with surf breaking against it, and sun glitter on the water
+      if (edge) {
+        ctx.globalAlpha = efade;
+        trap(o1, o1 + sd * 0.06, o2, o2 + sd * 0.06, col(CONCRETE));
+        if (mid) trap(o1 + sd * (0.06 - iw), o1 + sd * (0.06 + iw), o2 + sd * (0.06 - iw), o2 + sd * (0.06 + iw), ic);
+        ctx.globalAlpha = 1;
+      }
+      if (mid) {
+        const water = sd < 0 ? seg.gl : seg.gr, tb = Math.floor(frameT * 7);
+        ctx.globalAlpha = (0.4 + 0.45 * hash(i, tb)) * fade;
+        trap(o1 + sd * 0.07, o1 + sd * (0.1 + 0.05 * hash(i, tb + 1)), o2 + sd * 0.07, o2 + sd * 0.1, col(mix3(water, [255, 255, 255], 0.75)));
+        ctx.globalAlpha = fade;
+        const gc = col(seg.rim);
+        for (let k = 0; k < 3; k++) {
+          if (hash(i * 4 + k, tb) > 0.3) continue;
+          const o = sd * (0.35 + 7 * hash(i, 50 + k)), w = 0.05 + 0.22 * hash(i, 60 + k);
+          piece(0.3, 0.6, o1 + o - w, o1 + o + w, o2 + o - w, o2 + o + w, gc);
+        }
+        ctx.globalAlpha = 1;
+      }
+    } else if (mid && seg.gridA < 0.05) {
+      // a hard cel shadow where the ground meets the shoulder
+      const gc = sd < 0 ? seg.gl : seg.gr;
+      ctx.globalAlpha = fade;
+      trap(o1, o1 + sd * 0.12, o2, o2 + sd * 0.12, col(mix3(gc, INK, 0.22)));
+      ctx.globalAlpha = 1;
+      if (near) {
+        // tufts in the grass (or sand, or snow) streaming past
+        for (let k = 0; k < 4; k++) {
+          const id = i * 8 + (sd > 0 ? 4 : 0) + k, h = hash(id, 90);
+          if (h > 0.55) continue;
+          const o = o1 + sd * (0.2 + 2.2 * hash(id, 91)), w = 0.012 + 0.03 * hash(id, 92), t0 = hash(id, 93) * 0.6;
+          piece(t0, t0 + 0.35, o - w, o + w, o - w, o + w, col(mix3(gc, h < 0.2 ? [255, 255, 255] : INK, 0.13)));
+        }
+      }
+    }
+  }
+
+  // --- Shoulders and asphalt
+  const shc = col(paved ? pave : seg.verge);
   band((s) => s.el - SH_W, (s) => s.el, shc);
   band((s) => s.er, (s) => s.er + SH_W, shc);
-  band((s) => s.el, (s) => s.er, rgbStr(seg.road, fogC, f));
-  const wideGore = solid && seg.g1 - seg.g0 > 2 * SH_W && B.g1 - B.g0 > 2 * SH_W;
+  band((s) => s.el, (s) => s.er, col(road));
   if (solid) {
-    // the island between a fork's branches: a shoulder each side, grass between
+    // the island between a fork's branches: a shoulder each side, curbed grass between
     band((s) => s.g0, (s) => s.g1, shc);
-    if (wideGore) band((s) => s.g0 + SH_W, (s) => s.g1 - SH_W, rgbStr(seg.gg, fogC, f));
-  }
-  if (paved) {
-    // rumble-strip grooves milled into the shoulder beside the edge line
-    if (seg.index % 2 === 0) {
-      const gc = rgbStr(mix3(seg.pave, [0, 0, 0], 0.22), fogC, f);
-      band((s) => s.el - 0.11, (s) => s.el - 0.03, gc);
-      band((s) => s.er + 0.03, (s) => s.er + 0.11, gc);
-      if (solid) {
-        band((s) => s.g0 + 0.03, (s) => s.g0 + 0.11, gc);
-        band((s) => s.g1 - 0.11, (s) => s.g1 - 0.03, gc);
+    if (wideGore) {
+      band((s) => s.g0 + SH_W, (s) => s.g1 - SH_W, col(seg.gg));
+      if (mid) {
+        ctx.globalAlpha = fade;
+        const gs = col(mix3(seg.gg, INK, 0.22));
+        band((s) => s.g0 + SH_W, (s) => s.g0 + SH_W + 0.1, gs);
+        band((s) => s.g1 - SH_W - 0.1, (s) => s.g1 - SH_W, gs);
+        ctx.globalAlpha = 1;
       }
     }
-    if (seg.pv > 0.5) {
-      // town: a concrete curb along the outside of the shoulder
-      const cc = rgbStr(mix3(seg.pave, [235, 232, 225], 0.45), fogC, f);
-      line((s) => s.el - SH_W, 0.025, cc);
-      line((s) => s.er + SH_W, 0.025, cc);
-    }
-  }
-  // thin ink lines along the road edges (and the outside of a paved shoulder)
-  const ic = rgbStr(STYLE.ink, fogC, f);
-  line((s) => s.el, STYLE.inkW, ic);
-  line((s) => s.er, STYLE.inkW, ic);
-  if (paved) {
-    line((s) => s.el - SH_W, STYLE.inkW, ic);
-    line((s) => s.er + SH_W, STYLE.inkW, ic);
-  }
-  if (solid) {
-    line((s) => s.g0, STYLE.inkW, ic);
-    line((s) => s.g1, STYLE.inkW, ic);
   }
 
-  const lc = rgbStr(seg.lane, fogC, f);
-  const yc = rgbStr(YELLOW, fogC, f);
-  const on = (fn) => offRoad(seg, fn(seg)) < -0.02 && offRoad(B, fn(B)) < -0.02;
-  // solid edge lines
-  line((s) => s.el + 0.06, 0.016, lc);
-  line((s) => s.er - 0.06, 0.016, lc);
-  if (gore) {
-    if (solid) {
-      line((s) => s.g0 - 0.06, 0.016, lc);
-      line((s) => s.g1 + 0.06, 0.016, lc);
+  // Shoulder details along each road edge (and the island's edges): sd = the way out from the road.
+  const ne = wideGore ? 4 : 2;
+  for (let e = 0; e < ne; e++) {
+    const a = e === 0 ? seg.el : e === 1 ? seg.er : e === 2 ? seg.g0 : seg.g1;
+    const b = e === 0 ? B.el : e === 1 ? B.er : e === 2 ? B.g0 : B.g1;
+    const sd = e === 0 || e === 3 ? -1 : 1;
+    const ca = a + sd * SH_W, cb = b + sd * SH_W; // outer edge of the shoulder
+    if (paved) {
+      if (near) {
+        // rumble-strip grooves milled into the shoulder, each with the lit wall behind it
+        const ga = a + sd * 0.03, gb = a + sd * 0.11, gc = col(mix3(pave, DARK, 0.22)), wc = col(mix3(pave, seg.rim, 0.2));
+        for (const t of [0.08, 0.58]) {
+          piece(t, t + 0.2, ga, gb, ga, gb, gc);
+          piece(t + 0.2, t + 0.27, ga, gb, ga, gb, wc);
+        }
+      }
+      if (town) {
+        // raised concrete curb: its face in cool shade, a lit top with a rim-light edge
+        if (edge) trap(ca - sd * (CURB + 0.016), ca - sd * CURB, cb - sd * (CURB + 0.016), cb - sd * CURB, col(cool(CONCRETE, 0.75)));
+        trap(ca - sd * CURB, ca, cb - sd * CURB, cb, col(CONCRETE));
+        if (mid) {
+          trap(ca - sd * CURB, ca - sd * (CURB - 0.01), cb - sd * CURB, cb - sd * (CURB - 0.01), col(seg.rim));
+          if (near && i % 4 === 0) piece(0, 0.08, ca - sd * CURB, ca, ca - sd * CURB, ca, col(cool(CONCRETE, 0.6)));
+        }
+      } else if (edge) {
+        // a concrete gutter along the outside of the shoulder
+        ctx.globalAlpha = efade;
+        trap(ca - sd * 0.05, ca, cb - sd * 0.05, cb, col(mix3(CONCRETE, pave, 0.3)));
+        ctx.globalAlpha = 1;
+        if (near && i % 6 === 0) piece(0, 0.08, ca - sd * 0.05, ca, ca - sd * 0.05, ca, col(cool(CONCRETE, 0.6)));
+      }
+      trap(ca - iw, ca + iw, cb - iw, cb + iw, ic);
     } else {
-      // painted gore: two solid lines opening apart, hatched between
-      line((s) => s.g0, 0.02, lc);
-      line((s) => s.g1, 0.02, lc);
-      if (seg.index % 4 < 2) band((s) => s.g0, (s) => s.g1, lc);
-    }
-  }
-  // dashed lane dividers
-  if (!seg.alt) {
-    for (const d of [-1, 1]) {
-      // a gained lane's divider appears once there's room for it
-      const n = d > 0 ? seg.n + Math.ceil(seg.xw / LANE - 0.01) : seg.n, hh = d > 0 ? seg.hw + seg.xw : seg.hw;
-      for (let k = 1; k < n; k++) {
-        if (seg.med + k * LANE > hh - 0.15) break;
-        if (d > 0 && gore && k === seg.nL) continue; // the split itself: gore lines instead
-        const fn = (s) => fx(s, d * (s.med + k * LANE));
-        if (on(fn)) line(fn, 0.018, lc);
+      // a concrete U-gutter along the road edge, then the verge (gravel, dirt, sand or slush)
+      const ga = a + sd * GUTTER, gb = b + sd * GUTTER;
+      if (edge) {
+        ctx.globalAlpha = efade;
+        trap(a, ga, b, gb, col(mix3(CONCRETE, seg.verge, 0.4)));
+        ctx.globalAlpha = 1;
+      }
+      if (mid) {
+        ctx.globalAlpha = fade;
+        trap(a + sd * 0.024, a + sd * 0.052, b + sd * 0.024, b + sd * 0.052, col(cool(mix3(CONCRETE, DARK, 0.38), 0.3)));
+        trap(ga - iw * 0.6, ga + iw * 0.6, gb - iw * 0.6, gb + iw * 0.6, ic);
+        ctx.globalAlpha = 1;
+        if (near && i % 6 === 0) piece(0, 0.08, a, ga, a, ga, col(cool(CONCRETE, 0.6)));
+      }
+      if (near) {
+        // pebbles, clods or lumps of snow in the verge
+        for (let k = 0; k < 3; k++) {
+          const h = hash(i * 8 + e * 3 + k, 70);
+          if (h > 0.7) continue;
+          const o = GUTTER + 0.02 + (SH_W - GUTTER - 0.04) * hash(i * 8 + e * 3 + k, 71), w = 0.006 + 0.01 * hash(i, 72 + k);
+          const t0 = hash(i, 80 + k) * 0.6;
+          piece(t0, t0 + 0.25, a + sd * o - w, a + sd * o + w, a + sd * o - w, a + sd * o + w, col(mix3(seg.verge, h < 0.35 ? [255, 255, 255] : DARK, 0.2)));
+        }
       }
     }
   }
-  // centre (only where that part of the road is there)
-  if (on((s) => s.sl - s.med - 0.05) && on((s) => s.sl + s.med + 0.05)) {
-    if (seg.center === 'barrier' || seg.med > 0.01) {
-      band((s) => s.sl - s.med, (s) => s.sl + s.med, rgbStr(mix3(seg.road, [190, 188, 182], 0.45), fogC, f));
-      line((s) => s.sl - s.med - 0.035, 0.014, yc);
-      line((s) => s.sl + s.med + 0.035, 0.014, yc);
-    } else if (seg.center === 'double') {
-      line((s) => s.sl - 0.03, 0.012, yc);
-      line((s) => s.sl + 0.03, 0.012, yc);
-    } else if (!seg.alt) {
-      line((s) => s.sl, 0.016, yc);
+
+  // Asphalt details: oil down the middle of each lane, patched repairs, sealed cracks, tyre marks.
+  if (mid) {
+    ctx.globalAlpha = fade;
+    const oc = col(mix3(road, DARK, 0.1));
+    for (const d of [-1, 1]) {
+      const nl = d > 0 ? seg.n + Math.ceil(seg.xw / LANE - 0.01) : seg.n;
+      for (let k = 0; k < nl; k++) {
+        const a = fx(seg, d * (seg.med + (k + 0.5) * LANE)), b = fx(B, d * (B.med + (k + 0.5) * LANE));
+        if (on(a - 0.08, b - 0.08) && on(a + 0.08, b + 0.08)) trap(a - 0.075, a + 0.075, b - 0.075, b + 0.075, oc);
+      }
     }
+    // a patch of fresh, darker asphalt with sealed seams
+    const cp = Math.floor(i / 29), p0 = cp * 29 + Math.floor(hash(cp, 4) * 17), plen = 3 + Math.floor(hash(cp, 5) * 9);
+    if (hash(cp, 3) < 0.42 && i >= p0 && i < p0 + plen) {
+      const d = hash(cp, 6) < 0.55 ? 1 : -1;
+      const lane = Math.floor(hash(cp, 7) * (d > 0 ? nSide(seg, 1) : seg.n));
+      const lx = lane + 0.25 + 0.5 * hash(cp, 8), hw = 0.1 + 0.16 * hash(cp, 9);
+      const a = fx(seg, d * (seg.med + lx * LANE)), b = fx(B, d * (B.med + lx * LANE));
+      if (on(a - hw, b - hw) && on(a + hw, b + hw)) {
+        trap(a - hw, a + hw, b - hw, b + hw, col(mix3(road, DARK, 0.17)));
+        const sc = col(mix3(road, DARK, 0.42)), sw = 0.007;
+        trap(a - hw - sw, a - hw + sw, b - hw - sw, b - hw + sw, sc);
+        trap(a + hw - sw, a + hw + sw, b + hw - sw, b + hw + sw, sc);
+        if (i === p0) piece(0, 0.12, a - hw, a + hw, a - hw, a + hw, sc);
+        if (i === p0 + plen - 1) piece(0.88, 1, b - hw, b + hw, b - hw, b + hw, sc);
+      }
+    }
+    // a sealed crack across the road now and then
+    const cs = Math.floor(i / 23);
+    if (hash(cs, 11) < 0.55 && i === cs * 23 + Math.floor(hash(cs, 12) * 23)) {
+      piece(0.4, 0.52, seg.el, seg.er, seg.el, seg.er, col(mix3(road, DARK, 0.32)));
+    }
+    // tyre marks laid through the bends by drivers before you
+    const ck = Math.floor(i / 40);
+    for (const c of [ck, ck - 1]) {
+      const s0 = c * 40 + Math.floor(hash(c, 20) * 12), len = 18 + Math.floor(hash(c, 21) * 22);
+      if (i < s0 || i >= s0 + len || hash(c, 22) > 0.75) continue;
+      const cv = (segments[s0 + (len >> 1)] || seg).curve;
+      if (Math.abs(cv) < 1.6) continue;
+      const d = hash(c, 23) < 0.65 ? 1 : -1, lane = Math.floor(hash(c, 24) * (d > 0 ? nSide(seg, 1) : seg.n));
+      const x0 = (lane + 0.5) * LANE, sw = Math.sign(cv) * (0.18 + 0.2 * hash(c, 25));
+      const tA = (i - s0) / len, tB = (i + 1 - s0) / len;
+      const drift = (t) => sw * (1 - 2 * t * t * (3 - 2 * t)); // from one side of the lane to the other
+      const xa = fx(seg, d * (seg.med + x0) + drift(tA)), xb = fx(B, d * (B.med + x0) + drift(tB));
+      ctx.globalAlpha = fade * 0.9 * Math.sqrt(Math.sin((Math.PI * (tA + tB)) / 2));
+      const kc = col(mix3(road, DARK, 0.62));
+      for (const tw of [-0.15, 0.15]) {
+        if (on(xa + tw, xb + tw)) trap(xa + tw - 0.022, xa + tw + 0.022, xb + tw - 0.022, xb + tw + 0.022, kc);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (near) {
+    // grain in the asphalt, drawn out into streaks like a motion-blurred road
+    const cg = Math.floor(i / 5);
+    for (const c of [cg, cg - 1]) {
+      for (let k = 0; k < 4; k++) {
+        const id = c * 8 + k, h = hash(id, 30);
+        if (h > 0.65) continue;
+        const s0 = c * 5 + Math.floor(hash(id, 31) * 4), len = 2 + Math.floor(hash(id, 32) * 3);
+        if (i < s0 || i >= s0 + len) continue;
+        const fr = hash(id, 33), w = 0.004 + 0.007 * hash(id, 34);
+        const a = seg.el + (seg.er - seg.el) * fr, b = B.el + (B.er - B.el) * fr;
+        if (on(a, b)) trap(a - w, a + w, b - w, b + w, col(mix3(road, h < 0.3 ? [255, 255, 255] : DARK, 0.13)));
+      }
+    }
+  }
+
+  // thin ink lines along the road edges (and the island's)
+  line((s) => s.el, iw, ic);
+  line((s) => s.er, iw, ic);
+  if (solid) {
+    line((s) => s.g0, iw, ic);
+    line((s) => s.g1, iw, ic);
+  }
+
+  // --- Paint
+  const lc = col(seg.lane), yc = col(YELLOW);
+  // solid edge lines
+  line((s) => s.el + 0.06, 0.018, lc);
+  line((s) => s.er - 0.06, 0.018, lc);
+  if (gore) {
+    if (solid) {
+      line((s) => s.g0 - 0.06, 0.018, lc);
+      line((s) => s.g1 + 0.06, 0.018, lc);
+    } else {
+      // painted gore: two solid lines opening apart, diagonal zebra stripes between them
+      line((s) => s.g0, 0.02, lc);
+      line((s) => s.g1, 0.02, lc);
+      const w1 = seg.g1 - seg.g0, w2 = B.g1 - B.g0;
+      for (let k = Math.ceil((i - 10 * w1 - 1) / 6); k <= Math.floor((i + 1) / 6); k++) {
+        // stripe k leaves the left line at segment 6k and runs right 0.1 road units per segment
+        const r1 = (i - 6 * k) * 0.1, r2 = r1 + 0.1;
+        const l1 = clamp(r1 - 0.05, 0, w1), h1 = clamp(r1 + 0.05, 0, w1);
+        const l2 = clamp(r2 - 0.05, 0, w2), h2 = clamp(r2 + 0.05, 0, w2);
+        if (h1 - l1 > 0.001 || h2 - l2 > 0.001) trap(seg.g0 + l1, seg.g0 + h1, B.g0 + l2, B.g0 + h2, lc);
+      }
+    }
+  }
+  // dashed lane dividers: long dashes, smeared out a little by motion blur at speed
+  const ph = i % DASH;
+  const dashA = ph < DASH_ON ? 1 : ph === DASH_ON || ph === DASH - 1 ? paintBlur : 0;
+  if (dashA > 0) {
+    ctx.globalAlpha = dashA;
+    for (const d of [-1, 1]) {
+      // a gained lane's divider appears once there's room for it
+      const nl = d > 0 ? seg.n + Math.ceil(seg.xw / LANE - 0.01) : seg.n, hh = d > 0 ? seg.hw + seg.xw : seg.hw;
+      for (let k = 1; k < nl; k++) {
+        if (seg.med + k * LANE > hh - 0.15) break;
+        if (d > 0 && gore && k === seg.nL) continue; // the split itself: gore lines instead
+        const a = fx(seg, d * (seg.med + k * LANE)), b = fx(B, d * (B.med + k * LANE));
+        if (on(a, b)) trap(a - 0.016, a + 0.016, b - 0.016, b + 0.016, lc);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  // centre (only where that part of the road is there)
+  const median = seg.center === 'barrier' || seg.med > 0.01;
+  if (on(seg.sl - seg.med - 0.05, B.sl - B.med - 0.05) && on(seg.sl + seg.med + 0.05, B.sl + B.med + 0.05)) {
+    if (median) {
+      // a strip of paler paving for the barrier to stand on, white edge lines either side
+      band((s) => s.sl - s.med, (s) => s.sl + s.med, col(mix3(road, CONCRETE, 0.35)));
+      line((s) => s.sl - s.med - 0.04, 0.016, lc);
+      line((s) => s.sl + s.med + 0.04, 0.016, lc);
+    } else if (seg.center === 'double') {
+      line((s) => s.sl - 0.035, 0.013, yc);
+      line((s) => s.sl + 0.035, 0.013, yc);
+    } else if (marks(seg).np) {
+      line((s) => s.sl, 0.017, yc); // through the bends: solid orange, no passing
+    } else if (dashA > 0) {
+      ctx.globalAlpha = dashA;
+      line((s) => s.sl, 0.016, lc); // straights: white dashes, passing allowed
+      ctx.globalAlpha = 1;
+    }
+    // road studs along the centre line, glowing at night
+    if (mid && !median && i % 8 === 2) {
+      const a = seg.sl, b = B.sl;
+      ctx.globalAlpha = fade;
+      if (seg.nt > 0.5) {
+        ctx.globalAlpha = fade * 0.35;
+        piece(0.16, 0.48, a - 0.034, a + 0.034, b - 0.034, b + 0.034, col(seg.rim));
+        ctx.globalAlpha = fade;
+        piece(0.27, 0.37, a - 0.01, a + 0.01, b - 0.01, b + 0.01, col([255, 252, 240]));
+      } else {
+        piece(0.24, 0.42, a - 0.014, a + 0.014, b - 0.014, b + 0.014, col(mix3(road, DARK, 0.55)));
+        piece(0.27, 0.37, a - 0.009, a + 0.009, b - 0.009, b + 0.009, col([240, 236, 224]));
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  // Arrow-feather chevrons before a sharp bend, inside both edges of each carriageway. They point
+  // the way that side's traffic is going, and close up toward the bend so it feels faster.
+  if (mid && marks(seg).yb >= 0) {
+    const u0 = seg.yb / CHEV_L, u1 = (seg.yb + 1) / CHEV_L;
+    ctx.globalAlpha = fade;
+    for (const d of [-1, 1]) {
+      const v0 = d > 0 ? u0 : 1 - u0, v1 = d > 0 ? u1 : 1 - u1; // along the bar, back to front
+      const inA = seg.sl + d * (seg.med + 0.09), inB = B.sl + d * (B.med + 0.09);
+      const outA = d > 0 ? seg.er - 0.1 : seg.el + 0.1, outB = d > 0 ? B.er - 0.1 : B.el + 0.1;
+      for (const [eA, eB, w] of [[inA, inB, d], [outA, outB, -d]]) {
+        const a = eA + w * 0.14 * v0, b = eB + w * 0.14 * v1;
+        if (on(a, b)) trap(a - 0.022, a + 0.022, b - 0.022, b + 0.022, lc);
+      }
+    }
+    ctx.globalAlpha = 1;
   }
   // guardrails along the island
   if (seg.rail && wideGore) {
@@ -1809,30 +2129,56 @@ function drawSegment(seg, fogC, f) {
   }
 }
 
-// A low steel guardrail at offset fn: a ribbon with posts on alternate segments.
+// A white steel W-beam guardrail at offset fn, Japanese style: posts on alternate segments, the
+// beam's upper ridge lit and its lower ridge in cool shade, a rim-light top edge, ink along the
+// top and bottom, and an amber reflector every few posts.
 function drawRail(seg, B, fn, fogC, f) {
   const p1 = seg.p1.screen, p2 = seg.p2.screen;
   const x1 = p1.x + p1.u * fn(seg), x2 = p2.x + p2.u * fn(B);
   const h1 = p1.scale * RAIL_H * yk, h2 = p2.scale * RAIL_H * yk;
+  const col = (c) => rgbStr(c, fogC, f);
+  const lw = Math.max(1, p1.u * STYLE.inkW * 0.5);
   if (seg.index % 2 === 0) {
-    ctx.fillStyle = rgbStr([90, 92, 98], fogC, f);
-    const pw = Math.max(1, p1.u * 0.02);
-    ctx.fillRect(x1 - pw / 2, p1.y - h1, pw, h1);
+    const pw = Math.max(1.5, p1.u * 0.026), py = p1.y - h1 * 0.9;
+    setFill(col(STEEL));
+    ctx.fillRect(x1 - pw / 2, py, pw, p1.y - py);
+    setFill(col(cool(STEEL, 0.8)));
+    ctx.fillRect(x1, py, pw / 2, p1.y - py);
+    if (pw > 3) {
+      ctx.strokeStyle = col(INK);
+      ctx.lineWidth = lw * 0.7;
+      ctx.strokeRect(x1 - pw / 2, py, pw, p1.y - py);
+    }
   }
-  ctx.fillStyle = rgbStr(seg.alt ? [196, 200, 206] : [182, 186, 192], fogC, f);
+  const at = (x, y, h, k) => [x, y - h * k];
+  const [ax, ay] = at(x1, p1.y, h1, 0.55), [bx, by] = at(x2, p2.y, h2, 0.55);
+  const [cx, cy2] = at(x2, p2.y, h2, 0.78), [dx, dy] = at(x1, p1.y, h1, 0.78);
+  quad4(ax, ay, bx, by, cx, cy2, dx, dy, col(cool(STEEL, 0.7)));
+  quad4(dx, dy, cx, cy2, x2, p2.y - h2, x1, p1.y - h1, col(STEEL));
+  // rim light along the top edge, ink along the top and bottom
+  ctx.strokeStyle = col(seg.rim);
+  ctx.lineWidth = lw;
   ctx.beginPath();
-  ctx.moveTo(x1, p1.y - h1 * 0.55);
-  ctx.lineTo(x2, p2.y - h2 * 0.55);
-  ctx.lineTo(x2, p2.y - h2);
-  ctx.lineTo(x1, p1.y - h1);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = rgbStr(STYLE.ink, fogC, f);
-  ctx.lineWidth = Math.max(1, p1.u * STYLE.inkW * 0.5);
+  ctx.moveTo(x1, p1.y - h1 * 0.97);
+  ctx.lineTo(x2, p2.y - h2 * 0.97);
   ctx.stroke();
+  ctx.strokeStyle = col(INK);
+  ctx.beginPath();
+  ctx.moveTo(x1, p1.y - h1);
+  ctx.lineTo(x2, p2.y - h2);
+  ctx.moveTo(ax, ay);
+  ctx.lineTo(bx, by);
+  ctx.stroke();
+  if (seg.index % 8 === 0 && seg.dn < 80) {
+    const r = Math.max(1, h1 * 0.09);
+    setFill(col(AMBER));
+    ctx.fillRect(x1 - r, p1.y - h1 * 0.78 - r, r * 2, r * 2);
+  }
 }
 
-// Concrete barrier down the middle: a wall with a top, showing the face toward the camera.
+// Concrete median barrier (a New Jersey profile), showing the face toward the camera: a sloped
+// toe that catches the sky, a steep upper face in cool shade, a lit top with a rim-light edge,
+// ink along its top and foot, joints between the precast sections and amber reflectors on top.
 function drawBarrier(seg, fogC, f) {
   const p1 = seg.p1.screen, p2 = seg.p2.screen;
   const y1 = p1.y, y2 = p2.y;
@@ -1841,27 +2187,59 @@ function drawBarrier(seg, fogC, f) {
   const x1 = p1.x + p1.u * seg.sl, x2 = p2.x + p2.u * nx.sl;
   const h1 = p1.scale * BARRIER_H * yk, h2 = p2.scale * BARRIER_H * yk;
   const b1 = p1.u * 0.06, b2 = p2.u * 0.06;
-  const face = x1 < W / 2 ? 1 : -1;
-  const col = seg.alt ? [178, 176, 170] : [168, 166, 160];
-  ctx.fillStyle = rgbStr(col, fogC, f);
+  const s = x1 < W / 2 ? 1 : -1; // the side we see
+  const col = (c) => rgbStr(c, fogC, f);
+  lastFill = null;
+  const k = 0.3; // height of the toe
+  const fx1 = x1 + s * b1, fx2 = x2 + s * b2; // foot
+  const kx1 = x1 + s * b1 * 0.6, kx2 = x2 + s * b2 * 0.6, ky1 = y1 - h1 * k, ky2 = y2 - h2 * k; // crease
+  const tx1 = x1 + s * b1 * 0.35, tx2 = x2 + s * b2 * 0.35, ty1 = y1 - h1, ty2 = y2 - h2; // top edge
+  quad4(fx1, y1, fx2, y2, kx2, ky2, kx1, ky1, col(mix3(CONCRETE, seg.rim, 0.12)));
+  quad4(kx1, ky1, kx2, ky2, tx2, ty2, tx1, ty1, col(cool(CONCRETE, 0.62)));
+  quad4(x1 - b1 * 0.35, ty1, tx1, ty1, tx2, ty2, x2 - b2 * 0.35, ty2, col([234, 232, 226]));
+  const lw = Math.max(1, p1.u * STYLE.inkW * 0.5), close = seg.dn < DETAIL;
+  ctx.lineWidth = lw;
+  if (close) {
+    ctx.strokeStyle = col(seg.rim);
+    ctx.beginPath();
+    ctx.moveTo(tx1 - s * b1 * 0.12, ty1 + lw * 0.5);
+    ctx.lineTo(tx2 - s * b2 * 0.12, ty2 + lw * 0.5);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = col(INK);
   ctx.beginPath();
-  ctx.moveTo(x1 + face * b1, y1);
-  ctx.lineTo(x2 + face * b2, y2);
-  ctx.lineTo(x2 + face * b2 * 0.35, y2 - h2);
-  ctx.lineTo(x1 + face * b1 * 0.35, y1 - h1);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = rgbStr(STYLE.ink, fogC, f);
-  ctx.lineWidth = Math.max(1, p1.u * STYLE.inkW * 0.5);
+  ctx.moveTo(tx1, ty1);
+  ctx.lineTo(tx2, ty2);
+  ctx.moveTo(fx1, y1);
+  ctx.lineTo(fx2, y2);
+  if (close && seg.index % 6 === 0) {
+    // a joint between precast sections
+    ctx.moveTo(fx1, y1);
+    ctx.lineTo(kx1, ky1);
+    ctx.lineTo(tx1, ty1);
+  }
   ctx.stroke();
-  ctx.fillStyle = rgbStr([222, 220, 214], fogC, f);
-  ctx.beginPath();
-  ctx.moveTo(x1 - b1 * 0.35, y1 - h1);
-  ctx.lineTo(x1 + b1 * 0.35, y1 - h1);
-  ctx.lineTo(x2 + b2 * 0.35, y2 - h2);
-  ctx.lineTo(x2 - b2 * 0.35, y2 - h2);
-  ctx.closePath();
-  ctx.fill();
+  if (close) {
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = lw * 0.6;
+    ctx.beginPath();
+    ctx.moveTo(kx1, ky1);
+    ctx.lineTo(kx2, ky2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  if (close && seg.index % 8 === 4) {
+    // an amber reflector on top, glowing at night
+    const r = Math.max(1, b1 * 0.32);
+    if (seg.nt > 0.5) {
+      ctx.globalAlpha = 0.35;
+      setFill(col(AMBER));
+      ctx.fillRect(x1 - r * 2.5, ty1 - r * 3.5, r * 5, r * 4);
+      ctx.globalAlpha = 1;
+    }
+    setFill(col(AMBER));
+    ctx.fillRect(x1 - r, ty1 - r * 1.6, r * 2, r * 1.6);
+  }
 }
 
 function drawSprite(img, ww, scale, x, y, anchor, alpha, rot = 0) {
@@ -1892,6 +2270,8 @@ function render() {
   const pSeg = findSegment(position + PLAYER_Z);
   const pPct = ((position + PLAYER_Z) % SEG) / SEG;
   const playerY = lerp(pSeg.p1.world.y, pSeg.p2.world.y, pPct);
+  frameT = performance.now() / 1000;
+  paintBlur = clamp((speed / MAX - 0.55) / 0.45, 0, 1) * 0.45;
 
   ctx.save();
   if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
