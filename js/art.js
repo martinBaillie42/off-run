@@ -2525,122 +2525,156 @@ function drawTruck(col) {
   });
 }
 
-// Semi tractor, front: long bonnet between flared wings, a tall chrome grille, a roof fairing
-// with the trailer behind it, a split windscreen under a sun visor with five amber lamps,
-// chrome stacks and West Coast mirrors.
+// Semi tractor, front, in the same frame as the trailer's rear view: the whole trailer stands
+// behind the cab (the same box, roof height and floor as from behind). Long bonnet between flared
+// wings, a tall chrome grille, air cleaners either side of the cowl, a roof fairing, a split
+// windscreen under a sun visor with five amber lamps, chrome stacks and West Coast mirrors.
 function drawTruckFront(col) {
-  const W = 170, H = 170, p = paintOf(col), M = mirrorX(W), C = W / 2;
+  const W = 170, H = 160, p = paintOf(col), M = mirrorX(W), C = W / 2;
   const both = (pts, fn) => { fn(pts); fn(M(pts)); };
-  const FAIRING = symW(W, [[C, 12.4], [52, 12.6], [46.6, 14.2], [42.4, 19], [38.8, 27], [36.8, 32.6, 1], [C, 32.6]]);
-  const CAB = symW(W, [[C, 30.8], [34, 30.8, 1], [29.6, 32.2], [26.6, 36.4], [24.6, 44], [23.4, 60], [23.0, 74.6, 1], [C, 74.6]]);
-  const GLASS = symW(W, [[C, 38.6], [36.4, 38.6, 1], [33.6, 39.6], [31.6, 44], [29.8, 63.8], [30.6, 66.2], [32.8, 66.8, 1], [C, 66.8]]);
-  const BODY = symW(W, [[C, 74.0], [46.4, 74.0, 1], [42.6, 80], [39.2, 88.2], [26.6, 89.4], [18.2, 93.4], [14.0, 99.6], [12.8, 112], [13.2, 132.6, 1], [C, 132.6]]);
-  const CREST = across(W, [[0, 108, 1], [13.2, 103.2], [16.6, 98.6], [24, 96.2], [38.4, 96.0], [44, 98.2], [56, 98.6], [C, 98.6]]);
-  const HORIZON = across(W, [[0, 124.4, 1], [13.4, 123.4], [30, 122.8], [C, 122.6]]);
-  const TOPLINE = [[12.8, 112], [14.0, 99.6], [18.2, 93.4], [26.6, 89.4], [39.2, 88.2], [42.6, 80], [46.4, 74.0], [60, 74.0]];
-  const LAMP = [[16.8, 106.4, 1], [48.4, 106.4, 1], [48.4, 118.4, 1], [17.6, 118.4, 1]];
-  const PROJ = [[31.4, 111.6, 2.6], [41.0, 111.6, 2.6]];
-  const GRILLE = [[54, 98.4, 1], [116, 98.4, 1], [116, 141, 1], [54, 141, 1]];
-  const GIN = [[57.6, 102, 1], [112.4, 102, 1], [112.4, 137.6, 1], [57.6, 137.6, 1]];
-  const VISOR = [[30, 31.4, 1], [140, 31.4, 1], [138.6, 37.6, 1], [31.4, 37.6, 1]];
+  const BOX = [[6, 3, 1], [164, 3, 1], [164, 130.6, 1], [6, 130.6, 1]];
+  const FAIRING = symW(W, [[C, 10.4], [52, 10.6], [46.6, 12.2], [42.4, 17], [38.8, 25], [36.4, 32], [35.0, 39.6, 1], [C, 39.6]]);
+  const CAB = symW(W, [[C, 38.6], [26, 38.6, 1], [22.6, 40.0], [20.4, 44], [19.0, 52], [18.4, 70], [18.2, 100.6, 1], [C, 100.6]]);
+  const GLASS = symW(W, [[C, 46.4], [29.6, 46.4, 1], [27.0, 47.4], [25.2, 51.6], [23.8, 69.0], [24.6, 71.0], [26.8, 71.6, 1], [C, 71.6]]);
+  const BODY = symW(W, [[C, 71.0], [47.6, 71.0, 1], [44.4, 76], [41.6, 84.4], [28, 85.6], [19.4, 89.0], [14.6, 95.0], [13.0, 106], [13.4, 126.6, 1], [C, 126.6]]);
+  const CREST = across(W, [[0, 102, 1], [13.4, 98.4], [17.2, 93.8], [26, 91.4], [40, 91.2], [45.6, 93.4], [56, 94.0], [C, 94.0]]);
+  const HORIZON = across(W, [[0, 118.6, 1], [13.6, 117.6], [30, 117.0], [C, 116.8]]);
+  const TOPLINE = [[13.0, 106], [14.6, 95.0], [19.4, 89.0], [28, 85.6], [41.6, 84.4], [44.4, 76], [47.6, 71.0], [60, 71.0]];
+  const LAMP = [[16.8, 101.4, 1], [48.4, 101.4, 1], [48.4, 113.2, 1], [17.6, 113.2, 1]];
+  const PROJ = [[31.4, 106.6, 2.6], [41.0, 106.6, 2.6]];
+  const GRILLE = [[54, 93.8, 1], [116, 93.8, 1], [116, 133.6, 1], [54, 133.6, 1]];
+  const GIN = [[57.6, 97.4, 1], [112.4, 97.4, 1], [112.4, 130.2, 1], [57.6, 130.2, 1]];
+  const VISOR = [[24, 39.4, 1], [146, 39.4, 1], [144.6, 45.4, 1], [25.4, 45.4, 1]];
   const AMBERS = [61, 73, 85, 97, 109];
+  const CORNERS = [10.6, 159.4]; // amber marker lamps on the trailer's front corners
   return vehicle(W, H, 1050, {
-    shadow: (g) => tShadow(g, C, 165.6, 84, 4.4),
+    shadow: (g) => tShadow(g, C, 155.8, 84, 4.2),
     body: (g) => {
-      for (const x of [18, 124]) tTire(g, x, 128, 28, 39.4, 162.4, 4.4);
-      fillC(g, [[46, 140, 1], [124, 140, 1], [124, 160, 1], [46, 160, 1]], '#15121c');
-      // the trailer's nose behind the cab, with amber corner lamps
-      rrect(g, 16, 2.4, 138, 44, 1.6, '#dde0ea');
-      g.fillStyle = '#f2f4f9';
-      g.fillRect(16, 2.4, 138, 2.6);
-      g.fillStyle = '#b9bdcc';
-      g.fillRect(16, 2.4, 3.4, 44);
-      g.fillRect(150.6, 2.4, 3.4, 44);
-      rrect(g, 16, 2.4, 138, 44, 1.6, null, 0.5);
-      for (const x of [21.4, 148.6]) rrect(g, x - 1.6, 6.2, 3.2, 2.4, 0.6, '#ffb02e', 0.35);
-      // exhaust stacks
-      for (const x of [12.4, 151.6]) {
-        rrect(g, x, 9, 6, 70, 2.4, TRIM.chromeMid);
-        g.fillStyle = TRIM.chrome;
-        g.fillRect(x + 0.8, 10, 2, 68);
+      // the trailer's front wall: white panel between corner posts, the front sill at the bottom
+      fillC(g, BOX, '#dde0ea');
+      clipTo(g, BOX, () => {
+        fillC(g, [[6, 3, 1], [164, 3, 1], [164, 6.8, 1], [6, 6.8, 1]], '#e9ecf3'); // roof edge
         g.fillStyle = '#ffffff';
-        g.fillRect(x + 1.3, 10, 0.7, 68);
+        g.fillRect(20, 3.8, 70, 0.7);
+        g.fillStyle = '#f2f4f9';
+        g.fillRect(6, 6.8, 158, 2.2); // header rail
+        g.globalCompositeOperation = 'multiply';
+        fillC(g, [[6, 70, 1], [164, 62, 1], [164, 131, 1], [6, 131, 1]], '#e2dcec');
+        g.globalCompositeOperation = 'source-over';
+        g.fillStyle = '#b9bdcc';
+        g.fillRect(6, 6.8, 4, 114.2);
+        g.fillRect(160, 6.8, 4, 114.2);
+        g.fillStyle = '#ffffff';
+        g.fillRect(7, 9, 0.8, 110);
+        rrect(g, 6, 121, 158, 9.6, 1, '#2a2733');
+        g.fillStyle = '#3e3a4c';
+        g.fillRect(6, 121.2, 158, 0.8);
+      });
+      inkC(g, BOX, 0.5);
+      for (const x of CORNERS) rrect(g, x - 2, 9.6, 4, 3, 0.8, '#ffb02e', 0.35);
+      // under the tractor, then its tyres
+      fillC(g, [[46, 128, 1], [124, 128, 1], [124, 150, 1], [46, 150, 1]], '#15121c');
+      for (const x of [18, 124]) tTire(g, x, 122, 28, 35.4, 152.4, 4.4);
+      // exhaust stacks behind the cab
+      for (const x of [11.6, 152.4]) {
+        rrect(g, x, 7, 6, 92, 2.4, TRIM.chromeMid);
+        g.fillStyle = TRIM.chrome;
+        g.fillRect(x + 0.8, 8, 2, 90);
+        g.fillStyle = '#ffffff';
+        g.fillRect(x + 1.3, 8, 0.7, 90);
         g.fillStyle = TRIM.chromeLo;
-        g.fillRect(x + 4.2, 10, 1.2, 68);
-        fillC(g, [[x - 0.4, 9.4, 1], [x + 6.4, 7.2, 1], [x + 6.4, 9.8, 1], [x - 0.4, 12.0, 1]], '#2a2733');
-        rrect(g, x, 9, 6, 70, 2.4, null, 0.45);
+        g.fillRect(x + 4.2, 8, 1.2, 90);
+        fillC(g, [[x - 0.4, 7.4, 1], [x + 6.4, 5.2, 1], [x + 6.4, 7.8, 1], [x - 0.4, 10.0, 1]], '#2a2733');
+        rrect(g, x, 7, 6, 92, 2.4, null, 0.45);
       }
-      // West Coast mirrors on arms
-      for (const x of [2.0, 156.0]) {
+      // West Coast mirrors on arms, with spot mirrors below
+      for (const x of [0, 158]) {
         g.fillStyle = TRIM.black;
-        g.fillRect(x < C ? x + 11 : x - 11, 43, 12.4, 1.8);
-        g.fillRect(x < C ? x + 11 : x - 11, 66, 12.4, 1.8);
-        rrect(g, x, 38.6, 12, 32, 2, TRIM.black);
-        chromeBar(g, x + 1.2, 39.8, 9.6, 29.6, 1.4, 0);
-        rrect(g, x, 38.6, 12, 32, 2, null, 0.5);
+        g.fillRect(x < C ? x + 11 : x - 6.2, 52, 7.4, 1.8);
+        g.fillRect(x < C ? x + 11 : x - 6.2, 73, 7.4, 1.8);
+        rrect(g, x, 48, 12, 30, 2, TRIM.black);
+        chromeBar(g, x + 1.2, 49.2, 9.6, 27.6, 1.4, 0);
+        rrect(g, x, 48, 12, 30, 2, null, 0.5);
         g.fillStyle = TRIM.black;
         g.beginPath();
-        g.arc(x + 6, 76, 4.6, 0, TAU);
+        g.arc(x + 6, 84, 4.6, 0, TAU);
         g.fill();
         g.fillStyle = GL.mirror;
         g.beginPath();
-        g.arc(x + 6, 76, 3.4, 0, TAU);
+        g.arc(x + 6, 84, 3.4, 0, TAU);
         g.fill();
       }
-      // cab and fairing
+      // cab, down to its floor beside the bonnet
       fillC(g, CAB, p.face);
       clipTo(g, CAB, () => {
         g.globalCompositeOperation = 'multiply';
-        both([[0, 30, 1], [27, 34], [25.4, 44], [24.6, 60], [24.4, 76], [0, 76, 1]], (q) => fillC(g, q, CAR.shade));
+        both([[0, 38, 1], [22.4, 41], [20.8, 52], [20.2, 70], [20.0, 101], [0, 101, 1]], (q) => fillC(g, q, CAR.shade));
         g.globalCompositeOperation = 'source-over';
-        fillC(g, [[0, 66.8, 1], [W, 66.8, 1], [W, 70, 1], [0, 70, 1]], p.sky);
+        fillC(g, [[0, 71.6, 1], [W, 71.6, 1], [W, 74.6, 1], [0, 74.6, 1]], p.sky);
+        both([[18, 80.4], [32, 80.0], [46, 79.8]], (q) => inkC(g, q, 0.5, false, p.deep)); // door shut line
+        both([[19, 79.6], [32, 79.2], [44, 79.0]], (q) => inkC(g, q, 0.5, false, p.spec));
       });
       inkC(g, CAB, 0.5);
       fillC(g, FAIRING, p.top);
-      fillC(g, [[52, 13.0, 1], [80, 12.8, 1], [76, 32.4, 1], [44, 32.4, 1]], p.hi);
-      fillC(g, [[84, 12.8, 1], [88, 12.8, 1], [86, 32.4, 1], [82, 32.4, 1]], p.hi);
+      fillC(g, [[52, 11.0, 1], [80, 10.8, 1], [76, 39.4, 1], [44, 39.4, 1]], p.hi);
+      fillC(g, [[84, 10.8, 1], [88, 10.8, 1], [86, 39.4, 1], [82, 39.4, 1]], p.hi);
       inkC(g, FAIRING, 0.55);
-      fillC(g, [[50, 14.4, 1], [70, 13.4], [90, 13.5, 1], [70, 14.0]], p.spec);
-      windscreen(g, GLASS, 30, 140, 38.6, 66.8, 113);
-      rrect(g, 83.4, 38.2, 3.2, 29, 0.8, p.face, 0.45); // centre post
-      inkC(g, [[36, 66.0], [58, 65.2], [80, 64.8]], 1.0, false, TRIM.black);
-      inkC(g, [[90, 66.0], [112, 65.2], [134, 64.8]], 1.0, false, TRIM.black);
+      fillC(g, [[50, 12.4, 1], [70, 11.4], [90, 11.5, 1], [70, 12.0]], p.spec);
+      windscreen(g, GLASS, 24, 146, 46.4, 71.6, 116);
+      rrect(g, 83.4, 46.0, 3.2, 26, 0.8, p.face, 0.45); // centre post
+      inkC(g, [[32, 70.8], [56, 70.0], [80, 69.6]], 1.0, false, TRIM.black);
+      inkC(g, [[90, 70.8], [114, 70.0], [138, 69.6]], 1.0, false, TRIM.black);
       fillC(g, VISOR, p.face);
-      fillC(g, [[30, 31.4, 1], [140, 31.4, 1], [139.6, 33.4, 1], [30.4, 33.4, 1]], p.top);
+      fillC(g, [[24, 39.4, 1], [146, 39.4, 1], [145.6, 41.2, 1], [24.4, 41.2, 1]], p.top);
       inkC(g, VISOR, 0.5);
-      for (const x of AMBERS) rrect(g, x - 2.6, 33.8, 5.2, 2.2, 0.8, '#ffb02e', 0.4);
+      for (const x of AMBERS) rrect(g, x - 2.6, 41.6, 5.2, 2.2, 0.8, '#ffb02e', 0.4);
+      // air cleaners stand either side of the cowl
+      for (const x of [26, 134]) {
+        rrect(g, x, 70.4, 10, 17, 2.4, TRIM.chromeMid);
+        g.fillStyle = TRIM.chrome;
+        g.fillRect(x + 1.2, 71, 3.2, 16);
+        g.fillStyle = '#ffffff';
+        g.fillRect(x + 2, 71, 0.9, 16);
+        g.fillStyle = TRIM.chromeLo;
+        g.fillRect(x + 7.2, 71, 1.6, 16);
+        g.fillStyle = TRIM.black;
+        g.fillRect(x, 76, 10, 0.9);
+        g.fillRect(x, 81.2, 10, 0.9);
+        rrect(g, x, 70.4, 10, 17, 2.4, null, 0.45);
+        rrect(g, x - 0.6, 68.8, 11.2, 2.8, 1.2, TRIM.black, 0.45);
+      }
       // bonnet and wings
       fillC(g, BODY, p.face);
       clipTo(g, BODY, () => {
         paintBody(g, p, W, CREST, HORIZON,
-          [[0, 130], [C, 130.4], [W, 130]],
-          [[[0, 96, 1], [15.4, 100.4], [14.6, 112], [15.0, 133], [0, 133, 1]], M([[0, 96, 1], [15.4, 100.4], [14.6, 112], [15.0, 133], [0, 133, 1]])],
-          [[[56, 74.2, 1], [76, 74.2, 1], [72, 98.4, 1], [48, 98.4, 1]], [[80, 74.2, 1], [84, 74.2, 1], [82, 98.6, 1], [78, 98.6, 1]]]);
+          [[0, 124.4], [C, 124.8], [W, 124.4]],
+          [[[0, 92, 1], [16, 96], [15.2, 106], [15.6, 127], [0, 127, 1]], M([[0, 92, 1], [16, 96], [15.2, 106], [15.6, 127], [0, 127, 1]])],
+          [[[56, 71.2, 1], [76, 71.2, 1], [72, 94, 1], [48, 94, 1]], [[80, 71.2, 1], [84, 71.2, 1], [82, 94.2, 1], [78, 94.2, 1]]]);
         // wings meet the bonnet in a crease; the bonnet's centre spine
-        both([[46.4, 74.4], [45, 86], [44.4, 98.2]], (q) => inkC(g, q, 0.5, false, p.deep));
-        inkC(g, [[C, 74.4], [C, 98.6]], 0.45, false, p.deep);
+        both([[47.6, 71.4], [46.2, 82], [45.6, 93.4]], (q) => inkC(g, q, 0.5, false, p.deep));
+        inkC(g, [[C, 71.4], [C, 94]], 0.45, false, p.deep);
       });
       rimLight(g, [BODY], TOPLINE, M, p);
-      fillC(g, [[46.2, 76, 1], [45.4, 86], [45.2, 96.4, 1], [44.6, 86]], p.spec);
-      fillC(g, [[17, 96.6, 1], [26, 92.6], [38, 91.6, 1], [26, 93.4]], p.spec);
+      fillC(g, [[47.4, 73, 1], [46.6, 82], [46.4, 91.6, 1], [45.8, 82]], p.spec);
+      fillC(g, [[18, 91.6, 1], [27, 87.8], [39, 86.8, 1], [27, 88.6]], p.spec);
       // grille: thick chrome surround, horizontal chrome bars on black
       fillC(g, GRILLE, TRIM.chromeMid);
       clipTo(g, GRILLE, () => {
         g.fillStyle = TRIM.chrome;
-        g.fillRect(54, 98.4, 62, 2.4);
-        g.fillRect(54, 98.4, 2.6, 43);
+        g.fillRect(54, 93.8, 62, 2.4);
+        g.fillRect(54, 93.8, 2.6, 40);
         g.fillStyle = TRIM.chromeLo;
-        g.fillRect(54, 138, 62, 3);
-        g.fillRect(113.6, 98.4, 2.4, 43);
+        g.fillRect(54, 130.6, 62, 3);
+        g.fillRect(113.6, 93.8, 2.4, 40);
       });
       fillC(g, GIN, TRIM.black);
-      clipTo(g, GIN, () => { for (let y = 104; y < 137; y += 4.2) chromeBar(g, 57, y, 56, 2.2, 0.4, 0); });
+      clipTo(g, GIN, () => { for (let y = 99.4; y < 130; y += 4.2) chromeBar(g, 57, y, 56, 2.2, 0.4, 0); });
       inkC(g, GIN, 0.5);
       inkC(g, GRILLE, 0.6);
       // headlamps on the wings
       for (const f of [(q) => q, M]) {
         fillC(g, f(LAMP), '#2a2836');
-        fillC(g, f([[17.6, 107.4, 1], [24.2, 107.4, 1], [24.2, 117.4, 1], [18.2, 117.4, 1]]), '#d08a20');
+        fillC(g, f([[17.6, 102.4, 1], [24.2, 102.4, 1], [24.2, 112.2, 1], [18.2, 112.2, 1]]), '#d08a20');
         for (const [x, y, r] of PROJ) {
           const [[cx, cy]] = f([[x, y]]);
           g.fillStyle = '#8d93ad';
@@ -2656,21 +2690,21 @@ function drawTruckFront(col) {
           g.arc(cx - r * 0.25, cy - r * 0.25, r * 0.45, 0, TAU);
           g.fill();
         }
-        inkC(g, f([[26, 116.6], [47, 116.6]]), 1.0, false, '#f4fbff');
+        inkC(g, f([[26, 111.6], [47, 111.6]]), 1.0, false, '#f4fbff');
         inkC(g, f(LAMP), 0.6);
       }
       // chrome bumper with the plate
-      chromeBar(g, 8.6, 140.4, 152.8, 11.6, 3);
-      plate(g, 76, 141.8, 18, 8.4);
-      glint(g, 16.4, 96.2, 3.4);
+      chromeBar(g, 8.6, 132.4, 152.8, 11, 3);
+      plate(g, 76, 133.6, 18, 8.2);
+      glint(g, 16.4, 92.2, 3.4);
     },
     glow: (g, px) => {
       bloom(g, px, 'rgba(200,228,255,1)', 8, 'rgba(225,240,255,0.5)', (g) => fillShapes(g, [LAMP, M(LAMP)]));
       bloom(g, px, 'rgba(255,170,40,0.9)', 3, 'rgba(255,180,60,0.4)', (g) => {
-        for (const x of AMBERS) g.fillRect(x - 2.6, 33.8, 5.2, 2.2);
-        for (const x of [21.4, 148.6]) g.fillRect(x - 1.6, 6.2, 3.2, 2.4);
+        for (const x of AMBERS) g.fillRect(x - 2.6, 41.6, 5.2, 2.2);
+        for (const x of CORNERS) g.fillRect(x - 2, 9.6, 4, 3);
       });
-      for (const f of [(q) => q, M]) for (const [x] of f(PROJ)) lensStreak(g, x - 20, x, x + 20, 111.6, 1.0, 'rgba(255,255,255,0.9)', 'rgba(170,210,255,A)');
+      for (const f of [(q) => q, M]) for (const [x] of f(PROJ)) lensStreak(g, x - 20, x, x + 20, 106.6, 1.0, 'rgba(255,255,255,0.9)', 'rgba(170,210,255,A)');
     },
   });
 }
