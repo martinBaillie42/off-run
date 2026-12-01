@@ -20,8 +20,29 @@ They're lit from the upper left in every region. Like the other roadside sprites
 - [x] Wheat (`drawWheat`): a patch of ripe wheat about 1 m tall, its stalks fanning out under a crowd of slender golden ears
 
 ### Rocks
-- [ ] Rock, 3 variants (`drawRock`, seeds 1–3)
-- [ ] Lava rock, 2 variants (`drawRock(…, true)`, seeds 3–4)
+
+Painted the way anime backgrounds paint rocks, to sit with the MF Ghost look (see [Style references](style-references.md)). Each boulder is built of lumps of rock, ellipsoids cut by planes, so it has flat faces and sharp edges as well as rounded ones. It's painted a pixel at a time in flat tones, from the road's blue-grey shade through the face to a lit tone. The faces turned up catch the sky, a sliver of warm rim light runs down the edge away from the light, and the ground lights the shade under the overhangs. The faces are chipped into facets, so the edge between light and shade is broken, and the sharp edges catch the light (shallow ones don't, or they'd read as glass). Cracks are dark with a lit lip, and so are the creases where one lump meets another. Like the plants they get `inkFinish` and are drawn to real size.
+
+Each region has its own stone (`STONES`):
+
+- **Desert Dunes:** buff sandstone in beds, some of the partings between them weathered into rows of honeycomb pits
+- **Red Canyon:** red sandstone in bold bands, now and then a buff one, broken into blocks
+- **Pine Ridge and Crystal Lake:** grey andesite, like the boulders round Hakone, with moss on its tops
+- **Snow Pass:** the andesite under snow, blue in the shade and drifted round the foot
+- **Storm Coast:** dark stone wet with the rain, the sky shining on its tops
+- **Volcano Road:** black basalt full of gas holes, and lumps of lava
+
+Painting a pixel at a time is slow next to drawing with paths, so `rockPixels` paints each pixel once and only samples it again where the colour steps from one tone to the next. Each pixel's choices (tone, lump, layer, pit, snow and so on) are packed into a number, and a step is where two neighbours' numbers differ. A boulder paints in about the time a tree does, or about twice that for the first in a session, before the browser has optimised the code.
+
+Helpers: `rockLumps` (the three shapes), `rockLump` and `traceLump` (lumps of rock and the rays through them), `rockModel` (a rock ready to paint), `rockSample` (the colour where a ray meets it), `rockPixels` (paints it and smooths the steps), `stoneTones` (a stone's tones), and `cellGrid` and `nearCell` (facets, and the lava's plates).
+
+They're lit from the upper left in every region. Like the other roadside sprites, they aren't darkened at night or in the rain, so Volcano Road's basalt is painted dark already.
+
+- [x] Rock, 3 shapes, each in its region's stone (`drawRock(shape, stone)`, keys `rock:stone:shape`, such as `rock:sandstone:2`):
+  - a big rounded boulder about 1.5 m tall, a second lump grown into its side and a stone at its foot
+  - a long, low boulder about 3 m long, split in two along a crack, the halves fallen a little apart
+  - a tall block about 1.8 m tall, leaning over, with stones round its foot
+- [x] Lava rock, 2 variants (`drawRock(1 or 2, 'lava')`, keys `lavarock:3` and `lavarock:4`): the first two shapes in a dark crust split into plates by cracks that glow white-hot at the heart, through orange to red at the edges
 
 ### Buildings and structures
 

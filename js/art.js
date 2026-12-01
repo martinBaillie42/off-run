@@ -49,11 +49,11 @@ export const THEMES = [
   { name: 'DESERT DUNES', sky: ['#ff9a3c', '#ffc36b', '#ffe7b0'], sun: { c1: '#fffbe0', c2: '#ffd56b', r: 0.13 },
     far: { style: 'mesa', color: '#c96a3a' }, near: { style: 'dunes', color: '#e09a4f' },
     grass: ['#eab56a', '#e2ab5f'], road: ['#7a6a5c', '#73645a'], verge: ['#c99a5c', '#c39257'], lane: '#fff3d6',
-    objects: [['cactus', 5], ['rock', 3], ['deadtree', 1], ['billboard', 0.3]], density: 0.4 },
+    objects: [['cactus', 5], ['rock:sandstone', 3], ['deadtree', 1], ['billboard', 0.3]], density: 0.4 },
   { name: 'PINE RIDGE', sky: ['#3a78c9', '#79b4e8', '#cfe8f5'], sun: { c1: '#ffffff', c2: '#fff6c4', r: 0.08 },
     far: { style: 'peaks', color: '#5a7fa8', snow: '#eef6ff' }, near: { style: 'forest', color: '#2f5d3a' },
     grass: ['#4f9a3f', '#468d37'], road: ['#5c5f66', '#55585f'], verge: ['#8e8a7e', '#878377'], lane: '#ffffff',
-    objects: [['pine', 7], ['rock', 1], ['bush', 2]], density: 0.7 },
+    objects: [['pine', 7], ['rock:mossy', 1], ['bush', 2]], density: 0.7 },
   { name: 'NEON CITY', sky: ['#05010f', '#1d0638', '#5a0f6b'], stars: 0.6, moon: true,
     far: { style: 'city', color: '#1c0f3a', lit: '#5af2ff' }, near: { style: 'city', color: '#120826', lit: '#ff4fd8' },
     grass: ['#1a1030', '#150c28'], road: ['#2a2638', '#25213a'], verge: ['#4a4558', '#454153'], paved: true, lane: '#ff7cf0',
@@ -69,15 +69,15 @@ export const THEMES = [
   { name: 'SNOW PASS', sky: ['#7d9bc2', '#b9cde3', '#eef3fa'], sun: { c1: '#ffffff', c2: '#f3f7ff', r: 0.07 },
     far: { style: 'peaks', color: '#8aa0bf', snow: '#ffffff' }, near: { style: 'hills', color: '#dfe8f2' },
     grass: ['#f4f8fc', '#e6eef6'], road: ['#59606b', '#525862'], verge: ['#c9d2dc', '#c1cad5'], lane: '#ffffff',
-    objects: [['snowpine', 7], ['rock', 1]], density: 0.6, fog: '#eef3fa' },
+    objects: [['snowpine', 7], ['rock:snowy', 1]], density: 0.6, fog: '#eef3fa' },
   { name: 'VOLCANO ROAD', sky: ['#12030a', '#4a0a12', '#c2321c'], stars: 0.2,
     far: { style: 'volcano', color: '#2a0f12', edge: '#ff5a1f' }, near: { style: 'hills', color: '#1a0a0c' },
     grass: ['#2a1a1a', '#241616'], road: ['#3a3436', '#343032'], verge: ['#3e3434', '#383030'], lane: '#ffb300',
-    objects: [['rock', 4], ['lavarock', 2], ['deadtree', 2]], density: 0.5, fog: '#6a1410' },
+    objects: [['rock:basalt', 4], ['lavarock', 2], ['deadtree', 2]], density: 0.5, fog: '#6a1410' },
   { name: 'RED CANYON', sky: ['#3b6fb6', '#87b5e0', '#f5d6a8'], sun: { c1: '#ffffff', c2: '#ffe9b0', r: 0.09 },
     far: { style: 'mesa', color: '#a8452a' }, near: { style: 'mesa', color: '#7e2f1d' },
     grass: ['#c45a32', '#b8522c'], road: ['#6b5a55', '#63534f'], verge: ['#a2563a', '#9a5036'], lane: '#ffffff',
-    objects: [['rock', 4], ['cactus', 2], ['bush', 1]], density: 0.45 },
+    objects: [['rock:redstone', 4], ['cactus', 2], ['bush', 1]], density: 0.45 },
   { name: 'AURORA NIGHT', sky: ['#020814', '#07203a', '#0f3b4a'], stars: 1, aurora: true, moon: true,
     far: { style: 'peaks', color: '#0d2233', snow: '#9fd6e0' }, near: { style: 'forest', color: '#061a1c' },
     grass: ['#0d2a26', '#0b2420'], road: ['#2c3338', '#272d32'], verge: ['#3a4a4c', '#354446'], lane: '#bfffee',
@@ -97,11 +97,11 @@ export const THEMES = [
   { name: 'CRYSTAL LAKE', sky: ['#4a6fd6', '#9ab8f2', '#e1ecff'], sun: { c1: '#ffffff', c2: '#f0f6ff', r: 0.08 },
     far: { style: 'peaks', color: '#6680b8', snow: '#ffffff' }, near: { style: 'forest', color: '#2a5a3c' },
     grass: ['#3f8f4a', '#378342'], water: { side: 1, c: ['#2f7fd0', '#2a73c0'] }, road: ['#5a5d66', '#53565f'],
-    verge: ['#878a86', '#80837f'], lane: '#ffffff', objects: [['pine', 5], ['rock', 2]], density: 0.6 },
+    verge: ['#878a86', '#80837f'], lane: '#ffffff', objects: [['pine', 5], ['rock:mossy', 2]], density: 0.6 },
   { name: 'STORM COAST', sky: ['#2a2f3a', '#4b5566', '#8a95a6'], rain: true,
     far: { style: 'mountains', color: '#3a4250' }, near: { style: 'hills', color: '#2b3340' },
     grass: ['#5a6b5a', '#526252'], water: { side: -1, c: ['#3d5468', '#364c5e'] }, road: ['#3f4249', '#3a3d43'],
-    verge: ['#4c5052', '#474b4d'], lane: '#ffffff', objects: [['palm', 3], ['rock', 3], ['lamp', 1]], density: 0.5 },
+    verge: ['#4c5052', '#474b4d'], lane: '#ffffff', objects: [['palm', 3], ['rock:wet', 3], ['lamp', 1]], density: 0.5 },
 ];
 
 // Route pyramid: stage row -> theme indices. Keep LEFT at a fork to stay on the same column,
@@ -150,45 +150,6 @@ for (const t of THEMES) {
 // ---------------------------------------------------------------------------
 
 const cache = new Map();
-
-function drawRock(seed, lava) {
-  const r = rng(seed);
-  const [c, g] = canvas(140, 90);
-  const pts = [];
-  const n = 9;
-  for (let i = 0; i < n; i++) {
-    const a = Math.PI + (i / (n - 1)) * Math.PI;
-    const rad = 0.75 + r() * 0.25;
-    pts.push([70 + Math.cos(a) * 66 * rad, 88 + Math.sin(a) * 80 * rad]);
-  }
-  g.fillStyle = lava ? '#2a1d1d' : '#7d6f66';
-  g.beginPath();
-  g.moveTo(4, 90);
-  for (const p of pts) g.lineTo(p[0], p[1]);
-  g.lineTo(136, 90);
-  g.fill();
-  g.fillStyle = lava ? '#3d2a28' : '#9c8f84';
-  g.beginPath();
-  g.moveTo(pts[1][0], pts[1][1]);
-  for (let i = 2; i < 6; i++) g.lineTo(pts[i][0], pts[i][1]);
-  g.lineTo(70, 60);
-  g.fill();
-  if (lava) {
-    g.strokeStyle = '#ff6a1a';
-    g.shadowColor = '#ff3d00';
-    g.shadowBlur = 8;
-    g.lineWidth = 3;
-    g.beginPath();
-    g.moveTo(40, 88);
-    g.lineTo(55, 60);
-    g.lineTo(48, 40);
-    g.moveTo(55, 60);
-    g.lineTo(80, 50);
-    g.lineTo(96, 86);
-    g.stroke();
-  }
-  return { img: c, ww: 1200, cw: 0.85 };
-}
 
 const BILLBOARDS = [
   ['OFF-RUN', '#ff2e88', '#fff27a'],
@@ -246,8 +207,8 @@ function drawKey(key, side) {
     case 'pine': s = drawPine(false); break;
     case 'snowpine': s = drawPine(true); break;
     case 'cactus': s = drawCactus(); break;
-    case 'rock': s = drawRock(+(a || 1), false); break;
-    case 'lavarock': s = drawRock(+(a || 3), true); break;
+    case 'rock': s = drawRock(+(b || 1), a); break;
+    case 'lavarock': s = drawRock(+(a || 3) - 2, 'lava'); break;
     case 'bush': s = drawBush(); break;
     case 'tree': s = drawTree(a); break;
     case 'building': s = drawBuilding(+(a || 0), side); break;
@@ -276,7 +237,7 @@ export function dropForkSigns() {
 // Picks a concrete sprite key for a theme object type (adds variants).
 export function variantKey(type, r) {
   if (type === 'building') return 'building:' + Math.floor(r() * 6);
-  if (type === 'rock') return 'rock:' + (1 + Math.floor(r() * 3));
+  if (type.startsWith('rock:')) return type + ':' + (1 + Math.floor(r() * 3)); // rock:stone:shape
   if (type === 'lavarock') return 'lavarock:' + (3 + Math.floor(r() * 2));
   if (type === 'billboard') return 'billboard:' + Math.floor(r() * BILLBOARDS.length);
   if (type === 'umbrella') return 'umbrella:' + Math.floor(r() * 3);
@@ -3643,6 +3604,653 @@ function drawWheat() {
   };
   const shadow = (g) => tShadow(g, X(0), H - 0.03 * m, 1.1 * m, 0.1 * m, 0.45);
   return plant(Wm, Hm, 0, { body, shadow, ink: 0.7 }, 2);
+}
+
+// ---------------------------------------------------------------------------
+// Rocks: boulders by the road in the stone of their region, finished like the plants (inkFinish)
+// and drawn to real size. Each is built of lumps of rock, ellipsoids cut by planes, so it has flat
+// faces and sharp edges as well as rounded ones. It's painted a pixel at a time, the way anime
+// backgrounds paint rocks: in flat tones, from the road's blue-grey shade through the face to a lit
+// tone, with sky caught by the faces turned up, a sliver of warm rim light down the edge away from
+// the light, and light bounced up from the ground under the overhangs. The faces are chipped into
+// facets, so the edge between light and shade is broken, and the edges that stand out catch the
+// light. Cracks are drawn dark with a lit lip, and so are the creases where one lump meets another.
+// ---------------------------------------------------------------------------
+
+const RK_TILT = 0.17; // how far the camera looks down on a rock (radians, about 10°)
+const RK_C = Math.cos(RK_TILT), RK_S = Math.sin(RK_TILT);
+// A rock's world is in metres, x right, y up and z towards you. Seen from the camera, the screen's
+// x is the world's, its y runs up along (0, RK_C, -RK_S), and depth t towards you along
+// (0, RK_S, RK_C): screen point (sx, sy) at depth t is the world point
+// (sx, sy RK_C + t RK_S, t RK_C - sy RK_S). rkWorld turns KEY and RIM (y down) into this world.
+const rkWorld = ([x, y, z]) => [x, z * RK_S - y * RK_C, y * RK_S + z * RK_C];
+const RK_KEY = rkWorld(KEY), RK_RIM = rkWorld(RIM);
+
+// A hash of three integers, 32 bits.
+function ihash(x, y, z) {
+  let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440662683)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+// Smooth value noise from -1 to 1, about one bump to the unit.
+function vnoise(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  let u = x - xi, v = y - yi, w = z - zi;
+  u = u * u * (3 - 2 * u);
+  v = v * v * (3 - 2 * v);
+  w = w * w * (3 - 2 * w);
+  const a = ihash(xi, yi, zi), b = ihash(xi + 1, yi, zi), c = ihash(xi, yi + 1, zi), d = ihash(xi + 1, yi + 1, zi);
+  const e = ihash(xi, yi, zi + 1), f = ihash(xi + 1, yi, zi + 1), g = ihash(xi, yi + 1, zi + 1), h = ihash(xi + 1, yi + 1, zi + 1);
+  const ab = a + (b - a) * u, cd = c + (d - c) * u, ef = e + (f - e) * u, gh = g + (h - g) * u;
+  const lo = ab + (cd - ab) * v, hi = ef + (gh - ef) * v;
+  return (lo + (hi - lo) * w) / 2147483648 - 1;
+}
+
+// The cells of a jittered grid, size metres apart, over the box from lo to hi (with room to
+// spare): each cell's point and hash, worked out once for the rock.
+function cellGrid(size, salt, lo, hi) {
+  const k = 1 / size, i0 = Math.floor(lo[0] * k) - 2, j0 = Math.floor(lo[1] * k) - 2, l0 = Math.floor(lo[2] * k) - 2;
+  const ni = Math.floor(hi[0] * k) + 3 - i0, nj = Math.floor(hi[1] * k) + 3 - j0, nl = Math.floor(hi[2] * k) + 3 - l0;
+  const n = ni * nj * nl, P = new Float64Array(n * 3), H = new Uint32Array(n);
+  for (let l = 0, p = 0; l < nl; l++) {
+    for (let j = 0; j < nj; j++) {
+      for (let i = 0; i < ni; i++, p++) {
+        const h = ihash(i0 + i + salt, j0 + j, l0 + l);
+        H[p] = h;
+        P[p * 3] = i0 + i + (h & 1023) / 1024;
+        P[p * 3 + 1] = j0 + j + ((h >>> 10) & 1023) / 1024;
+        P[p * 3 + 2] = l0 + l + (h >>> 20) / 4096;
+      }
+    }
+  }
+  return { k, size, i0, j0, l0, ni, nj, nl, P, H };
+}
+
+// The cell of grid G that the point (x, y, z) lies in: VOR.id and VOR.id2 are the hashes of that
+// cell and the next nearest, VOR.edge how far it is to the border between them (m), and
+// (VOR.nx, VOR.ny, VOR.nz) the border's normal. full: search all 27 cells round the point,
+// rather than the 8 on its side, which now and then picks the wrong one (good enough for facets).
+const VOR = { id: 0.5, id2: 0.5, edge: 0.5, nx: 0.5, ny: 0.5, nz: 0.5 };
+function nearCell(G, x, y, z, full) {
+  x *= G.k; y *= G.k; z *= G.k;
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), n = full ? 3 : 2;
+  const cl = (v, m) => (v < 0 ? 0 : v > m - n ? m - n : v);
+  const ai = cl((full || x - xi < 0.5 ? xi - 1 : xi) - G.i0, G.ni), aj = cl((full || y - yi < 0.5 ? yi - 1 : yi) - G.j0, G.nj);
+  const al = cl((full || z - zi < 0.5 ? zi - 1 : zi) - G.l0, G.nl);
+  const P = G.P, ni = G.ni, nj = G.nj;
+  let d1 = 1e9, d2 = 1e9, p1 = 0, p2 = 0;
+  for (let l = al; l < al + n; l++) {
+    for (let j = aj; j < aj + n; j++) {
+      for (let p = (l * nj + j) * ni + ai, e = p + n; p < e; p++) {
+        const dx = P[p * 3] - x, dy = P[p * 3 + 1] - y, dz = P[p * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz;
+        if (d < d1) { d2 = d1; p2 = p1; d1 = d; p1 = p; } else if (d < d2) { d2 = d; p2 = p; }
+      }
+    }
+  }
+  const ax = P[p1 * 3], ay = P[p1 * 3 + 1], az = P[p1 * 3 + 2], bx = P[p2 * 3], by = P[p2 * 3 + 1], bz = P[p2 * 3 + 2];
+  let nx = bx - ax, ny = by - ay, nz = bz - az;
+  const ln = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+  nx /= ln; ny /= ln; nz /= ln;
+  VOR.id = G.H[p1];
+  VOR.id2 = G.H[p2];
+  VOR.edge = (((ax + bx) / 2 - x) * nx + ((ay + by) / 2 - y) * ny + ((az + bz) / 2 - z) * nz) * G.size;
+  VOR.nx = nx; VOR.ny = ny; VOR.nz = nz;
+}
+
+// A lump of rock: an ellipsoid (centre c and radii r in metres, turned by yaw about the upright
+// and leaning by lean to the side) standing on the ground (y >= 0) and cut by planes, each
+// [nx, ny, nz, d] keeping the side where n·p <= d. cut(n, k) is the plane square to n that cuts
+// k of the way out from the centre to the ellipsoid's surface. Holds what tracing rays takes.
+function rockLump(c, r, yaw, lean) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cl = Math.cos(lean), sl = Math.sin(lean);
+  const ax = [[cl * cy, sl * cy, -sy], [-sl, cl, 0], [cl * sy, sl * sy, cy]]; // its axes
+  const M = new Float64Array(9); // world to the unit sphere: axis i over radius i
+  for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) M[i * 3 + k] = ax[i][k] / r[i];
+  const row = (v) => [0, 1, 2].map((i) => M[i * 3] * v[0] + M[i * 3 + 1] * v[1] + M[i * 3 + 2] * v[2]);
+  const L = { c, r, M, A: row([1, 0, 0]), B: row([0, RK_C, -RK_S]), C: row(c).map((v) => -v), D: row([0, RK_S, RK_C]), K: row(RK_KEY) };
+  L.a = L.D[0] ** 2 + L.D[1] ** 2 + L.D[2] ** 2;
+  L.ka = L.K[0] ** 2 + L.K[1] ** 2 + L.K[2] ** 2;
+  // how far the ellipsoid reaches from its centre along the unit vector u
+  const reach = (u) => Math.hypot(...ax.map((a, i) => r[i] * (a[0] * u[0] + a[1] * u[1] + a[2] * u[2])));
+  L.cut = (n, k) => {
+    const l = Math.hypot(...n), u = n.map((v) => v / l);
+    return [...u, u[0] * c[0] + u[1] * c[1] + u[2] * c[2] + reach(u) * k];
+  };
+  // its box on screen, and the sphere round it, so rays that miss it can skip it quickly
+  const ex = reach([1, 0, 0]), ey = reach([0, RK_C, -RK_S]), my = c[1] * RK_C - c[2] * RK_S;
+  L.x0 = c[0] - ex; L.x1 = c[0] + ex; L.y0 = my - ey; L.y1 = my + ey;
+  L.rr = Math.max(...r) ** 2;
+  // the planes, and the ground: each its normal and d, then n·(right, up, towards you) on
+  // screen, and n·KEY
+  L.set = (list) => {
+    const all = [...list, [0, -1, 0, 0]];
+    L.P = new Float64Array(all.length * 8);
+    all.forEach(([nx, ny, nz, d], k) => L.P.set([nx, ny, nz, d, nx, ny * RK_C - nz * RK_S, ny * RK_S + nz * RK_C,
+      nx * RK_KEY[0] + ny * RK_KEY[1] + nz * RK_KEY[2]], k * 8));
+    return L;
+  };
+  L.hit = false;
+  L.hi = L.lo = L.hi2 = L.q0 = L.q1 = L.q2 = 0.5;
+  L.hiId = L.loId = L.hi2Id = 0;
+  L.dark = -9; // a plane that's the inside of a crack, if any
+  return L.set([]);
+}
+
+// Traces the ray through screen point (sx, sy) into lump L. The ray runs from you into the
+// screen, with t how far towards you a point on it is: L.hi is where it enters the lump and L.lo
+// where it leaves, L.hiId and L.loId which surface each is on (-1 the ellipsoid, else a plane),
+// and L.hi2 and L.hi2Id where it would have entered without L.hiId's surface (for the edges).
+// L.hit says whether it goes through the lump at all.
+function traceLump(L, sx, sy) {
+  L.hit = false;
+  if (sx < L.x0 || sx > L.x1 || sy < L.y0 || sy > L.y1) return;
+  const A = L.A, B = L.B, C = L.C, D = L.D;
+  const q0 = sx * A[0] + sy * B[0] + C[0], q1 = sx * A[1] + sy * B[1] + C[1], q2 = sx * A[2] + sy * B[2] + C[2];
+  const b = q0 * D[0] + q1 * D[1] + q2 * D[2], disc = b * b - L.a * (q0 * q0 + q1 * q1 + q2 * q2 - 1);
+  if (disc <= 0) return;
+  const sq = Math.sqrt(disc), P = L.P;
+  let hi = (sq - b) / L.a, lo = (-sq - b) / L.a, hiId = -1, loId = -1, hi2 = Infinity, hi2Id = -2;
+  for (let o = 0; o < P.length; o += 8) {
+    const nw = P[o + 6], num = P[o + 3] - sx * P[o + 4] - sy * P[o + 5];
+    if (nw > 1e-6) {
+      const t = num / nw;
+      if (t < hi) { hi2 = hi; hi2Id = hiId; hi = t; hiId = o / 8; } else if (t < hi2) { hi2 = t; hi2Id = o / 8; }
+    } else if (nw < -1e-6) {
+      const t = num / nw;
+      if (t > lo) { lo = t; loId = o / 8; }
+    } else if (num < 0) return;
+  }
+  if (hi <= lo) return;
+  L.hit = true;
+  L.hi = hi; L.lo = lo; L.hi2 = hi2;
+  L.hiId = hiId; L.loId = loId; L.hi2Id = hi2Id;
+  L.q0 = q0; L.q1 = q1; L.q2 = q2;
+}
+
+// The outward normal of surface s of lump L (as traceLump numbers them) where the last ray
+// traced through it is at depth t, into RN.
+const RN = new Float64Array(3);
+function lumpNormal(L, s, t) {
+  if (s >= 0) {
+    RN[0] = L.P[s * 8]; RN[1] = L.P[s * 8 + 1]; RN[2] = L.P[s * 8 + 2];
+    return RN;
+  }
+  const D = L.D, M = L.M, q0 = L.q0 + t * D[0], q1 = L.q1 + t * D[1], q2 = L.q2 + t * D[2];
+  const x = M[0] * q0 + M[3] * q1 + M[6] * q2, y = M[1] * q0 + M[4] * q1 + M[7] * q2, z = M[2] * q0 + M[5] * q1 + M[8] * q2;
+  const l = Math.sqrt(x * x + y * y + z * z) || 1;
+  RN[0] = x / l; RN[1] = y / l; RN[2] = z / l;
+  return RN;
+}
+
+// How fast the depth of a surface with normal (x, y, z) changes across the screen, per metre
+// right and up: into RG[o], RG[o + 1].
+const RG = new Float64Array(4);
+function depthSlope(x, y, z, o) {
+  let nw = y * RK_S + z * RK_C;
+  if (Math.abs(nw) < 0.03) nw = nw < 0 ? -0.03 : 0.03;
+  RG[o] = -x / nw;
+  RG[o + 1] = -(y * RK_C - z * RK_S) / nw;
+}
+
+// How many units across the screen it is to where two surfaces of the last ray traced meet, the
+// one at depth ta (depth slope in RG[0..1]) and the one at depth tb (RG[2..3]).
+const apart = (ta, tb) => ((tb - ta) / (Math.hypot(RG[2] - RG[0], RG[3] - RG[1]) + 1e-6)) * PM;
+
+// Whether lump L stands between the point (x, y, z) and the key light.
+function lumpShades(L, x, y, z) {
+  const M = L.M, c = L.c, dx = x - c[0], dy = y - c[1], dz = z - c[2];
+  const s = -(dx * RK_KEY[0] + dy * RK_KEY[1] + dz * RK_KEY[2]), dd = dx * dx + dy * dy + dz * dz;
+  if ((s < 0 ? dd : dd - s * s) > L.rr) return false; // the ray towards the light misses its sphere
+  const q0 = M[0] * dx + M[1] * dy + M[2] * dz, q1 = M[3] * dx + M[4] * dy + M[5] * dz, q2 = M[6] * dx + M[7] * dy + M[8] * dz;
+  const K = L.K, b = q0 * K[0] + q1 * K[1] + q2 * K[2], disc = b * b - L.ka * (q0 * q0 + q1 * q1 + q2 * q2 - 1);
+  if (disc <= 0) return false;
+  const sq = Math.sqrt(disc), P = L.P;
+  let hi = (sq - b) / L.ka, lo = Math.max(0.005, (-sq - b) / L.ka);
+  for (let o = 0; o < P.length && hi > lo; o += 8) {
+    const nl = P[o + 7], num = P[o + 3] - P[o] * x - P[o + 1] * y - P[o + 2] * z;
+    if (nl > 1e-6) hi = Math.min(hi, num / nl);
+    else if (nl < -1e-6) lo = Math.max(lo, num / nl);
+    else if (num < 0) return false;
+  }
+  return hi > lo;
+}
+
+// A stone's tones, each [r, g, b], in the order the painting picks them: the shade, face, lit
+// tone, sky (on faces turned up), rim light, the shade lit by the ground (ground) under an
+// overhang, and the deep tone for cracks and creases.
+const SHADE = 0, FACE = 1, LIT = 2, SKY = 3, RIMT = 4, BOUNCE = 5, DEEP = 6;
+const rgbOf = (s) => (s[0] === '#' ? hex(s) : s.match(/[\d.]+/g).slice(0, 3).map(Number));
+function stoneTones(col, ground) {
+  const T = plantTones(col), o = ['shade', 'face', 'lit', 'sky', 'rim'].map((k) => rgbOf(T[k]));
+  return [...o, mixRgb(o[SHADE], hex(ground), 0.24), rgbOf(T.deep)];
+}
+// Black basalt and lava crust on the volcano road, painted as they look at night: lit dimly by
+// the glowing sky and from behind by the glow of the lava.
+const BASALT_T = [[40, 29, 41], [64, 46, 58], [94, 61, 72], [112, 64, 70], [236, 128, 76], [52, 33, 40], [17, 11, 19]];
+const CRUST_T = [[30, 21, 29], [47, 33, 41], [74, 47, 55], [86, 49, 53], [240, 116, 56], [78, 34, 28], [12, 8, 12]];
+const SNOW_T = (() => {
+  const T = plantTones('#eef3fb'), sh = rgbOf(T.shade), fa = hex('#eef3fb');
+  return [sh, fa, WHITE, WHITE, fa, sh, rgbOf(T.deep)];
+})();
+
+// The stones. cuts: how many planes cut each lump, and depth how far out they cut (a fraction of
+// the way to the surface: lower is blockier); cell: the size of the facets (m), and tilt how far
+// each turns from the surface; cracks: how many across the boulder; pocks: how many small pits;
+// beds: the layers of sandstone, thick (m), each a shade lighter or darker (tone), dipping by dip,
+// some of their partings weathered into rows of pits (pits), and now and then one of the other
+// colour (alt, altP).
+const STONES = {
+  // Desert Dunes: buff sandstone, its beds weathered into honeycomb pits
+  sandstone: { col: '#c08a5a', ground: '#eab56a', seed: 1, cuts: [6, 9], depth: [0.78, 0.92], cell: 0.42, tilt: 0.22,
+    cracks: 2, beds: { thick: [0.07, 0.2], tone: 0.07, dip: 0.07, pits: 0.3 } },
+  // Red Canyon: red sandstone in bold bands, broken into blocks
+  redstone: { col: '#a6503a', ground: '#c45a32', seed: 2, cuts: [8, 11], depth: [0.72, 0.88], cell: 0.46, tilt: 0.22,
+    cracks: 3, flat: true, beds: { thick: [0.1, 0.3], tone: 0.06, dip: -0.05, pits: 0.12, alt: '#cd8a62', altP: 0.35 } },
+  // Pine Ridge and Crystal Lake: grey andesite, like Hakone's, with moss on its tops
+  mossy: { col: '#8d8a84', ground: '#4f9a3f', seed: 3, cuts: [4, 6], depth: [0.85, 0.96], cell: 0.38, tilt: 0.2,
+    cracks: 2, pocks: 0.3, moss: '#587a33' },
+  // Snow Pass: the andesite under snow
+  snowy: { col: '#7b7a81', ground: '#f4f8fc', seed: 4, cuts: [5, 7], depth: [0.82, 0.95], cell: 0.4, tilt: 0.2,
+    cracks: 2, pocks: 0.2, snow: true },
+  // Storm Coast: dark stone, wet with the rain
+  wet: { col: '#4c4f57', ground: '#5a6b5a', seed: 5, cuts: [5, 8], depth: [0.8, 0.94], cell: 0.38, tilt: 0.2,
+    cracks: 2, pocks: 0.35, wet: true },
+  // Volcano Road: black basalt, full of gas holes
+  basalt: { tones: BASALT_T, seed: 6, cuts: [6, 9], depth: [0.78, 0.92], cell: 0.4, tilt: 0.22, cracks: 2, pocks: 0.55 },
+  // and lumps of lava, their crust split by glowing cracks
+  lava: { tones: CRUST_T, seed: 7, cuts: [3, 5], depth: [0.86, 0.96], cell: 0.36, tilt: 0.2, cracks: 0, lava: true },
+};
+
+// The lumps a boulder is built of (shape 1 to 3): a big rounded boulder with a stone at its foot,
+// a long low one split in two, and a tall blocky one leaning over, with stones round it. Returns
+// them and how many of them, from the first, are the boulder you run into.
+function rockLumps(shape, S, r) {
+  const j = (a, b) => a + (b - a) * r();
+  const lump = (c, rad, yaw, lean, extra = [], dark = false) => {
+    const L = rockLump(c, rad, yaw, lean);
+    const n = S.cuts[0] + Math.floor(r() * (S.cuts[1] - S.cuts[0] + 1)), cuts = [];
+    for (let i = 0; i < n; i++) {
+      const ny = j(-0.3, 0.85), a = j(-0.25, 1.25) * Math.PI, h = Math.sqrt(1 - ny * ny);
+      cuts.push(L.cut([Math.cos(a) * h, ny, Math.sin(a) * h], j(...S.depth)));
+    }
+    if (S.flat) cuts.push(L.cut([j(-0.2, 0.2), 1, j(-0.1, 0.2)], j(0.72, 0.82)));
+    if (dark) L.dark = cuts.length;
+    return L.set([...cuts, ...extra.map((p) => (p.length === 2 ? L.cut(...p) : p))]);
+  };
+  if (shape === 2) {
+    // a long, low boulder split in two along a crack, the two halves fallen a little apart
+    const c = [0, 0.4, 0], rad = [1.55, 0.82, 0.95], yaw = j(-0.2, 0.2), lean = j(-0.04, 0.04);
+    const n = [0.95, j(0.1, 0.3), j(0.15, 0.35)], l = Math.hypot(...n), u = n.map((v) => v / l), d = u[0] * j(0.1, 0.4) + u[1] * 0.4;
+    return [[
+      lump(c, rad, yaw, lean, [[...u, d - 0.03]], true),
+      lump([0.06, 0.38, 0.03], rad, yaw + 0.05, lean - 0.06, [[...u.map((v) => -v), -d - 0.03]], true),
+      lump([-1.05, 0.1, 0.9], [0.27, 0.21, 0.25], j(0, 3), j(-0.2, 0.2)),
+    ], 2];
+  }
+  if (shape === 3) {
+    // a tall, blocky boulder leaning over, with stones round its foot
+    const lean = (r() < 0.5 ? -1 : 1) * j(0.1, 0.17);
+    return [[
+      lump([0, 0.86, 0], [0.88, 1.12, 0.78], j(0, 3), lean, [[[-lean * 2, 1, 0.1], 0.8]]),
+      lump([-0.98, 0.15, 0.48], [0.35, 0.28, 0.3], j(0, 3), j(-0.25, 0.25)),
+      lump([0.94, 0.1, 0.58], [0.24, 0.19, 0.22], j(0, 3), j(-0.25, 0.25)),
+    ], 1];
+  }
+  // a big, rounded boulder with a second lump grown into its side, and a stone at its foot
+  return [[
+    lump([0, 0.58, 0], [1.2, 1.0, 0.95], j(-0.5, 0.5), j(-0.08, 0.08)),
+    lump([0.58, 0.36, 0.3], [0.72, 0.6, 0.62], j(0, 3), j(-0.1, 0.15)),
+    lump([-1.42, 0.14, 0.5], [0.36, 0.3, 0.32], j(0, 3), j(-0.25, 0.1)),
+    lump([1.28, 0.06, 0.78], [0.17, 0.13, 0.15], j(0, 3), 0),
+  ], 2];
+}
+
+// What rockSample works with as it goes: the colour so far, how fast the depth of the surface
+// it's painting changes across the screen, and pixels to the unit.
+let CR = 0.5, CG = 0.5, CB = 0.5, STX = 0.5, STY = 0.5, SPU = 1.5;
+function mixc(c, f) {
+  CR += (c[0] - CR) * f; CG += (c[1] - CG) * f; CB += (c[2] - CB) * f;
+}
+// How many units across the screen it is to where n·p changes by f, on that surface.
+function unitsTo(f, nx, ny, nz) {
+  const nw = ny * RK_S + nz * RK_C, gx = nx + nw * STX, gy = ny * RK_C - nz * RK_S + nw * STY;
+  return (Math.abs(f) / (Math.sqrt(gx * gx + gy * gy) + 1e-6)) * PM;
+}
+// How much of a pixel a line hw units either side of its middle covers, d units from it.
+const cover = (d, hw) => Math.max(0, Math.min(1, (hw - d) * SPU + 0.5));
+
+// The colour of rock R at screen point (sx, sy), into R.out: returns 1 if it's on the rock, else
+// 0. R.glowOut is how much lava glows there.
+function rockSample(R, sx, sy) {
+  const lumps = R.lumps;
+  let L = null, li = 0;
+  for (let i = 0; i < lumps.length; i++) {
+    const K = lumps[i];
+    traceLump(K, sx, sy);
+    if (K.hit && (!L || K.hi > L.hi)) { L = K; li = i; }
+  }
+  R.glowOut = 0;
+  if (!L) return 0;
+  const t = L.hi, T = R.T;
+  const px = sx, py = sy * RK_C + t * RK_S, pz = t * RK_C - sy * RK_S;
+  let N = lumpNormal(L, L.hiId, t);
+  const sx0 = N[0], sy0 = N[1], sz0 = N[2];
+  depthSlope(sx0, sy0, sz0, 0);
+  STX = RG[0]; STY = RG[1];
+
+  // facets: each cell of a jittered grid over the stone turns the normal its own way
+  nearCell(R.chips, px, py, pz, false);
+  const h = ihash(VOR.id, 7, 3), tl = R.tilt;
+  let nx = sx0 + tl * ((h & 1023) / 512 - 1), ny = sy0 + tl * (((h >>> 10) & 1023) / 512 - 1), nz = sz0 + tl * ((h >>> 20) / 2048 - 1);
+  const nl = Math.sqrt(nx * nx + ny * ny + nz * nz);
+  nx /= nl; ny /= nl; nz /= nl;
+  const jt = R.jit * vnoise(px * 4.1, py * 4.1, pz * 4.1);
+  const lum = nx * RK_KEY[0] + ny * RK_KEY[1] + nz * RK_KEY[2];
+  // the rim light only reaches round the edge, so it goes by the surface rather than the facets
+  const rim = sx0 * RK_RIM[0] + sy0 * RK_RIM[1] + sz0 * RK_RIM[2] > 0.66 + jt * 0.5;
+  let lit = lum > 0.49 + jt;
+  if (lit) for (let i = 0; i < lumps.length; i++) if (lumps[i] !== L && lumpShades(lumps[i], px, py, pz)) { lit = false; break; }
+  let band;
+  if (L.hiId === L.dark) band = SHADE; // the inside of a split
+  else if (!lit) band = rim ? RIMT : ny < -0.25 + jt ? BOUNCE : SHADE;
+  else if (ny > 0.74 + jt) band = SKY;
+  else if (lum > 0.72 + jt) band = LIT;
+  else band = rim ? RIMT : FACE;
+  // what was picked where the colour changes in a step, so the steps can be smoothed (rockPixels)
+  let key = band | (li << 3) | (L.hiId === L.dark ? 64 : 0);
+
+  // the beds of sandstone, each its own shade, and the partings between them
+  let tone = T, k = 1 + R.vary * (((h >>> 4) & 255) / 128 - 1), bedLine = 0, pit = 0;
+  const B = R.beds;
+  if (B) {
+    const yb = py + B.dip * px + 0.03 * vnoise(px * 2.3, py * 2.3, pz * 2.3), Y = B.y;
+    let i = 0;
+    while (i < Y.length - 2 && Y[i + 1] <= yb) i++;
+    if (B.alt[i]) tone = R.TA;
+    key |= (i & 15) << 7;
+    k *= 1 + B.tone * B.f[i];
+    const near = yb - Y[i] < Y[i + 1] - yb ? i : i + 1, dy = yb - Y[near];
+    if (Math.abs(dy) < 0.03 && vnoise(px * 6, py * 2, pz * 6) > -0.3) bedLine = cover(unitsTo(dy, B.dip, 1, 0), 0.28);
+    // rows of honeycomb pits along some partings, on the faces turned towards you
+    if (B.pit[near] && sy0 * RK_S + sz0 * RK_C > 0.35 && Math.abs(dy) < 0.08) {
+      const ps = 0.16, i0 = Math.round(px / ps);
+      for (let q = i0 - 1; q <= i0 + 1 && !pit; q++) {
+        const hh = ihash(q, near, 77);
+        if ((hh & 255) > 150) continue;
+        const rx = ps * (0.22 + 0.2 * ((hh >>> 16) & 255) / 256), ry = rx * 0.72;
+        const u = (px - q * ps - (((hh >>> 8) & 255) / 256 - 0.5) * ps * 0.5) / rx, v = (dy - ((hh >>> 24) / 256 - 0.5) * ry * 0.5) / ry;
+        if (u * u + v * v < 1) pit = -0.6 * u + 0.8 * v > -0.35 ? 2 : 1; // the far side of the pit is in its shade
+      }
+      key |= pit << 11;
+    }
+  }
+  const col = tone[band];
+  CR = col[0] * k; CG = col[1] * k; CB = col[2] * k;
+  if (bedLine) mixc(T[DEEP], bedLine * 0.45);
+  if (pit) mixc(pit === 2 ? T[DEEP] : T[SHADE], pit === 2 ? 0.85 : 0.7);
+  if (L.hiId === L.dark) mixc(T[DEEP], 0.5);
+
+  // pocks and gas holes
+  if (R.pocks) {
+    const pc = 0.09, ix = Math.floor(px / pc), iy = Math.floor(py / pc), iz = Math.floor(pz / pc), hh = ihash(ix + 101, iy, iz);
+    if ((hh & 255) < R.pocks) {
+      const cx = (ix + 0.3 + 0.4 * ((hh >>> 8) & 255) / 256) * pc - px, cy = (iy + 0.3 + 0.4 * ((hh >>> 16) & 255) / 256) * pc - py;
+      const cz = (iz + 0.5) * pc - pz, rr = pc * (0.16 + 0.14 * (hh >>> 24) / 256);
+      if (cx * cx + cy * cy + cz * cz < rr * rr) { mixc(T[DEEP], 0.75); key |= 1 << 13; }
+    }
+  }
+
+  // cracks, each with a lit lip along the side away from the light
+  const cracks = R.cracks;
+  for (let i = 0; i < cracks.length; i++) {
+    const C = cracks[i], ex = px - C.c[0], ey = py - C.c[1], ez = pz - C.c[2], taper = 1 - (ex * ex + ey * ey + ez * ez) / C.rr;
+    if (taper <= 0) continue;
+    const f = C.n[0] * px + C.n[1] * py + C.n[2] * pz - C.d;
+    if (Math.abs(f) > 0.08) continue;
+    const fw = f + 0.025 * vnoise(px * 5 + C.k, py * 5, pz * 5);
+    const d = unitsTo(fw, C.n[0], C.n[1], C.n[2]), hw = C.w * Math.sqrt(taper);
+    if (d > hw + 1.2) continue;
+    if (lit && fw * C.side > 0) mixc(T[band === SKY ? SKY : LIT], cover(Math.abs(d - hw - 0.3), 0.3) * 0.9);
+    mixc(T[DEEP], cover(d, hw));
+  }
+
+  // the edges that stand out catch the light, the sharper the edge the more
+  if (L.hi2Id > -2 && lit) {
+    N = lumpNormal(L, L.hi2Id, L.hi2);
+    // nothing for a shallow edge (under about 30 degrees), which would read as a ring of glass
+    const sharp = Math.min(1, 5 * (1 - N[0] * sx0 - N[1] * sy0 - N[2] * sz0) - 0.65);
+    if (sharp > 0 && N[0] * RK_KEY[0] + N[1] * RK_KEY[1] + N[2] * RK_KEY[2] > 0.3) {
+      depthSlope(N[0], N[1], N[2], 2);
+      const d = apart(t, L.hi2);
+      if (d < 1.2) mixc(T[ny > 0.5 ? SKY : LIT], cover(d, 0.3) * 0.85 * sharp);
+    }
+  }
+
+  // snow and moss on the faces turned up
+  if (R.coverT && ny > R.coverUp - R.coverAmp - 0.17) {
+    const cf = ny - R.coverUp + R.coverAmp * vnoise(px * 3.1, py * 3.1, pz * 3.1) + 0.1 * vnoise(px * 11, py * 11, pz * 11);
+    if (cf > 0) {
+      const ci = !lit ? (band === BOUNCE ? BOUNCE : SHADE) : ny > 0.8 + jt ? SKY : lum > 0.7 + jt ? LIT : FACE, c = R.coverT[ci];
+      CR = c[0]; CG = c[1]; CB = c[2];
+      key |= (ci + 1) << 14;
+    } else if (R.snow && cf > -0.07) { mixc(T[DEEP], 0.55); key |= 7 << 14; } // the rock in the shade of the snow's edge
+  }
+
+  // wet stone mirrors the sky on the faces turned up
+  if (R.wet) {
+    const ry = 2 * (ny * RK_S + nz * RK_C) * ny - RK_S;
+    if (ry > 0.76 + jt) { mixc(R.wet, 0.85); key |= 2 << 17; }
+    else if (ry > 0.64 + jt) { mixc(R.wet, 0.32); key |= 1 << 17; }
+  }
+
+  // lava: the crust split by glowing cracks, which heat the crust round them
+  if (R.lava) {
+    nearCell(R.plates, px, py, pz, true);
+    const a = Math.min(VOR.id, VOR.id2), c = Math.max(VOR.id, VOR.id2);
+    if ((ihash(a, c, 9) & 255) < 150) {
+      const d = unitsTo(VOR.edge, VOR.nx, VOR.ny, VOR.nz), hw = 0.7 + 0.5 * vnoise(px * 4, py * 4, pz * 4);
+      if (d < hw * 4) mixc(R.heat, 0.55 * (1 - d / (hw * 4)) ** 2);
+      const cv = cover(d, hw), lv = d < hw * 0.45 ? 0 : d < hw * 0.8 ? 1 : 2;
+      if (cv > 0) {
+        mixc(R.lava[lv], cv);
+        R.glowOut = cv;
+      }
+      if (lv < 2) key |= (lv + 1) << 19;
+    }
+  }
+
+  // dark where it meets the ground
+  if (py < 0.08 && py < 0.05 + 0.03 * vnoise(px * 7, pz * 7, 3.3)) { mixc(T[DEEP], 0.6); key |= 1 << 21; }
+
+  // the crease where one lump grows into another, and the outline of one that stands in front
+  for (let i = 0; i < lumps.length; i++) {
+    const K = lumps[i];
+    if (K === L || !K.hit) continue;
+    if (K.hi > L.lo) {
+      N = lumpNormal(K, K.hiId, K.hi);
+      depthSlope(N[0], N[1], N[2], 2);
+      mixc(T[DEEP], cover(apart(K.hi, t), 0.45));
+    } else {
+      N = lumpNormal(L, L.loId, L.lo);
+      depthSlope(N[0], N[1], N[2], 2);
+      mixc(R.ink, cover(apart(L.lo, t) * (L.hiId < 0 && L.loId < 0 ? 0.5 : 1), 0.42));
+    }
+  }
+  const o = R.out;
+  o[0] = CR; o[1] = CG; o[2] = CB;
+  R.keyOut = key;
+  return 1;
+}
+
+// rockSample at pixel (x, y) of the picture rockPixels is painting. Every line wobbles a little,
+// as if drawn by hand: the wobble is worked out on a coarse grid (R.wx, R.wy, R.wg pixels apart
+// and R.gw across) and smoothed between.
+function rockAt(R, x, y) {
+  const WX = R.wx, WY = R.wy, gw = R.gw, gx = x / R.wg, gy = y / R.wg, i = Math.floor(gx), j = Math.floor(gy);
+  const u = gx - i, v = gy - j, p = j * gw + i;
+  const a = WX[p] + (WX[p + 1] - WX[p]) * u, b = WX[p + gw] + (WX[p + gw + 1] - WX[p + gw]) * u;
+  const c = WY[p] + (WY[p + 1] - WY[p]) * u, d = WY[p + gw] + (WY[p + gw + 1] - WY[p + gw]) * u;
+  return rockSample(R, a + (b - a) * v, c + (d - c) * v);
+}
+
+// Paints rock R w x h pixels, pu pixels to the unit, its top left corner at screen point
+// (x0, y0): its colours, coverage and lava glow, a pixel at a time. Where the colour changes
+// in a step from one pixel to the next (a different key, or the edge of the rock), both are
+// sampled again on the side towards the step, to smooth it. The lines are smooth already.
+// SUB: four points in a pixel, (x, y) with y down; SIDE: for a step to the right, left, below or
+// above (bits 1, 2, 4, 8), which of them lie on that side.
+const SUB = [0.125, 0.375, 0.375, -0.125, -0.125, -0.375, -0.375, 0.125];
+const SIDE = [0, 3, 12, 15, 9, 11, 13, 15, 6, 7, 14, 15, 15, 15, 15, 15];
+function rockPixels(R, w, h, pu, x0, y0) {
+  const n = w * h, col = new Float32Array(n * 3), al = new Float32Array(n), gl = new Float32Array(n), key = new Int32Array(n).fill(-1), o = R.out;
+  const k = 1 / (pu * PM), G = 4, gw = Math.ceil(w / G) + 2, gh = Math.ceil(h / G) + 2;
+  const WX = new Float64Array(gw * gh), WY = new Float64Array(gw * gh), wb = R.wob;
+  for (let j = 0; j < gh; j++) {
+    for (let i = 0; i < gw; i++) {
+      const x = x0 + i * G * k, y = y0 - j * G * k;
+      WX[j * gw + i] = x + wb * (vnoise(x * 1.7, y * 1.7, 5.5) + 0.35 * vnoise(x * 5.3, y * 5.3, 9.1));
+      WY[j * gw + i] = y + wb * (vnoise(x * 1.7, y * 1.7, 12.5) + 0.35 * vnoise(x * 5.3, y * 5.3, 14.4));
+    }
+  }
+  R.wx = WX; R.wy = WY; R.wg = G; R.gw = gw;
+  SPU = pu;
+  for (let y = 0, p = 0; y < h; y++) {
+    for (let x = 0; x < w; x++, p++) {
+      if (!rockAt(R, x + 0.5, y + 0.5)) continue;
+      col[p * 3] = o[0]; col[p * 3 + 1] = o[1]; col[p * 3 + 2] = o[2];
+      al[p] = 1;
+      gl[p] = R.glowOut;
+      key[p] = R.keyOut;
+    }
+  }
+  const edge = new Uint8Array(n);
+  for (let y = 0, p = 0; y < h; y++) {
+    for (let x = 0; x < w; x++, p++) {
+      if (x + 1 < w && key[p] !== key[p + 1]) { edge[p] |= 1; edge[p + 1] |= 2; }
+      if (y + 1 < h && key[p] !== key[p + w]) { edge[p] |= 4; edge[p + w] |= 8; }
+    }
+  }
+  for (let p = 0; p < n; p++) {
+    if (!edge[p]) continue;
+    const x = p % w, y = (p - x) / w, side = SIDE[edge[p]];
+    // the points on the far side from the step are taken to be the same as the middle
+    let m = 1;
+    for (let s = 0; s < 4; s++) if (!((side >> s) & 1)) m++;
+    let sr = col[p * 3] * al[p] * m, sg = col[p * 3 + 1] * al[p] * m, sb = col[p * 3 + 2] * al[p] * m, sa = al[p] * m, sl = gl[p] * m;
+    for (let s = 0; s < 4; s++) {
+      if (!((side >> s) & 1) || !rockAt(R, x + 0.5 + SUB[s * 2], y + 0.5 + SUB[s * 2 + 1])) continue;
+      sr += o[0]; sg += o[1]; sb += o[2]; sa += 1; sl += R.glowOut;
+    }
+    if (sa) { col[p * 3] = sr / sa; col[p * 3 + 1] = sg / sa; col[p * 3 + 2] = sb / sa; }
+    al[p] = sa / 5;
+    gl[p] = sl / 5;
+  }
+  return { col, al, gl };
+}
+
+// Rock shape (1 to 3) in a stone (STONES), ready to paint: R, for rockSample, and its frame, Wm x
+// Hm metres with the ground hm up from its bottom; hit is how wide the boulder you run into is.
+function rockModel(shape, stone) {
+  const S = STONES[stone] || STONES.mossy;
+  const r = rng(shape * 131 + S.seed * 17);
+  const [lumps, main] = rockLumps(shape, S, r);
+  // the frame, round the silhouette (found by tracing a coarse grid) with room for the wobble
+  let x0 = 9, x1 = -9, y0 = 9, y1 = -9, h0 = 9, h1 = -9;
+  for (let sy = -0.5; sy < 3; sy += 0.04) {
+    for (let sx = -2.6; sx < 2.6; sx += 0.04) {
+      let any = false, big = false;
+      for (let i = 0; i < lumps.length; i++) {
+        traceLump(lumps[i], sx, sy);
+        if (lumps[i].hit) { any = true; big ||= i < main; }
+      }
+      if (!any) continue;
+      x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+      if (big) { h0 = Math.min(h0, sx); h1 = Math.max(h1, sx); }
+    }
+  }
+  const Wm = Math.ceil((Math.max(-x0, x1) + 0.12) * 40) / 20, bot = y0 - 0.1, Hm = Math.ceil((y1 + 0.14 - bot) * 20) / 20;
+  // cracks across the faces of the boulder you run into
+  const cracks = [];
+  for (let i = 0, tries = 0; i < S.cracks && tries < 40; tries++) {
+    const L = lumps[0], sx = L.c[0] + (r() - 0.5) * L.r[0] * 1.3, sy = L.c[1] * RK_C + (r() - 0.35) * L.r[1] * 1.1;
+    lumps.forEach((K) => traceLump(K, sx, sy));
+    if (!L.hit || lumps.some((K) => K !== L && K.hit && K.hi > L.hi)) continue;
+    const p = [sx, sy * RK_C + L.hi * RK_S, L.hi * RK_C - sy * RK_S], a = (r() - 0.5) * 2.4;
+    const n = [Math.cos(a), Math.sin(a), (r() - 0.5) * 0.5], l = Math.hypot(...n), u = n.map((v) => v / l);
+    const side = -Math.sign(u[0] * RK_KEY[0] + u[1] * RK_KEY[1] + u[2] * RK_KEY[2]) || 1;
+    cracks.push({ c: p, n: u, d: u[0] * p[0] + u[1] * p[1] + u[2] * p[2], rr: (0.35 + r() * 0.4) ** 2, w: 0.3 + r() * 0.12, k: r() * 50, side });
+    i++;
+  }
+  // the beds of sandstone, from the ground up
+  let beds = null;
+  if (S.beds) {
+    const BS = S.beds, y = [-0.2], f = [], alt = [], pit = [false];
+    while (y[y.length - 1] < 3) {
+      y.push(y[y.length - 1] + BS.thick[0] + r() * (BS.thick[1] - BS.thick[0]));
+      f.push(r() * 2 - 1);
+      alt.push(r() < (BS.altP || 0));
+      pit.push(r() < BS.pits);
+    }
+    beds = { y, f, alt, pit, tone: BS.tone, dip: BS.dip };
+  }
+  // the box the rock stands in, for the grids of facets and lava plates
+  const box = (s) => [0, 1, 2].map((i) => s * Math.max(...lumps.map((L) => s * L.c[i] + Math.max(...L.r))));
+  const lo = box(-1), hi = box(1);
+  const C = (c) => Float64Array.from(c), CS = (list) => list && list.map(C);
+  const R = {
+    lumps, cracks, beds, out: new Float64Array(3), glowOut: 0.5, keyOut: 0,
+    T: CS(S.tones || stoneTones(S.col, S.ground)), TA: CS(S.beds?.alt ? stoneTones(S.beds.alt, S.ground) : null),
+    chips: cellGrid(S.cell, 31 + S.seed * 7, lo, hi), tilt: S.tilt, jit: 0.07, vary: 0.035, wob: 0.022, pocks: Math.round((S.pocks || 0) * 256),
+    coverT: CS(S.snow ? SNOW_T : S.moss ? stoneTones(S.moss, S.ground) : null), coverUp: S.snow ? 0.42 : 0.55, coverAmp: S.snow ? 0.22 : 0.3,
+    snow: !!S.snow, wet: S.wet ? C([196, 208, 226]) : null, ink: C(hex(CAR.ink)),
+    lava: CS(S.lava ? [[255, 246, 190], [255, 182, 72], [255, 92, 32]] : null), heat: C([150, 44, 22]),
+    plates: S.lava ? cellGrid(0.45, 7, lo, hi) : null, wx: null, wy: null, wg: 4, gw: 0,
+  };
+  return { R, S, lumps, Wm, Hm, hm: -bot, hit: h1 - h0 };
+}
+
+// Rock, shape 1 to 3, in the stone of its region (STONES).
+function drawRock(shape, stone) {
+  const pu = RES; // pixels to the unit, as the plants are drawn
+  const { R, S, lumps, Wm, Hm, hm, hit } = rockModel(shape, stone);
+  const m = PM, X = (sx) => (sx + Wm / 2) * m, Y = (sy) => (Hm - hm - sy) * m;
+  const w = Math.round(Wm * m * pu), h = Math.round(Hm * m * pu), n = w * h;
+  const { col, al, gl } = rockPixels(R, w, h, pu, -Wm / 2, Hm - hm);
+  const picture = (fn) => {
+    const [c, g] = canvas(w, h, true), img = g.createImageData(w, h), d = img.data;
+    for (let p = 0; p < n; p++) fn(d, p);
+    g.putImageData(img, 0, 0);
+    return c;
+  };
+  const pic = picture((d, p) => {
+    d[p * 4] = col[p * 3]; d[p * 4 + 1] = col[p * 3 + 1]; d[p * 4 + 2] = col[p * 3 + 2]; d[p * 4 + 3] = al[p] * 255;
+  });
+  const glowPic = S.lava && picture((d, p) => {
+    d[p * 4] = 255; d[p * 4 + 1] = 120; d[p * 4 + 2] = 40; d[p * 4 + 3] = gl[p] * 255;
+  });
+  const body = (g) => {
+    g.drawImage(pic, 0, 0, w / pu, h / pu);
+    if (!S.snow) return;
+    // snow drifted against the foot of each lump
+    const SN = plantTones('#eef3fb');
+    for (const L of lumps) {
+      if (L.r[0] < 0.3) continue;
+      const cx = X(L.c[0]), cy = Y(-L.c[2] * RK_S), rx = L.r[0] * 0.95 * m, ry = 0.15 * m;
+      g.beginPath();
+      g.ellipse(cx + 0.06 * m, cy + 0.04 * m, rx, ry, 0, Math.PI, TAU);
+      g.fillStyle = SN.shade;
+      g.fill();
+      g.beginPath();
+      g.ellipse(cx - 0.08 * m, cy + 0.06 * m, rx * 0.84, ry * 0.86, 0, Math.PI, TAU);
+      g.fillStyle = SN.face;
+      g.fill();
+    }
+  };
+  // its shadow falls behind it and to the right, away from the light
+  const shadow = (g) => tShadow(g, X(0.12), Y(0.05), (hit / 2 + 0.35) * m, 0.24 * m, 0.5);
+  const glow = glowPic && ((g, px) => bloom(g, px, 'rgba(255,96,24,0.9)', 5, '#000', (gg) => gg.drawImage(glowPic, 0, 0, w / pu, h / pu)));
+  return plant(Wm, Hm, hit, { body, shadow, glow });
 }
 
 // ---------------------------------------------------------------------------
