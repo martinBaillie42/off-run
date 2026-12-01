@@ -45,11 +45,11 @@ export const THEMES = [
   { name: 'SUNSET COAST', sky: ['#160b38', '#6b1d6e', '#ff8a5c'], sun: { c1: '#fff27a', c2: '#ff3d7f', r: 0.2, stripes: true },
     far: { style: 'mountains', color: '#4b2370', edge: '#ff6fb5' }, near: { style: 'hills', color: '#2a1748' },
     grass: ['#e8c27e', '#ddb46e'], water: { side: 1, c: ['#5b4bd1', '#5143be'] }, road: ['#4a4458', '#433e50'],
-    verge: ['#c9ad7f', '#c2a576'], lane: '#ffffff', objects: [['palm', 6], ['umbrella', 1.2], ['billboard', 0.4]], density: 0.55 },
+    verge: ['#c9ad7f', '#c2a576'], lane: '#ffffff', objects: [['palm', 6], ['umbrella', 1.2], ['billboard:day', 0.4]], density: 0.55 },
   { name: 'DESERT DUNES', sky: ['#ff9a3c', '#ffc36b', '#ffe7b0'], sun: { c1: '#fffbe0', c2: '#ffd56b', r: 0.13 },
     far: { style: 'mesa', color: '#c96a3a' }, near: { style: 'dunes', color: '#e09a4f' },
     grass: ['#eab56a', '#e2ab5f'], road: ['#7a6a5c', '#73645a'], verge: ['#c99a5c', '#c39257'], lane: '#fff3d6',
-    objects: [['cactus', 5], ['rock:sandstone', 3], ['deadtree', 1], ['billboard', 0.3]], density: 0.4 },
+    objects: [['cactus', 5], ['rock:sandstone', 3], ['deadtree', 1], ['billboard:day', 0.3]], density: 0.4 },
   { name: 'PINE RIDGE', sky: ['#3a78c9', '#79b4e8', '#cfe8f5'], sun: { c1: '#ffffff', c2: '#fff6c4', r: 0.08 },
     far: { style: 'peaks', color: '#5a7fa8', snow: '#eef6ff' }, near: { style: 'forest', color: '#2f5d3a' },
     grass: ['#4f9a3f', '#468d37'], road: ['#5c5f66', '#55585f'], verge: ['#8e8a7e', '#878377'], lane: '#ffffff',
@@ -57,7 +57,7 @@ export const THEMES = [
   { name: 'NEON CITY', sky: ['#05010f', '#1d0638', '#5a0f6b'], stars: 0.6, moon: true,
     far: { style: 'city', color: '#1c0f3a', lit: '#5af2ff' }, near: { style: 'city', color: '#120826', lit: '#ff4fd8' },
     grass: ['#1a1030', '#150c28'], road: ['#2a2638', '#25213a'], verge: ['#4a4558', '#454153'], paved: true, lane: '#ff7cf0',
-    objects: [['building', 6], ['lamp', 3], ['billboard', 1]], density: 0.8, fog: '#3a0c50' },
+    objects: [['building', 6], ['lamp', 3], ['billboard:night', 1]], density: 0.8, fog: '#3a0c50' },
   { name: 'PALM LAGOON', sky: ['#1fa2ff', '#7fd3ff', '#d9f6ff'], sun: { c1: '#ffffff', c2: '#fffbd1', r: 0.09 },
     far: { style: 'islands', color: '#2f8f78' }, near: null,
     grass: ['#f3e3b0', '#ead79f'], water: { side: -1, c: ['#1ccfd6', '#17bcc8'] }, road: ['#6c6a73', '#64626b'],
@@ -151,33 +151,6 @@ for (const t of THEMES) {
 
 const cache = new Map();
 
-const BILLBOARDS = [
-  ['OFF-RUN', '#ff2e88', '#fff27a'],
-  ['VAPOR COLA', '#1a1a2e', '#2ae8ff'],
-  ['SUN FM 88.8', '#ffb703', '#3a0ca3'],
-  ['TURBO GAS', '#e63946', '#ffffff'],
-  ['★ MOTEL ★', '#2b2d42', '#ff7ce8'],
-  ['DRIVE ON', '#06d6a0', '#073b4c'],
-];
-
-function drawBillboard(i) {
-  const [text, bg, fg] = BILLBOARDS[i % BILLBOARDS.length];
-  const [c, g] = canvas(240, 160);
-  g.fillStyle = '#3a3a44';
-  g.fillRect(50, 90, 10, 70);
-  g.fillRect(180, 90, 10, 70);
-  g.fillStyle = '#e8e8e8';
-  g.fillRect(6, 6, 228, 96);
-  g.fillStyle = bg;
-  g.fillRect(12, 12, 216, 84);
-  g.fillStyle = fg;
-  g.font = 'italic 900 34px "Arial Black", Impact, sans-serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText(text, 120, 56, 200);
-  return { img: c, ww: 2600, cw: 0.9 };
-}
-
 // Each sprite as drawn, shared by its right- and left-hand copies: every drawing is seeded, so
 // the two would come out the same, and drawing it once halves the time and memory it takes.
 // Buildings and street lamps face the road, so those are drawn for each side.
@@ -214,7 +187,7 @@ function drawKey(key, side) {
     case 'building': s = drawBuilding(+(a || 0), side); break;
     case 'lamp': s = drawLamp(a || '#ff2bd6', side); break;
     case 'pylon': s = drawPylon(); break;
-    case 'billboard': s = drawBillboard(+(a || 0)); break;
+    case 'billboard': s = drawBillboard(+(b || 0), a === 'night'); break;
     case 'sign': s = drawSign(+a, b); break;
     case 'arch': s = drawArch(a, +(b || 6.44)); break;
     case 'cushion': s = drawCushion(); break;
@@ -239,7 +212,7 @@ export function variantKey(type, r) {
   if (type === 'building') return 'building:' + Math.floor(r() * 6);
   if (type.startsWith('rock:')) return type + ':' + (1 + Math.floor(r() * 3)); // rock:stone:shape
   if (type === 'lavarock') return 'lavarock:' + (3 + Math.floor(r() * 2));
-  if (type === 'billboard') return 'billboard:' + Math.floor(r() * BILLBOARDS.length);
+  if (type.startsWith('billboard')) return type + ':' + Math.floor(r() * BILLBOARDS.length); // billboard:day|night:face
   if (type === 'umbrella') return 'umbrella:' + Math.floor(r() * 3);
   if (type === 'lamp') return 'lamp:' + (r() < 0.5 ? '#ff2bd6' : '#2ae8ff');
   return type;
@@ -4306,6 +4279,17 @@ const KANA = {
   'バ': [[[0.34, 0.3], [0.1, 0.84]], [[0.58, 0.3], [0.88, 0.84]], [[0.72, 0.06], [0.78, 0.18]], [[0.84, 0.02], [0.9, 0.14]]],
   'ム': [[[0.44, 0.1], [0.14, 0.8], [0.78, 0.74]], [[0.64, 0.52], [0.9, 0.9]]],
   'ー': [[[0.1, 0.5], [0.9, 0.5]]],
+  // for the billboards
+  'フ': [[[0.14, 0.2], [0.84, 0.2], [0.74, 0.56], [0.36, 0.92]]],
+  'コ': [[[0.16, 0.22], [0.82, 0.22], [0.82, 0.82]], [[0.16, 0.82], [0.82, 0.82]]],
+  'サ': [[[0.1, 0.34], [0.9, 0.34]], [[0.34, 0.1], [0.34, 0.6]], [[0.68, 0.08], [0.68, 0.56], [0.42, 0.92]]],
+  'エ': [[[0.2, 0.18], [0.8, 0.18]], [[0.5, 0.18], [0.5, 0.82]], [[0.1, 0.82], [0.9, 0.82]]],
+  'セ': [[[0.1, 0.42], [0.9, 0.32], [0.6, 0.6]], [[0.36, 0.08], [0.36, 0.8], [0.46, 0.9], [0.86, 0.9]]],
+  'モ': [[[0.2, 0.18], [0.8, 0.18]], [[0.1, 0.46], [0.9, 0.46]], [[0.44, 0.18], [0.44, 0.8], [0.56, 0.9], [0.88, 0.88]]],
+  'ド': [[[0.4, 0.06], [0.4, 0.94]], [[0.4, 0.42], [0.82, 0.6]], [[0.72, 0.06], [0.78, 0.18]], [[0.84, 0.02], [0.9, 0.14]]],
+  'イ': [[[0.72, 0.08], [0.16, 0.56]], [[0.52, 0.3], [0.52, 0.94]]],
+  'ブ': [[[0.1, 0.24], [0.74, 0.24], [0.64, 0.6], [0.3, 0.92]], [[0.78, 0.06], [0.84, 0.18]], [[0.9, 0.02], [0.96, 0.14]]],
+  '・': [[[0.47, 0.5], [0.53, 0.5]]],
 };
 
 // The strokes of a word in katakana, across (or down a column), each character a unit square
@@ -5530,6 +5514,795 @@ function drawUmbrella(seed) {
   };
   const shadow = (g) => tShadow(g, X(0.32), H - 0.04 * m, 1.1 * m, 0.13 * m, 0.42);
   return lifeSize(Wm, Hm, 0.3, { body, shadow, ink: 0.7 }, PM, 2);
+}
+
+// ---------------------------------------------------------------------------
+// Billboards
+// ---------------------------------------------------------------------------
+
+// Fits a word in heavy letters (italic unless o.italic is false) into maxW once it's squashed
+// across by o.squash: sets g.font to the size that fits and returns { size, width }.
+function fitWord(g, text, size, maxW, o = {}) {
+  const { italic = true, squash = 1, font = LED_FONT } = o;
+  const fontOf = (s) => `${italic ? 'italic ' : ''}900 ${s.toFixed(2)}px ${font}`;
+  g.font = fontOf(size);
+  const w = g.measureText(text).width * squash;
+  if (w > maxW) g.font = fontOf((size *= maxW / w));
+  return { size, width: Math.min(w, maxW) };
+}
+
+// A word painted on a billboard, its baseline at y and lined up on x by o.align (as fillText
+// takes it), fitted by fitWord: in col with an outline in o.ink, a drop shadow in o.shadow down
+// and to the right, and the tops of the letters in o.hi, as if they caught the light. o.plain
+// leaves out the outline and shadow. Returns { size, width }.
+function bbWord(g, text, x, y, size, maxW, col, o = {}) {
+  const { ink = CAR.ink, shadow = null, hi = null, align = 'left', line = 0.12, drop = 0.07, squash = 1, plain = false } = o;
+  g.save();
+  const F = fitWord(g, text, size, maxW, o), s = F.size, d = s * drop;
+  g.translate(x, y);
+  g.scale(squash, 1);
+  g.textAlign = align;
+  g.textBaseline = 'alphabetic';
+  g.lineJoin = 'round';
+  g.lineWidth = s * line;
+  if (!plain) {
+    if (shadow) {
+      g.fillStyle = g.strokeStyle = shadow;
+      g.strokeText(text, d / squash, d);
+      g.fillText(text, d / squash, d);
+    }
+    g.strokeStyle = ink;
+    g.strokeText(text, 0, 0);
+  }
+  g.fillStyle = col;
+  g.fillText(text, 0, 0);
+  if (hi) {
+    g.beginPath();
+    g.rect((-4 * F.width) / squash, -s, (8 * F.width) / squash, s * 0.48);
+    g.clip();
+    g.fillStyle = hi;
+    g.fillText(text, 0, 0);
+  }
+  g.restore();
+  return F;
+}
+
+// A word in katakana across (kanaStrokes), h tall with its top at y and lined up on x by o.align
+// ('left', 'center' or 'right'): strokes o.lw * h thick in col, outlined in o.ink if it's given.
+// Returns its width.
+function kanaAt(g, word, x, y, h, col, o = {}) {
+  const { align = 'left', lw = 0.15, ink = null } = o;
+  const K = kanaStrokes(word, false), w = K.w * h;
+  const x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
+  g.save();
+  g.lineCap = g.lineJoin = 'round';
+  for (const [c, k] of ink ? [[ink, lw + 0.12], [col, lw]] : [[col, lw]]) {
+    g.strokeStyle = c;
+    g.lineWidth = h * k;
+    strokeKana(g, K, (u, v) => [x0 + u * h, y + v * h]);
+  }
+  g.restore();
+  return w;
+}
+
+// The path round a five-pointed star at (x, y), its points r out.
+function starPath(g, x, y, r, inner = 0.42) {
+  g.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const a = -Math.PI / 2 + (k * Math.PI) / 5, d = k % 2 ? r * inner : r;
+    g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  g.closePath();
+}
+
+// The path round a flame standing on (x, y), h tall, its tip leaning to the right.
+function flamePath(g, x, y, h) {
+  g.beginPath();
+  g.moveTo(x, y);
+  g.bezierCurveTo(x - 0.34 * h, y, x - 0.44 * h, y - 0.24 * h, x - 0.36 * h, y - 0.44 * h);
+  g.bezierCurveTo(x - 0.28 * h, y - 0.64 * h, x - 0.02 * h, y - 0.74 * h, x + 0.16 * h, y - h);
+  g.bezierCurveTo(x + 0.14 * h, y - 0.78 * h, x + 0.42 * h, y - 0.66 * h, x + 0.4 * h, y - 0.36 * h);
+  g.bezierCurveTo(x + 0.38 * h, y - 0.1 * h, x + 0.2 * h, y, x, y);
+  g.closePath();
+}
+
+// An arrow pointing up, its foot at (x, y), h tall.
+function arrowUp(g, x, y, h) {
+  g.beginPath();
+  for (const [u, v] of [[0, 1], [0.42, 0.55], [0.15, 0.55], [0.15, 0], [-0.15, 0], [-0.15, 0.55], [-0.42, 0.55]]) g.lineTo(x + u * h, y - v * h);
+  g.closePath();
+  g.fill();
+}
+
+// A neon tube drawn by draw(g), which strokes it (a path, or the outline of some letters) with
+// the stroke style and width it's given: lw is about the tube's radius. At night it's lit, a
+// white-hot core in its colour, with its bloom put on glows (softGlows); by day it's pale glass
+// with a highlight along it and its shadow on the board.
+function neonTube(g, glows, night, col, lw, draw) {
+  const pass = (g, style, w, dx = 0, dy = 0) => {
+    g.save();
+    g.translate(dx, dy);
+    g.lineCap = g.lineJoin = 'round';
+    g.strokeStyle = style;
+    g.lineWidth = w;
+    draw(g);
+    g.restore();
+  };
+  if (night) {
+    pass(g, hexA(col, 1), lw * 2.2);
+    pass(g, '#fbfbff', lw * 0.8);
+    glows.push([hexA(col, 0.95), lw * 4, hexA(col, 0.2), (g) => pass(g, hexA(col, 0.55), lw * 2.6)]);
+  } else {
+    pass(g, 'rgba(20,14,40,0.4)', lw * 1.5, lw * 0.6, lw * 0.8);
+    pass(g, rgbCss(mixRgb(hex(col), WHITE, 0.55)), lw * 1.5);
+    pass(g, 'rgba(255,255,255,0.85)', lw * 0.5, -lw * 0.25, -lw * 0.25);
+  }
+}
+
+// Upright letters, for the neon.
+const UPRIGHT = { italic: false, font: SIGN_FONT };
+
+// The billboards' faces, each painted by paint(g, w, h, night, r) on a w x h face (r: seeded
+// random numbers). neon(g, w, h, night, glows), if there is one, adds neon tubes over the face
+// once it's lit.
+const BILLBOARDS = [
+  // the game's own, lettered like its title, with a red slash behind the word, the name in
+  // katakana as on the title screen and chequers along the foot
+  {
+    name: 'OFF-RUN',
+    paint(g, w, h) {
+      const P = paintOf('#ff2e88');
+      g.fillStyle = P.face;
+      g.fillRect(0, 0, w, h);
+      // stripes raking back across the right, a shade darker, with a pinstripe
+      const rake = (a, b, col) => {
+        g.fillStyle = col;
+        g.beginPath();
+        g.moveTo(w * a + h * 0.3, 0);
+        g.lineTo(w * b + h * 0.3, 0);
+        g.lineTo(w * b - h * 0.3, h);
+        g.lineTo(w * a - h * 0.3, h);
+        g.fill();
+      };
+      rake(0.7, 0.84, P.side);
+      rake(0.87, 0.92, P.side);
+      rake(0.945, 0.97, P.side);
+      rake(0.85, 0.858, '#fff27a');
+      g.save();
+      g.translate(w * 0.5, h * 0.47);
+      g.transform(1, -0.07, 0, 1, 0, 0);
+      g.fillStyle = CAR.ink;
+      g.fillRect(-w * 0.47, -h * 0.075, w * 0.94, h * 0.15);
+      g.fillStyle = '#ff4b2b';
+      g.fillRect(-w * 0.47, -h * 0.05, w * 0.94, h * 0.1);
+      g.restore();
+      bbWord(g, 'OFF-RUN', w * 0.5, h * 0.62, h * 0.5, w * 0.84, '#fff27a', { align: 'center', squash: 0.8, hi: '#fffbd8', shadow: P.deep });
+      kanaAt(g, 'オフ・ラン', w * 0.9, h * 0.69, h * 0.1, '#f6f1e7', { align: 'right', ink: CAR.ink });
+      const cs = h * 0.07;
+      g.fillStyle = CAR.ink;
+      g.fillRect(0, h - cs * 2, w, cs * 2);
+      g.fillStyle = '#f6f2fa';
+      for (let row = 0; row < 2; row++) for (let k = row; k * cs < w; k += 2) g.fillRect(k * cs, h - cs * (2 - row), cs, cs);
+    },
+  },
+  // a soft drink, its can rising out of a wave in rings of light
+  {
+    name: 'VAPOR COLA',
+    paint(g, w, h, night, r) {
+      const navy = hex('#1a1a2e'), cyan = hex('#2ae8ff'), cx = w * 0.83;
+      g.fillStyle = '#1a1a2e';
+      g.fillRect(0, 0, w, h);
+      for (const [rr, k] of [[0.8, 0.12], [0.62, 0.22], [0.44, 0.34]]) {
+        g.fillStyle = rgbCss(mixRgb(navy, cyan, k));
+        g.beginPath();
+        g.arc(cx, h * 0.46, h * rr, 0, TAU);
+        g.fill();
+      }
+      // the wave, rising to the right under the can, its crest a line of foam
+      const wave = (dy) => {
+        g.beginPath();
+        g.moveTo(0, h * 0.98 + dy);
+        g.quadraticCurveTo(w * 0.5, h * 0.98 + dy, w, h * 0.55 + dy);
+      };
+      for (const [dy, col] of [[0, '#126a8a'], [h * 0.07, '#0e5170']]) {
+        wave(dy);
+        g.lineTo(w, h);
+        g.lineTo(0, h);
+        g.fillStyle = col;
+        g.fill();
+      }
+      wave(0);
+      g.strokeStyle = '#7ff4ff';
+      g.lineWidth = h * 0.018;
+      g.stroke();
+      g.strokeStyle = 'rgba(42,232,255,0.5)';
+      g.lineWidth = 0.8;
+      for (let k = 0; k < 14; k++) {
+        g.beginPath();
+        g.arc(w * (0.45 + r() * 0.52), h * (0.08 + r() * 0.8), 1 + r() * 2.6, 0, TAU);
+        g.stroke();
+      }
+      const word = { hi: '#b8f8ff', shadow: '#ff4fd8', drop: 0.06 };
+      bbWord(g, 'VAPOR', w * 0.05, h * 0.38, h * 0.34, w * 0.6, '#2ae8ff', word);
+      bbWord(g, 'COLA', w * 0.05, h * 0.7, h * 0.34, w * 0.6, '#2ae8ff', word);
+      kanaAt(g, 'コーラ', w * 0.06, h * 0.77, h * 0.12, '#f4fbff');
+      // the can, lit like the steel: light down its left, shade and the rim light down its right
+      const cw = h * 0.42, ch = h * 0.82, x0 = cx - cw / 2, y0 = h * 0.08, ry = cw * 0.13;
+      const canPath = () => {
+        g.beginPath();
+        g.moveTo(x0, y0 + ry);
+        g.lineTo(x0, y0 + ch - ry);
+        g.ellipse(cx, y0 + ch - ry, cw / 2, ry, 0, Math.PI, 0, true);
+        g.lineTo(x0 + cw, y0 + ry);
+        g.ellipse(cx, y0 + ry, cw / 2, ry, 0, 0, Math.PI, true);
+        g.closePath();
+      };
+      g.save();
+      canPath();
+      g.clip();
+      g.fillStyle = '#2ae8ff';
+      g.fillRect(x0, y0, cw, ch);
+      const wav = (y, a) => Array.from({ length: 17 }, (_, k) => [x0 + (cw * k) / 16, y + Math.sin((k / 16) * TAU + a) * ch * 0.045]);
+      const up = wav(y0 + ch * 0.46, 0), dn = wav(y0 + ch * 0.64, 0.7);
+      g.beginPath();
+      for (const p of [...up, ...dn.reverse()]) g.lineTo(...p);
+      g.fillStyle = '#ff4fd8';
+      g.fill();
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = ch * 0.02;
+      g.beginPath();
+      for (const [x, y] of up) g.lineTo(x, y - ch * 0.035);
+      g.stroke();
+      for (const [a, b, col] of [[0.1, 0.36, 'rgba(255,255,255,0.32)'], [0.18, 0.26, 'rgba(255,255,255,0.7)'], [0.62, 1, 'rgba(24,16,70,0.32)'], [0.88, 0.95, hexA(CAR.rim, 0.8)]]) {
+        g.fillStyle = col;
+        g.fillRect(x0 + cw * a, y0, cw * (b - a), ch);
+      }
+      // beads of condensation
+      for (let k = 0; k < 16; k++) {
+        const dx = x0 + cw * (0.08 + r() * 0.84), dy = y0 + ch * (0.14 + r() * 0.8), dr = 0.7 + r() * 1.1;
+        g.fillStyle = 'rgba(10,40,80,0.35)';
+        g.beginPath();
+        g.ellipse(dx + dr * 0.3, dy + dr * 0.35, dr, dr * 1.25, 0, 0, TAU);
+        g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.85)';
+        g.beginPath();
+        g.ellipse(dx, dy, dr * 0.75, dr, 0, 0, TAU);
+        g.fill();
+      }
+      g.restore();
+      // the lid, with its ring pull
+      g.fillStyle = '#c9cfdc';
+      g.beginPath();
+      g.ellipse(cx, y0 + ry, cw / 2, ry, 0, 0, TAU);
+      g.fill();
+      g.fillStyle = '#9aa3b8';
+      g.beginPath();
+      g.ellipse(cx, y0 + ry * 1.1, cw * 0.4, ry * 0.72, 0, 0, TAU);
+      g.fill();
+      rrect(g, cx - cw * 0.08, y0 + ry * 0.7, cw * 0.2, ry * 0.7, ry * 0.3, '#e8ebf2');
+      g.strokeStyle = CAR.ink;
+      g.lineWidth = 1;
+      canPath();
+      g.stroke();
+      g.beginPath();
+      g.ellipse(cx, y0 + ry, cw / 2, ry, 0, 0, TAU);
+      g.stroke();
+    },
+  },
+  // a radio station (Japan's FM band runs from 76 to 95 MHz), its sun the one over the Sunset
+  // Coast, sending out its waves
+  {
+    name: 'SUN FM 88.8',
+    paint(g, w, h) {
+      const sx = w * 0.18, sy = h * 0.52, R = h * 0.3;
+      g.fillStyle = '#ffb703';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ffc533';
+      for (let k = 0; k < 18; k += 2) {
+        const a0 = 0.12 + (k / 18) * TAU, a1 = 0.12 + ((k + 1) / 18) * TAU;
+        g.beginPath();
+        g.moveTo(sx, sy);
+        g.lineTo(sx + Math.cos(a0) * w * 1.2, sy + Math.sin(a0) * w * 1.2);
+        g.lineTo(sx + Math.cos(a1) * w * 1.2, sy + Math.sin(a1) * w * 1.2);
+        g.fill();
+      }
+      // the sun, stripes cut through its lower half
+      g.save();
+      g.beginPath();
+      g.arc(sx, sy, R, 0, TAU);
+      g.clip();
+      g.beginPath();
+      g.rect(sx - R - 1, sy - R - 1, R * 2 + 2, R * 2 + 2);
+      for (let y = 0, th = R * 0.04; y < R; y += R * 0.16, th *= 1.35) g.rect(sx - R - 1, sy + y, R * 2 + 2, Math.min(th, R * 0.13));
+      g.clip('evenodd');
+      const sg = g.createLinearGradient(0, sy - R, 0, sy + R);
+      sg.addColorStop(0, '#fff27a');
+      sg.addColorStop(0.5, '#ffd23f');
+      sg.addColorStop(1, '#ff3d7f');
+      g.fillStyle = sg;
+      g.fillRect(sx - R, sy - R, R * 2, R * 2);
+      g.restore();
+      g.strokeStyle = '#3a0ca3';
+      g.lineCap = 'round';
+      g.lineWidth = R * 0.07;
+      for (const k of [1.14, 1.3]) {
+        g.beginPath();
+        g.arc(sx, sy, R * k, -0.55, 0.55);
+        g.stroke();
+      }
+      const word = { shadow: '#ff3d7f', hi: '#6d3fe0', drop: 0.06 };
+      bbWord(g, 'SUN FM', w * 0.38, h * 0.44, h * 0.3, w * 0.56, '#3a0ca3', word);
+      const n = bbWord(g, '88.8', w * 0.38, h * 0.84, h * 0.34, w * 0.38, '#3a0ca3', word);
+      bbWord(g, 'MHz', w * 0.38 + n.width + h * 0.03, h * 0.84, h * 0.15, w * 0.2, '#3a0ca3', { ...word, line: 0.1 });
+      kanaAt(g, 'サンエフエム', sx, h * 0.86, h * 0.085, '#3a0ca3', { align: 'center', lw: 0.17 });
+    },
+  },
+  // a petrol station: self-service, open all day and night, 2 km ahead
+  {
+    name: 'TURBO GAS',
+    paint(g, w, h) {
+      const P = paintOf('#e63946'), paper = '#f6f4ef';
+      g.fillStyle = P.face;
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ffd23f';
+      g.fillRect(0, h * 0.7, w, h * 0.025);
+      g.fillStyle = paper;
+      g.fillRect(0, h * 0.74, w, h * 0.26);
+      // the flame, in a white disc
+      const cx = w * 0.15, cy = h * 0.38, R = h * 0.26;
+      g.beginPath();
+      g.arc(cx, cy, R, 0, TAU);
+      g.fillStyle = paper;
+      g.fill();
+      g.strokeStyle = CAR.ink;
+      g.lineWidth = 1;
+      g.stroke();
+      for (const [k, col] of [[1.3, '#e63946'], [0.92, '#ff8c2e'], [0.56, '#ffd23f']]) {
+        flamePath(g, cx - R * 0.04 + (1.3 - k) * R * 0.08, cy + R * (0.62 - (1.3 - k) * 0.08), R * k);
+        g.fillStyle = col;
+        g.fill();
+      }
+      bbWord(g, 'TURBO', w * 0.31, h * 0.38, h * 0.32, w * 0.64, paper, { shadow: P.deep });
+      const gas = bbWord(g, 'GAS', w * 0.31, h * 0.66, h * 0.32, w * 0.4, paper, { shadow: P.deep });
+      kanaAt(g, 'セルフ', w * 0.31 + gas.width + h * 0.07, h * 0.46, h * 0.15, paper, { ink: CAR.ink });
+      bbWord(g, '24H', w * 0.05, h * 0.94, h * 0.2, w * 0.3, P.face, { plain: true });
+      const km = bbWord(g, '2km', w * 0.9, h * 0.94, h * 0.2, w * 0.3, CAR.ink, { plain: true, align: 'right' });
+      g.fillStyle = CAR.ink;
+      arrowUp(g, w * 0.9 - km.width - h * 0.1, h * 0.94, h * 0.17);
+    },
+  },
+  // a roadside motel's neon sign: its letters painted on the board under the tubes, so it reads
+  // by day too
+  {
+    name: '★ MOTEL ★',
+    paint(g, w, h) {
+      g.fillStyle = '#2b2d42';
+      g.fillRect(0, 0, w, h);
+      bbWord(g, 'MOTEL', w * 0.5, h * 0.62, h * 0.38, w * 0.56, '#ff7ce8', { ...UPRIGHT, align: 'center', shadow: '#14141f', hi: '#ffc2f4' });
+      for (const sx of [0.12, 0.88]) {
+        starPath(g, w * sx, h * 0.5, h * 0.13);
+        g.fillStyle = '#ffd23f';
+        g.fill();
+        g.strokeStyle = CAR.ink;
+        g.lineWidth = 1;
+        g.stroke();
+      }
+      kanaAt(g, 'モーテル', w * 0.1, h * 0.7, h * 0.13, '#1fb8cc', { lw: 0.24 });
+      bbWord(g, 'VACANCY', w * 0.9, h * 0.83, h * 0.17, w * 0.4, '#3fcf6e', { ...UPRIGHT, plain: true, align: 'right' });
+    },
+    neon(g, w, h, night, glows) {
+      const lw = h * 0.011;
+      neonTube(g, glows, night, '#2ae8ff', lw, (g) => {
+        g.beginPath();
+        g.roundRect(h * 0.06, h * 0.06, w - h * 0.12, h * 0.88, h * 0.08);
+        g.stroke();
+      });
+      neonTube(g, glows, night, '#ff7ce8', lw, (g) => {
+        fitWord(g, 'MOTEL', h * 0.38, w * 0.56, UPRIGHT);
+        g.textAlign = 'center';
+        g.strokeText('MOTEL', w * 0.5, h * 0.62);
+      });
+      neonTube(g, glows, night, '#ffd23f', lw, (g) => {
+        for (const sx of [0.12, 0.88]) {
+          starPath(g, w * sx, h * 0.5, h * 0.085);
+          g.stroke();
+        }
+      });
+      neonTube(g, glows, night, '#2ae8ff', lw, (g) => {
+        const s = h * 0.13;
+        strokeKana(g, kanaStrokes('モーテル', false), (u, v) => [w * 0.1 + u * s, h * 0.7 + v * s]);
+      });
+      neonTube(g, glows, night, '#5dff8a', lw * 0.8, (g) => {
+        fitWord(g, 'VACANCY', h * 0.17, w * 0.4, UPRIGHT);
+        g.textAlign = 'right';
+        g.strokeText('VACANCY', w * 0.9, h * 0.83);
+      });
+    },
+  },
+  // a road running away to the hills under a low sun, a car heading off down it (on the left,
+  // as in Japan)
+  {
+    name: 'DRIVE ON',
+    paint(g, w, h) {
+      const hz = h * 0.66, vx = w * 0.66;
+      const sky = g.createLinearGradient(0, 0, 0, hz);
+      sky.addColorStop(0, '#06d6a0');
+      sky.addColorStop(0.6, '#7ff0cf');
+      sky.addColorStop(1, '#d9fff3');
+      g.fillStyle = sky;
+      g.fillRect(0, 0, w, hz);
+      const sx = w * 0.79, sy = h * 0.36;
+      g.fillStyle = 'rgba(255,253,236,0.45)';
+      g.beginPath();
+      g.arc(sx, sy, h * 0.2, 0, TAU);
+      g.fill();
+      g.fillStyle = '#fffbe6';
+      g.beginPath();
+      g.arc(sx, sy, h * 0.12, 0, TAU);
+      g.fill();
+      const ridge = (pts, col) => {
+        g.beginPath();
+        g.moveTo(pts[0][0] * w, hz);
+        for (const [x, y] of pts) g.lineTo(x * w, y * h);
+        g.lineTo(w, hz);
+        g.fillStyle = col;
+        g.fill();
+      };
+      ridge([[0.28, 0.66], [0.42, 0.52], [0.5, 0.56], [0.64, 0.42], [0.74, 0.5], [0.86, 0.38], [0.96, 0.47], [1, 0.45]], '#4fc2ad');
+      ridge([[0.46, 0.66], [0.58, 0.58], [0.7, 0.62], [0.84, 0.5], [0.94, 0.56], [1, 0.54]], '#1f8f86');
+      g.fillStyle = '#0b4b4f';
+      g.fillRect(0, hz, w, h - hz);
+      g.beginPath();
+      g.moveTo(w * 0.28, h);
+      g.lineTo(vx - 0.6, hz);
+      g.lineTo(vx + 0.6, hz);
+      g.lineTo(w * 1.02, h);
+      g.fillStyle = '#2c3a44';
+      g.fill();
+      g.strokeStyle = g.fillStyle = '#f2fffb';
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.moveTo(w * 0.31, h);
+      g.lineTo(vx, hz);
+      g.moveTo(w * 0.99, h);
+      g.lineTo(vx, hz);
+      g.stroke();
+      // the centre line's dashes, closer together and thinner as they go (z: how far off)
+      const at = (z) => [vx + (w * 0.65 - vx) / z, hz + (h - hz) / z];
+      for (let k = 0; k < 7; k++) {
+        const z0 = 1 + k * 1.3, z1 = z0 + 0.65, [x0, y0] = at(z0), [x1, y1] = at(z1);
+        g.beginPath();
+        g.moveTo(x0 - 1.4 / z0, y0);
+        g.lineTo(x0 + 1.4 / z0, y0);
+        g.lineTo(x1 + 1.4 / z1, y1);
+        g.lineTo(x1 - 1.4 / z1, y1);
+        g.fill();
+      }
+      // the car, from behind
+      const cx = w * 0.545, cb = h * 0.88, cw = w * 0.12, ch = cw * 0.5;
+      g.fillStyle = 'rgba(3,30,34,0.55)';
+      g.beginPath();
+      g.ellipse(cx, cb, cw * 0.56, cw * 0.06, 0, 0, TAU);
+      g.fill();
+      g.fillStyle = '#121a20';
+      g.fillRect(cx - cw * 0.46, cb - ch * 0.3, cw * 0.18, ch * 0.3);
+      g.fillRect(cx + cw * 0.28, cb - ch * 0.3, cw * 0.18, ch * 0.3);
+      rrect(g, cx - cw / 2, cb - ch * 0.78, cw, ch * 0.56, cw * 0.06, '#e63946');
+      for (const [k0, k1, col] of [[0.76, 1, '#b8283a'], [0.79, 0.95, '#1d2f3c']]) {
+        const s = (k1 - 0.76) / 0.24;
+        g.beginPath();
+        g.moveTo(cx - cw * (0.4 - (k0 - 0.76)), cb - ch * k0);
+        g.lineTo(cx - cw * (0.4 - 0.1 * s), cb - ch * k1);
+        g.lineTo(cx + cw * (0.4 - 0.1 * s), cb - ch * k1);
+        g.lineTo(cx + cw * (0.4 - (k0 - 0.76)), cb - ch * k0);
+        g.fillStyle = col;
+        g.fill();
+      }
+      g.fillStyle = '#ff9a8a';
+      g.fillRect(cx - cw * 0.46, cb - ch * 0.66, cw * 0.2, ch * 0.12);
+      g.fillRect(cx + cw * 0.26, cb - ch * 0.66, cw * 0.2, ch * 0.12);
+      const word = { ink: '#f2fffb', shadow: '#03a37a', hi: '#1b6f87' };
+      bbWord(g, 'DRIVE', w * 0.05, h * 0.32, h * 0.3, w * 0.52, '#073b4c', word);
+      const on = bbWord(g, 'ON', w * 0.05, h * 0.6, h * 0.3, w * 0.3, '#073b4c', word);
+      kanaAt(g, 'ドライブ', w * 0.05 + on.width + h * 0.08, h * 0.43, h * 0.12, '#073b4c', { lw: 0.17 });
+    },
+  },
+];
+
+// A roadside billboard (野立看板) like those in the fields along Japan's country roads: a board
+// 6.4 x 3.2 m in a galvanised frame, its top 5.8 m up (Shimane's rules, for one, let a sign in
+// the fields stand no higher than 6 m), on two square posts with a girt and crossed rods between
+// them, set in concrete footings. Three floodlights on gooseneck arms over the top light it at
+// night, run from a box on the right-hand post; seen face on, their arms reaching out over the
+// board look short. The permit label is stuck in the bottom corner. Each face is its
+// own picture (BILLBOARDS). The game doesn't darken roadside sprites, so the regions at night get
+// their own copy (night): the posts sink into the night's violet and the face shows only where
+// the floodlights' pools of light fall on it, brightest under each lamp, its neon lit.
+function drawBillboard(i, night) {
+  const F = BILLBOARDS[i % BILLBOARDS.length];
+  const Wm = 7, Hm = 6.6, m = PM, H = Hm * m;
+  const X = (x) => x * m, Y = (y) => H - y * m;
+  const fx = X(0.3), fy = Y(5.7), fw = 6.4 * m, fh = 3.2 * m, e = 0.1 * m; // the face, and the frame round it
+  const ox = fx - e, oy = fy - e, ow = fw + 2 * e, oh = fh + 2 * e;
+  const LAMPS = [1, 3, 5].map((k) => fx + (fw * k) / 6 + 0.05 * m); // where the lamp heads are
+  const dark = (col) => {
+    const N = nightTones(col);
+    return { face: N.face, sky: N.sky, hi: N.lit, lo: N.shade, deep: N.deep, rim: '#c4b0ff' };
+  };
+  const day = (M) => ({ ...M, rim: CAR.rim });
+  const S = night ? dark(GALV.face) : day(GALV); // the posts and arms
+  const C = night ? dark(CONCRETE.face) : day(CONCRETE);
+  const B = night ? dark('#d9d3c3') : day(tones('#d9d3c3', '#ebe7dc', '#f8f6f0')); // the lamps' box
+  const pilot = [X(5.4) + 0.075 * m, Y(1.77)]; // the lamps' box's pilot light
+  const glows = [];
+  // the floodlights' lenses face the board, so from the road there's only a sliver under each
+  const lensPath = (g, grow = 0) => {
+    g.beginPath();
+    for (const x of LAMPS) g.rect(x - 0.16 * m - grow, Y(6.2) - 0.5 - grow, 0.32 * m + grow * 2, 1 + grow * 2);
+  };
+  const body = (g) => {
+    const r = rng(i * 131 + 7);
+    const box = (x, y, w, h, M, top) => {
+      g.fillStyle = M.face;
+      g.fillRect(x, y, w, h);
+      g.fillStyle = M.sky;
+      g.fillRect(x, y, w, h * top);
+      g.fillStyle = M.lo;
+      g.fillRect(x + w * 0.7, y + h * top, w * 0.3, h * (1 - top));
+      g.fillStyle = M.rim;
+      g.fillRect(x, y, w, Math.max(0.4, h * 0.04));
+      g.strokeStyle = CAR.ink;
+      g.lineWidth = 0.5;
+      g.strokeRect(x, y, w, h);
+    };
+    // crossed rods between the posts, behind them, a ring where they cross
+    const pw = 0.24 * m, xl = X(1.6) + pw / 2, xr = X(5.4) - pw / 2, ya = Y(1.36), yb = Y(2.4);
+    g.save();
+    g.lineCap = 'butt';
+    g.strokeStyle = S.lo;
+    g.lineWidth = 0.04 * m;
+    g.beginPath();
+    g.moveTo(xl, ya);
+    g.lineTo(xr, yb);
+    g.moveTo(xr, ya);
+    g.lineTo(xl, yb);
+    g.stroke();
+    g.restore();
+    g.strokeStyle = S.face;
+    g.lineWidth = 0.7;
+    g.beginPath();
+    g.arc((xl + xr) / 2, (ya + yb) / 2, 0.05 * m, 0, TAU);
+    g.stroke();
+    // the girt
+    const gh = 0.12 * m;
+    g.fillStyle = S.face;
+    g.fillRect(xl, ya, xr - xl, gh);
+    g.fillStyle = S.sky;
+    g.fillRect(xl, ya, xr - xl, gh * 0.3);
+    g.fillStyle = S.lo;
+    g.fillRect(xl, ya + gh * 0.68, xr - xl, gh * 0.32);
+    g.strokeStyle = CAR.ink;
+    g.lineWidth = 0.5;
+    g.strokeRect(xl, ya, xr - xl, gh);
+    // the posts, in the board's shadow at the top, on base plates bolted to the footings
+    for (const px of [X(1.6), X(5.4)]) {
+      const x = px - pw / 2, y0 = Y(2.4), y1 = Y(0.34);
+      for (const [a, b, col] of [[0, 1, S.face], [0, 0.14, S.sky], [0.8, 1, S.lo], [0.9, 0.96, S.rim]]) {
+        g.fillStyle = col;
+        g.fillRect(x + pw * a, y0, pw * (b - a), y1 - y0);
+      }
+      g.fillStyle = S.lo;
+      g.fillRect(x, y0, pw, 0.22 * m);
+      g.strokeStyle = CAR.ink;
+      g.lineWidth = 0.5;
+      g.strokeRect(x, y0, pw, y1 - y0);
+      box(px - 0.3 * m, Y(0.3), 0.6 * m, 0.3 * m, C, 0.24);
+      g.fillStyle = S.deep;
+      g.fillRect(px - 0.2 * m, y1, 0.4 * m, 0.04 * m);
+      g.fillStyle = S.hi;
+      for (const s of [-1, 1]) g.fillRect(px + s * 0.15 * m - 1.2, y1 - 1.1, 2.4, 1.1);
+    }
+    // the conduit from the footing up the right-hand post, through the lamps' box, to the board
+    const kx = X(5.4) + 0.07 * m;
+    g.fillStyle = S.lo;
+    g.fillRect(kx - 0.7, Y(2.4), 1.4, Y(0.3) - Y(2.4));
+    g.fillStyle = S.hi;
+    g.fillRect(kx - 0.7, Y(2.4), 0.45, Y(0.3) - Y(2.4));
+    // the lamps' box, for their power supply and the timer that switches them on: a door, a
+    // window on the timer's dial and, at night, the pilot light
+    const bx = X(5.4) - 0.15 * m, by = Y(1.9), bw = 0.3 * m, bh = 0.4 * m;
+    box(bx, by, bw, bh, B, 0.1);
+    g.strokeStyle = B.deep;
+    g.lineWidth = 0.35;
+    g.beginPath();
+    g.moveTo(bx + bw * 0.5, by + bh * 0.14);
+    g.lineTo(bx + bw * 0.5, by + bh * 0.94);
+    g.stroke();
+    rrect(g, bx + bw * 0.12, by + bh * 0.24, bw * 0.28, bw * 0.28, 0.6, night ? '#3a3550' : '#5d6478', 0.3);
+    if (night) {
+      g.fillStyle = '#9dffbe';
+      g.beginPath();
+      g.arc(...pilot, 0.6, 0, TAU);
+      g.fill();
+    }
+    // the frame, in daylight colours like the face: night light falls on both below
+    const FR = day(GALV);
+    g.fillStyle = FR.face;
+    g.fillRect(ox, oy, ow, oh);
+    g.fillStyle = FR.sky;
+    g.fillRect(ox, oy, ow, e * 0.6);
+    g.fillStyle = FR.lo;
+    g.fillRect(fx + fw, fy, e, fh + e);
+    g.fillRect(ox, fy + fh, ow, e);
+    g.fillStyle = FR.rim;
+    g.fillRect(ox, oy, ow, 0.5);
+    g.fillRect(ox + ow - 0.8, oy, 0.5, oh);
+    g.strokeStyle = CAR.ink;
+    g.lineWidth = 0.6;
+    g.strokeRect(ox, oy, ow, oh);
+    // the face, then the joins between its panels, grime run down from the top, the sky's sheen
+    // by day, the permit label and the frame's shadow
+    g.save();
+    g.beginPath();
+    g.rect(fx, fy, fw, fh);
+    g.clip();
+    g.translate(fx, fy);
+    F.paint(g, fw, fh, night, r);
+    for (const k of [1, 2, 3]) {
+      g.fillStyle = 'rgba(20,14,40,0.16)';
+      g.fillRect((fw * k) / 4 - 0.3, 0, 0.6, fh);
+      g.fillStyle = 'rgba(255,255,255,0.12)';
+      g.fillRect((fw * k) / 4 + 0.3, 0, 0.4, fh);
+    }
+    for (let k = 0; k < 10; k++) {
+      const x = r() * fw, len = fh * (0.08 + r() * 0.3), wd = 1 + r() * 2.5;
+      const gr = g.createLinearGradient(0, 0, 0, len);
+      gr.addColorStop(0, `rgba(30,20,40,${(0.06 + r() * 0.07).toFixed(3)})`);
+      gr.addColorStop(1, 'rgba(30,20,40,0)');
+      g.fillStyle = gr;
+      g.fillRect(x, 0, wd, len);
+    }
+    if (!night) {
+      g.fillStyle = 'rgba(255,255,255,0.09)';
+      for (const [a, b] of [[0.08, 0.3], [0.36, 0.41]]) {
+        g.beginPath();
+        g.moveTo(fw * a, 0);
+        g.lineTo(fw * b, 0);
+        g.lineTo(fw * b - fh * 0.8, fh);
+        g.lineTo(fw * a - fh * 0.8, fh);
+        g.fill();
+      }
+    }
+    const lx = fw - 13, ly = fh - 7.5;
+    rrect(g, lx, ly, 10, 5.4, 0.4, '#f2efe6');
+    g.fillStyle = 'rgba(70,70,90,0.7)';
+    for (const [y, len] of [[1.3, 5.6], [2.6, 4.2], [3.9, 5]]) g.fillRect(lx + 1.2, ly + y, len, 0.5);
+    g.fillStyle = '#d8343c';
+    g.beginPath();
+    g.arc(lx + 8.3, ly + 2.7, 1, 0, TAU);
+    g.fill();
+    g.fillStyle = 'rgba(20,14,40,0.28)';
+    g.fillRect(0, 0, fw, 0.06 * m);
+    if (!night) g.fillRect(0, 0.06 * m, 0.04 * m, fh);
+    g.restore();
+    g.strokeStyle = CAR.ink;
+    g.lineWidth = 0.5;
+    g.strokeRect(fx, fy, fw, fh);
+    if (night) {
+      // the night's light on the board: dim violet, and a pool of lamplight under each lamp in
+      // hard steps, brightest at the top, then a hot spot where it's strongest
+      const [L, gl] = canvas(ow, oh);
+      gl.fillStyle = 'rgb(58,50,100)';
+      gl.fillRect(0, 0, ow, oh);
+      gl.globalCompositeOperation = 'lighten';
+      const rx = (0.75 * fw) / 3, ry = 1.15 * fh;
+      for (const x of LAMPS) {
+        gl.save();
+        gl.translate(x - ox, e - 0.1 * fh);
+        gl.scale(1, ry / rx);
+        const gr = gl.createRadialGradient(0, 0, 0, 0, 0, rx);
+        for (const [s, k] of [[0, 1], [0.5, 0.97], [0.52, 0.84], [0.8, 0.76], [0.82, 0.52], [1, 0.42]]) gr.addColorStop(s, rgbCss([255 * k, 243 * k, 222 * k]));
+        gl.fillStyle = gr;
+        gl.beginPath();
+        gl.arc(0, 0, rx, 0, TAU);
+        gl.fill();
+        gl.restore();
+      }
+      g.save();
+      g.globalCompositeOperation = 'multiply';
+      g.drawImage(L, ox, oy, ow, oh);
+      L.width = L.height = 0;
+      g.globalCompositeOperation = 'lighter';
+      g.beginPath();
+      g.rect(ox, oy, ow, oh);
+      g.clip();
+      for (const x of LAMPS) {
+        const hr = 0.42 * fh;
+        g.save();
+        g.translate(x, oy);
+        g.scale(1, 0.62);
+        const hg = g.createRadialGradient(0, 0, 0, 0, 0, hr);
+        hg.addColorStop(0, 'rgba(255,230,196,0.32)');
+        hg.addColorStop(1, 'rgba(255,230,196,0)');
+        g.fillStyle = hg;
+        g.fillRect(-hr, -hr, hr * 2, hr * 2);
+        g.restore();
+      }
+      g.restore();
+    }
+    if (F.neon) {
+      const own = [];
+      g.save();
+      g.beginPath();
+      g.rect(fx, fy, fw, fh);
+      g.clip();
+      g.translate(fx, fy);
+      F.neon(g, fw, fh, night, own);
+      g.restore();
+      for (const [col, blur, fill, fn] of own) {
+        glows.push([col, blur, fill, (g) => {
+          g.save();
+          g.translate(fx, fy);
+          fn(g);
+          g.restore();
+        }]);
+      }
+    }
+    // the floodlights: gooseneck arms up from the frame, dark heads tipped at the board
+    const T = { face: S.face, lit: S.sky, shade: S.lo, deep: S.deep, rim: S.rim };
+    for (const x of LAMPS) {
+      limb(g, bez([x - 0.05 * m, oy + 0.5], [x - 0.07 * m, oy - 0.3 * m], [x, Y(6.2)], 6), () => 0.05 * m, T, 0.4);
+      const hw = 0.18 * m, y0 = Y(6.34), y1 = Y(6.2);
+      const head = () => {
+        g.beginPath();
+        g.moveTo(x - hw * 0.86, y0);
+        g.lineTo(x + hw * 0.86, y0);
+        g.lineTo(x + hw, y1);
+        g.lineTo(x - hw, y1);
+        g.closePath();
+      };
+      head();
+      g.fillStyle = GRAPHITE.face;
+      g.fill();
+      g.fillStyle = GRAPHITE.sky;
+      g.fillRect(x - hw * 0.8, y0, hw * 1.6, (y1 - y0) * 0.28);
+      g.fillStyle = S.rim;
+      g.fillRect(x - hw * 0.8, y0, hw * 1.6, 0.4);
+      head();
+      g.strokeStyle = CAR.ink;
+      g.lineWidth = 0.5;
+      g.stroke();
+    }
+    lensPath(g);
+    g.fillStyle = night ? '#fff4e2' : '#c9d4ea';
+    g.fill();
+  };
+  const glow = (g, px) => {
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    for (const x of LAMPS) {
+      const y = Y(6.2), hr = 0.42 * m, hg = g.createRadialGradient(x, y, 0, x, y, hr);
+      hg.addColorStop(0, 'rgba(255,232,196,0.38)');
+      hg.addColorStop(1, 'rgba(255,232,196,0)');
+      g.fillStyle = hg;
+      g.fillRect(x - hr, y - hr, hr * 2, hr * 2);
+    }
+    g.restore();
+    bloom(g, px, 'rgba(255,226,180,0.95)', 5, 'rgba(255,250,240,0.85)', (g) => {
+      lensPath(g, 0.3);
+      g.fill();
+    });
+    bloom(g, px, 'rgba(80,255,140,0.95)', 2.5, 'rgba(210,255,220,0.9)', (g) => {
+      g.beginPath();
+      g.arc(...pilot, 0.6, 0, TAU);
+      g.fill();
+    });
+    if (glows.length) softGlows(g, glows);
+  };
+  const shadow = (g) => {
+    for (const x of [1.6, 5.4]) tShadow(g, X(x), H - 0.04 * m, 0.5 * m, 0.1 * m, 0.5);
+  };
+  return lifeSize(Wm, Hm, 4.4, { body, shadow, glow: night ? glow : null, ink: 0.8 });
 }
 
 // ---------------------------------------------------------------------------

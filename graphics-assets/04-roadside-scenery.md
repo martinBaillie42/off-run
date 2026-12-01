@@ -73,9 +73,24 @@ The game doesn't darken roadside sprites at night or in the rain. That's why the
 - [x] Beach umbrella, 3 variants (`drawUmbrella`): a canopy 2.2 m across, in eight panels of red and white, blue and white, or yellow and orange, as on a Japanese beach in summer. It has a scalloped valance and a leaning pole, and is seen almost from the side as a shallow dome. The dyed cloth turns warmer in the sun rather than paler (`clothTones`), so the red stays red.
 
 ### Billboards (`drawBillboard`)
-- [ ] OFF-RUN
-- [ ] VAPOR COLA
-- [ ] SUN FM 88.8
-- [ ] TURBO GAS
-- [ ] ★ MOTEL ★
-- [ ] DRIVE ON
+
+Finished like the buildings (`inkFinish`) and drawn to real size, to sit with the MF Ghost look (see [Style references](style-references.md)). Each is a roadside billboard (野立看板) like those in the fields along Japan's country roads:
+
+- **Board:** 6.4 × 3.2 m in a galvanised steel frame, its top 5.8 m up.
+- **Stand:** two square posts with a girt and crossed rods between them, set in concrete footings.
+- **Lamps:** three floodlights on gooseneck arms over the top, their lenses turned to the board so only a sliver shows from the road. A box on the right-hand post holds their power supply and timer.
+- **Permit label:** stuck in the bottom corner, as the permit rules require.
+
+Sunset Coast and Desert Dunes have them by day (`billboard:day`). The game doesn't darken roadside sprites, so Neon City has its own copy for the night (`billboard:night`). There the steel sinks into the night's violet (`nightTones`) and the face shows only where the floodlights' pools of light fall on it, in hard steps from bright under each lamp to dim violet between them. The neon is lit and the lamps bloom. The final stage's goal approach is lined with the OFF-RUN board, by day or by night to suit the region.
+
+Each face is painted like a poster in flat colours. The words are in heavy italic letters outlined in ink, with a hard drop shadow and their tops lit, and the name is in katakana too. Joins between the panels, grime run down from the top and, by day, the sky's sheen lie over each face.
+
+Helpers: `bbWord` and `fitWord` (lettering), `kanaAt` (katakana, drawn as strokes from `KANA`), `neonTube` (neon, lit at night and pale glass by day), and `starPath`, `flamePath` and `arrowUp` (shapes).
+
+- [x] Billboard, 6 faces, each by day and at night (`drawBillboard(face, night)`, keys `billboard:day:N` and `billboard:night:N`; each face drawn by its entry in `BILLBOARDS`):
+  - OFF-RUN: the game's own, lettered like the title screen's logo, yellow over a red slash with オフ・ラン beneath. It's pink with raked stripes, and a band of chequers runs along the foot.
+  - VAPOR COLA: a soft drink on navy, its can beaded with condensation and rising out of a wave in rings of light, with コーラ under the name
+  - SUN FM 88.8: a radio station on Japan's FM band, on amber. A striped sun like the Sunset Coast's sends out waves, with サンエフエム beneath it.
+  - TURBO GAS: a petrol station, a flame in a white disc beside the name and セルフ for self-service. A white band along the foot says it's open 24 hours, 2 km ahead.
+  - ★ MOTEL ★: a motel's neon sign. MOTEL, モーテル, VACANCY and two stars are painted under the tubes, so it reads by day, and a tube runs round the edge.
+  - DRIVE ON: a road running away to the hills under a low sun, a red car heading off down the left-hand lane, with ドライブ beside the words
