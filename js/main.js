@@ -1669,7 +1669,7 @@ function layer(theme, which) {
   const k = theme + ':' + which;
   if (!layerCache.has(k)) {
     const T = THEMES[theme];
-    layerCache.set(k, makeLayer(which ? T.near : T.far, theme * 13 + which * 101 + 5));
+    layerCache.set(k, makeLayer(which ? T.near : T.far, theme * 13 + which * 101 + 5, T, which === 1));
   }
   return layerCache.get(k);
 }

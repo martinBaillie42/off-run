@@ -63,15 +63,15 @@ export const THEMES = [
     grass: ['#f3e3b0', '#ead79f'], water: { side: -1, c: ['#1ccfd6', '#17bcc8'] }, road: ['#6c6a73', '#64626b'],
     verge: ['#e6d3a0', '#dfcb96'], lane: '#ffffff', objects: [['palm', 6], ['umbrella', 2], ['bush', 1]], density: 0.6 },
   { name: 'AUTUMN VALLEY', sky: ['#5a3f8f', '#e3885b', '#ffd29a'], sun: { c1: '#fff1c1', c2: '#ff9e5e', r: 0.15 },
-    far: { style: 'mountains', color: '#8a4f6b' }, near: { style: 'hills', color: '#a35a2c' },
+    far: { style: 'mountains', color: '#8a4f6b' }, near: { style: 'hills', color: '#a35a2c', crowns: ['#c4642c', '#d49a3c', '#963524'] },
     grass: ['#b07a2e', '#a46f27'], road: ['#5e5458', '#575053'], verge: ['#8a6a48', '#836344'], lane: '#ffffff',
     objects: [['tree:#e8692c', 4], ['tree:#f2b33d', 4], ['tree:#b8322a', 2], ['bush', 1]], density: 0.7 },
   { name: 'SNOW PASS', sky: ['#7d9bc2', '#b9cde3', '#eef3fa'], sun: { c1: '#ffffff', c2: '#f3f7ff', r: 0.07 },
-    far: { style: 'peaks', color: '#8aa0bf', snow: '#ffffff' }, near: { style: 'hills', color: '#dfe8f2' },
+    far: { style: 'peaks', color: '#8aa0bf', snow: '#ffffff' }, near: { style: 'hills', color: '#dfe8f2', cover: 0.22, conifer: true, crowns: ['#4d6b6e'] },
     grass: ['#f4f8fc', '#e6eef6'], road: ['#59606b', '#525862'], verge: ['#c9d2dc', '#c1cad5'], lane: '#ffffff',
     objects: [['snowpine', 7], ['rock:snowy', 1]], density: 0.6, fog: '#eef3fa' },
   { name: 'VOLCANO ROAD', sky: ['#12030a', '#4a0a12', '#c2321c'], stars: 0.2,
-    far: { style: 'volcano', color: '#2a0f12', edge: '#ff5a1f' }, near: { style: 'hills', color: '#1a0a0c' },
+    far: { style: 'volcano', color: '#2a0f12', edge: '#ff5a1f' }, near: { style: 'hills', color: '#1a0a0c', cover: 0 },
     grass: ['#2a1a1a', '#241616'], road: ['#3a3436', '#343032'], verge: ['#3e3434', '#383030'], lane: '#ffb300',
     objects: [['rock:basalt', 4], ['lavarock', 2], ['deadtree', 2]], density: 0.5, fog: '#6a1410' },
   { name: 'RED CANYON', sky: ['#3b6fb6', '#87b5e0', '#f5d6a8'], sun: { c1: '#ffffff', c2: '#ffe9b0', r: 0.09 },
@@ -83,7 +83,7 @@ export const THEMES = [
     grass: ['#0d2a26', '#0b2420'], road: ['#2c3338', '#272d32'], verge: ['#3a4a4c', '#354446'], lane: '#bfffee',
     objects: [['snowpine', 5], ['pine', 3]], density: 0.7, fog: '#0f3b4a' },
   { name: 'CHERRY HILLS', sky: ['#ffb3c7', '#ffd6e0', '#fff0f3'], sun: { c1: '#ffffff', c2: '#fff0f5', r: 0.1 },
-    far: { style: 'mountains', color: '#b58ac9' }, near: { style: 'hills', color: '#7fbf6a' },
+    far: { style: 'mountains', color: '#b58ac9' }, near: { style: 'hills', color: '#7fbf6a', crowns: ['#f0a6c2', '#f7cfdd'] },
     grass: ['#8fd06f', '#84c464'], road: ['#6e6670', '#676069'], verge: ['#a59a8c', '#9e9385'], lane: '#ffffff',
     objects: [['tree:#ff9ec4', 6], ['tree:#ffd1e3', 2], ['bush', 2]], density: 0.65 },
   { name: 'MIDNIGHT GRID', sky: ['#000000', '#14002e', '#ff2a8a'], sun: { c1: '#ffd319', c2: '#ff2975', r: 0.24, stripes: true }, stars: 0.8,
@@ -91,7 +91,7 @@ export const THEMES = [
     grass: ['#0d0221', '#0d0221'], grid: '#ff2bd6', road: ['#26104a', '#211042'], verge: ['#1d0d3a', '#1a0b35'], paved: true, lane: '#2de2e6',
     objects: [['pylon', 4], ['lamp', 1]], density: 0.35, fog: '#2a0640' },
   { name: 'GOLDEN PLAINS', sky: ['#2f80d1', '#8cc4f0', '#fff1c9'], sun: { c1: '#ffffff', c2: '#fff4c0', r: 0.1 },
-    far: { style: 'hills', color: '#8fae6a' }, near: { style: 'hills', color: '#c9a64a' },
+    far: { style: 'hills', color: '#8fae6a', cover: 0.6 }, near: { style: 'hills', color: '#c9a64a', cover: 0.1, crowns: ['#5f9440'] },
     grass: ['#e2be55', '#d8b24a'], road: ['#62626a', '#5b5b63'], verge: ['#b39a62', '#ab935c'], lane: '#ffffff',
     objects: [['wheat', 5], ['tree:#5a9e3a', 1], ['windmill', 0.6]], density: 0.55 },
   { name: 'CRYSTAL LAKE', sky: ['#4a6fd6', '#9ab8f2', '#e1ecff'], sun: { c1: '#ffffff', c2: '#f0f6ff', r: 0.08 },
@@ -6311,9 +6311,311 @@ function drawBillboard(i, night) {
 
 export const LAYER_W = 1024, LAYER_H = 220;
 
-export function makeLayer(spec, seed) {
+// theme: the region it's for; near: it's the near layer, drawn about half the size of the far one.
+export function makeLayer(spec, seed, theme, near = false) {
+  if (spec && LAND[spec.style]) return landLayer(spec, seed, theme, near);
   const c = makeLayerRaw(spec, seed);
   return spec ? fxLayer(c) : c;
+}
+
+// ---------------------------------------------------------------------------
+// Mountains and hills, painted the way anime backgrounds paint distant land instead of being
+// filled and run through fxLayer. A layer is a few ranges, one behind another, each a height map
+// (across the layer, and back from its foot to its crest) seen from the side: each column of the
+// layer shows whatever the nearest range raises highest there. The slopes are lit by KEY in flat
+// tones, from a deep tone and the road's cool shade up to a tone warmed by the region's light,
+// with a ragged line between them. Mountain faces are ridged by spurs that fan out down the
+// slopes, so the light falls on them in angular shapes; hills are covered in tree crowns, which
+// break up the line between light and shade. A ridge against the sky or the land behind it
+// catches a rim of light (or the region's glowing edge), and the farther ranges and the foot of
+// each sink into the haze of the horizon. Everything repeats every LAYER_W, so the tiles join
+// without a seam.
+// ---------------------------------------------------------------------------
+
+// Each style's ranges, front first: rows of the height map and how deep they reach (units), how
+// high the crest rises (a fraction of LAYER_H) and how low it dips (a fraction of that), how many
+// rises it has across the layer, and the haze it sinks into. spurs: how many ridges run down the
+// mountain faces across the layer; crown: the trees' radius (units); tones: where the light turns
+// from deep to shade, shade to face and face to lit; mist: how high up the layer the haze at the
+// foot reaches, and how thick it is at the bottom.
+const LAND = {
+  mountains: {
+    ranges: [
+      { n: 60, depth: 130, top: 0.42, lo: 0.4, rises: 5, haze: 0 },
+      { n: 60, depth: 150, top: 0.64, lo: 0.34, rises: 4, haze: 0.16 },
+      { n: 60, depth: 160, top: 0.86, lo: 0.3, rises: 3, haze: 0.3 },
+    ],
+    spurs: 13, tones: [0.32, 0.66, 0.9], mist: [0.32, 0.45],
+  },
+  hills: {
+    ranges: [
+      { n: 70, depth: 140, top: 0.3, lo: 0.3, rises: 4, haze: 0 },
+      { n: 80, depth: 160, top: 0.5, lo: 0.36, rises: 3, haze: 0.12 },
+    ],
+    crown: 16, tones: [0.3, 0.6, 0.88], mist: [0.26, 0.3],
+  },
+};
+// light for a layer drawn without its region
+const LAND_THEME = { sky: ['#5a6a8a', '#8a9ab8', '#c8d0e0'], rgb: { fog: [200, 206, 220], rim: [255, 236, 226] } };
+
+// Gradient noise that repeats every p cells along x; about -0.7 to 0.7. Gradient noise tends to
+// change fastest on its lattice, so each salt shifts the lattice by its own fraction of a cell:
+// otherwise every noise in a layer would have a lattice line at x = 0 and mark where tiles join.
+const TGRAD = new Float32Array(512).map((_, i) => (i & 1 ? Math.sin : Math.cos)(((i >> 1) * TAU) / 256));
+function tnoise(x, y, p, salt) {
+  const ph = salt * 0.6180339887;
+  x += ph - Math.floor(ph);
+  const xf = Math.floor(x), yf = Math.floor(y), fx = x - xf, fy = y - yf;
+  const x0 = ((xf % p) + p) % p, x1 = x0 + 1 === p ? 0 : x0 + 1;
+  const a = (ihash(x0, yf, salt) & 255) << 1, b = (ihash(x1, yf, salt) & 255) << 1;
+  const c = (ihash(x0, yf + 1, salt) & 255) << 1, d = (ihash(x1, yf + 1, salt) & 255) << 1;
+  const n00 = TGRAD[a] * fx + TGRAD[a + 1] * fy, n10 = TGRAD[b] * (fx - 1) + TGRAD[b + 1] * fy;
+  const n01 = TGRAD[c] * fx + TGRAD[c + 1] * (fy - 1), n11 = TGRAD[d] * (fx - 1) + TGRAD[d + 1] * (fy - 1);
+  const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
+  const top = n00 + (n10 - n00) * u;
+  return top + (n01 + (n11 - n01) * u - top) * v;
+}
+
+// Flat tones for land of colour b ([r, g, b]) under a region's light: deep, shade, face, lit.
+function landTones(b, theme) {
+  const [h, s, l] = rgb2hsl(b);
+  const hl = h > 0.12 && h < 0.45 ? h - 0.03 : h; // green turns yellow-green in the sun
+  const light = theme.night ? hex(theme.sky[2]) : theme.sun ? mixRgb(hex(theme.sun.c2), WHITE, 0.45) : [228, 232, 240];
+  const lit = mixRgb(hsl2rgb([hl, Math.min(1, s * 1.08), l + Math.min(l * 0.45, (1 - l) * 0.26)]), light, theme.night ? 0.2 : 0.12);
+  const deep = mixRgb(coolRgb(hsl2rgb([h, s, l * 0.72]), 1.2), hex(CAR.ink), 0.2);
+  return [deep, coolRgb(b, 0.85), b, lit];
+}
+
+// How much of KEY falls on a slope rising hx across and hd back (x right, height up, depth away).
+const keyLight = (hx, hd) => (-KEY[0] * hx - KEY[1] + KEY[2] * hd) / Math.sqrt(hx * hx + 1 + hd * hd);
+
+function landLayer(spec, seed, theme = LAND_THEME, near = false) {
+  const STY = LAND[spec.style], mtn = spec.style === 'mountains';
+  const W = LAYER_W, H = LAYER_H;
+  // a column of the height map for each pixel of the layer as shown (the near layer is shown at
+  // about half the size of the far one), and the canvas at the screen's resolution
+  const cw = near ? 2 : 1, GX = W / cw;
+  const S = RES * (near ? 0.5 : 1);
+  const PW = Math.round(W * S), PH = Math.round(H * S);
+  const salt = Math.imul(seed, 7919) + 101;
+  // Hills as a far layer are farther off: smaller crowns, more haze. Rain thickens the haze.
+  const far = !near && !mtn, wet = theme.rain ? 0.14 : 0;
+  const ranges = STY.ranges.map((R) => ({ ...R, n: far ? Math.round(R.n * 1.6) : R.n, haze: R.haze + (far ? 0.2 : 0) + wet }));
+  const crown = STY.crown && STY.crown * (far ? 0.5 : 1);
+  const NR = ranges.reduce((a, R) => a + R.n, 0);
+  const E = new Float32Array(NR * GX); // height, in units
+  const Lt = new Float32Array(NR * GX); // light on the slope, with a ragged edge
+  const P = new Uint8Array(NR * GX); // which colour's tones: 0 the ground, then the crowns'
+  const rowRange = new Uint8Array(NR), rowFirst = new Uint8Array(NR);
+
+  // Colours: the ground, the crowns of its own colour (as it is, a shade lighter and a shade
+  // darker), and any others the region mixes in (autumn leaves, blossom, dark conifers on snow).
+  // cover: how much of the land is wooded; conifer: pointed crowns.
+  const base = hex(spec.color), cover = spec.cover ?? 1;
+  const vary = (dh, ds, dl) => { const [h, s, l] = rgb2hsl(base); return hsl2rgb([h + dh, s * ds, Math.min(0.97, l * dl)]); };
+  const cols = [base, base, vary(0.012, 1.04, 1.1), vary(-0.01, 0.95, 0.9), ...(spec.crowns || []).map(hex)];
+  const extra = cols.length - 4;
+  const PAL = new Float32Array(cols.length * 12);
+  cols.forEach((c, p) => landTones(c, theme).forEach((t, k) => PAL.set(t, p * 12 + k * 3)));
+
+  // The ragged edge between light and shade: noise about 14 pixels across as shown.
+  const pj = Math.round(W / (near ? 28 : 14)), pj2 = Math.round(pj * 2.5);
+  const jitter = (x, d, k) =>
+    0.05 * tnoise((x / W) * pj, (d * pj) / W + k * 40.3, pj, salt + 80) + 0.025 * tnoise((x / W) * pj2, (d * pj2) / W + k * 40.3, pj2, salt + 81);
+
+  let row0 = 0;
+  ranges.forEach((R, k) => {
+    const n = R.n, dd = R.depth / n, hmax = R.top * H;
+    // The crest along the range: rises and dips, with finer bumps on top (and the mountains'
+    // peaks sharpened), and the broad shape alone, which the spurs fan out from.
+    const crest = new Float32Array(GX), slope = new Float32Array(GX), broad = new Float32Array(GX);
+    for (let i = 0; i < GX; i++) {
+      const X = i / GX;
+      let v = 0, a = 1, sum = 0, vb = 0, sb = 1;
+      for (let o = 0, p = R.rises; W / p >= (mtn ? 10 : 36); o++, p *= 2) {
+        let z = tnoise(X * p, k * 7.3 + o * 3.1 + 0.37, p, salt + o);
+        if (mtn && o === 0) z = 0.5 * z + 0.5 * (0.42 - 1.5 * Math.abs(z));
+        v += a * z; sum += a;
+        if (o < 2) { vb = v; sb = sum; }
+        a *= o ? 0.42 : 0.55;
+      }
+      crest[i] = hmax * (R.lo + (1 - R.lo) * Math.max(0, Math.min(1, 0.5 + (1.25 * v) / sum)));
+      broad[i] = hmax * (R.lo + (1 - R.lo) * Math.max(0, Math.min(1, 0.5 + (1.25 * vb) / sb)));
+    }
+    for (let i = 0; i < GX; i++) slope[i] = Math.max(-1.5, Math.min(1.5, (broad[(i + 1) % GX] - broad[(i + GX - 1) % GX]) / (2 * cw)));
+    // smoothed, since the slope flips at a sharp peak and the spurs would tear apart there
+    for (let pass = 0, r = Math.round(20 / cw), tmp = new Float32Array(GX); pass < 2; pass++) {
+      let s = 0;
+      for (let i = -r; i <= r; i++) s += slope[(i + GX) % GX];
+      for (let i = 0; i < GX; i++) {
+        tmp[i] = s / (2 * r + 1);
+        s += slope[(i + r + 1) % GX] - slope[(i - r + GX) % GX];
+      }
+      slope.set(tmp);
+    }
+
+    // the height map, from the foot (u = 0) to the crest (u = 1)
+    const ht = new Float32Array(n * GX);
+    const sp = STY.spurs, sp2 = Math.round(sp * 2.3), lam = W / sp, amp = 0.5 * lam * (1 - 0.2 * k);
+    for (let j = 0; j < n; j++) {
+      const u = (j + 0.5) / n;
+      if (mtn) {
+        // concave faces, ridged by spurs that fan out down the slopes from the peaks
+        const env = Math.pow(u, 1.6), fade = Math.sqrt(u) * (1 - 0.55 * u * u);
+        for (let i = 0; i < GX; i++) {
+          const xf = (i * cw + 60 * slope[i] * (1 - u)) / W;
+          const w = 0.3 * tnoise(xf * (sp >> 1), u * 1.3 + k * 5.3, sp >> 1, salt + 50);
+          const n1 = tnoise(xf * sp + w, u * 1.6 + k * 5.3, sp, salt + 60);
+          const n2 = tnoise(xf * sp2 + 2.3 * w, u * 3.2 + k * 5.3, sp2, salt + 61);
+          const r = 0.45 - 1.6 * Math.abs(n1) + (0.45 - 1.6 * Math.abs(n2)) / 2.3;
+          ht[j * GX + i] = Math.max(0, crest[i] * env + fade * amp * r);
+        }
+      } else {
+        // rounded hills with knolls on their slopes
+        const env = u * u * (3 - 2 * u), kn = hmax * 0.1 * Math.sin(Math.PI * u);
+        for (let i = 0; i < GX; i++) ht[j * GX + i] = Math.max(0, crest[i] * env + kn * tnoise((i / GX) * 12, u * 2.2 + k * 5.3, 12, salt + 70));
+      }
+    }
+    // tree crowns, on a jittered grid: domes, or cones for conifers
+    let ground = ht;
+    if (crown) {
+      ground = ht.slice();
+      const rc = crown, cs = rc * 1.25, ncx = Math.round(W / cs), csx = W / ncx, ncd = Math.ceil(R.depth / cs) + 1;
+      const can = new Float32Array(n * GX);
+      const pc = Math.round(W / 64); // patches of the region's other colours
+      const cph = (ihash(k, 0, salt + 93) & 255) / 256; // the grid's own offset, so its cells don't start at x = 0
+      for (let cj = 0; cj < ncd; cj++)
+        for (let ci = 0; ci < ncx; ci++) {
+          const hh = ihash(ci, cj, salt + 90 + k), h2 = ihash(ci, cj, salt + 91 + k);
+          const cx = (ci + cph + 0.15 + (0.7 * ((hh >>> 10) & 255)) / 255) * csx;
+          const cd = (cj + 0.15 + (0.7 * ((hh >>> 18) & 255)) / 255) * cs;
+          // woods and colours come in patches
+          const patch = tnoise((cx / W) * pc, (cd / W) * pc + k * 9.3, pc, salt + 92), r1 = (hh & 1023) / 1024, r2 = (h2 % 100) / 100;
+          if (r1 >= cover + (cover < 1 ? 0.9 * patch : 0)) continue;
+          const rad = rc * (0.8 + (0.4 * ((hh >>> 26) & 63)) / 63), top = rad * (spec.conifer ? 1.7 : 0.8);
+          const tint = patch + 0.12 * (r2 - 0.5);
+          const p = extra && (cover < 1 || r2 < 0.2 + 1.4 * patch) ? 4 + ((h2 >>> 8) % extra) : tint > 0.22 ? 2 : tint < -0.22 ? 3 : 1;
+          const j0 = Math.max(0, Math.ceil((cd - rad) / dd - 0.5)), j1 = Math.min(n - 1, Math.floor((cd + rad) / dd - 0.5));
+          for (let j = j0; j <= j1; j++) {
+            const dz = (j + 0.5) * dd - cd, hw2 = rad * rad - dz * dz;
+            if (hw2 <= 0) continue;
+            const hw = Math.sqrt(hw2);
+            for (let i = Math.ceil((cx - hw) / cw); i <= Math.floor((cx + hw) / cw); i++) {
+              const r2 = ((i * cw - cx) ** 2 + dz * dz) / (rad * rad);
+              const v = spec.conifer ? top * (1 - Math.sqrt(r2)) : top * Math.sqrt(Math.max(0, 1 - r2));
+              const ic = ((i % GX) + GX) % GX, o = j * GX + ic;
+              if (v > can[o]) { can[o] = v; P[(row0 + j) * GX + ic] = p; }
+            }
+          }
+        }
+      for (let o = 0; o < n * GX; o++) ht[o] += can[o];
+    }
+    // light: KEY on each slope, the cross-slope steepened a little so the spurs and flanks show;
+    // on hills the crowns only half count, so they break up the line between light and shade
+    // without speckling the slopes
+    const kx = mtn ? 1.3 : 1.2;
+    for (let j = 0; j < n; j++) {
+      const ja = Math.max(0, j - 1), jb = Math.min(n - 1, j + 1), kd = 1 / ((jb - ja) * dd);
+      for (let i = 0; i < GX; i++) {
+        const o = j * GX + i, il = j * GX + (i + GX - 1) % GX, ir = j * GX + (i + 1) % GX;
+        let L = keyLight(((ht[ir] - ht[il]) / (2 * cw)) * kx, (ht[jb * GX + i] - ht[ja * GX + i]) * kd);
+        if (crown) {
+          const Lg = keyLight(((ground[ir] - ground[il]) / (2 * cw)) * kx, (ground[jb * GX + i] - ground[ja * GX + i]) * kd);
+          L = Lg + 0.5 * (L - Lg);
+        }
+        E[(row0 + j) * GX + i] = ht[o];
+        Lt[(row0 + j) * GX + i] = L + (crown ? 0.5 : 1) * jitter(i * cw, j * dd, k);
+      }
+      rowRange[row0 + j] = k;
+    }
+    rowFirst[row0] = 1;
+    row0 += n;
+  });
+
+  // Paint each column of pixels, the nearest range first.
+  const [c, g] = canvas(PW, PH, true);
+  const img = g.createImageData(PW, PH), D = img.data;
+  const fog = theme.rgb.fog, rimC = spec.edge ? hex(spec.edge) : theme.rgb.rim;
+  const haze = Float32Array.from(ranges, (R) => R.haze);
+  const mist = new Float32Array(PH);
+  const mistH = STY.mist[0] * PH, mistA = STY.mist[1] + (far ? 0.1 : 0) + wet;
+  for (let y = 0; y < PH; y++) { const t = Math.max(0, (y + 0.5 - (PH - mistH)) / mistH); mist[y] = mistA * t * t; }
+  const [T0, T1, T2] = STY.tones; // deep | shade | face | lit
+  const rimPx = Math.max(1, Math.round(S)), rimK = theme.rain ? 0.5 : 1;
+  const rim = (px, py0, k, a) => {
+    for (let py = py0, w = 1; py < Math.min(PH, py0 + rimPx + 1); py++, w *= 0.45) {
+      const d = (py * PW + px) * 4, f = haze[k] + (1 - haze[k]) * mist[py], m = a * w * rimK;
+      for (let q = 0; q < 3; q++) D[d + q] += (rimC[q] + (fog[q] - rimC[q]) * f - D[d + q]) * m;
+    }
+  };
+  const tops = new Float32Array(PW), topK = new Uint8Array(PW);
+  for (let px = 0; px < PW; px++) {
+    const xg = (px + 0.5) / (S * cw), fl = Math.floor(xg), fx = xg - fl;
+    const i0 = fl % GX, i1 = (i0 + 1) % GX, ip = fx < 0.5 ? i0 : i1;
+    let top = PH, yPrev = PH, lPrev = 0, vis = -1, visK = 0;
+    for (let row = 0; row < NR; row++) {
+      const o = row * GX;
+      const e = E[o + i0] + (E[o + i1] - E[o + i0]) * fx;
+      const lc = Lt[o + i0] + (Lt[o + i1] - Lt[o + i0]) * fx;
+      const y = PH - e * S;
+      if (rowFirst[row]) { yPrev = PH; lPrev = lc; }
+      if (y < top) {
+        const p0 = Math.max(0, Math.ceil(y - 0.5)), p1 = Math.min(PH, Math.ceil(top - 0.5));
+        if (p0 < p1) {
+          const k = rowRange[row], hz = haze[k], pal = P[o + ip] * 12, span = y - yPrev;
+          for (let py = p0; py < p1; py++) {
+            const t = span < -1e-6 ? Math.min(1, Math.max(0, (py + 0.5 - yPrev) / span)) : 1;
+            const l = lPrev + (lc - lPrev) * t;
+            const q = pal + (l < T0 ? 0 : l < T1 ? 3 : l < T2 ? 6 : 9);
+            const f = hz + (1 - hz) * mist[py], d = (py * PW + px) * 4;
+            D[d] = PAL[q] + (fog[0] - PAL[q]) * f;
+            D[d + 1] = PAL[q + 1] + (fog[1] - PAL[q + 1]) * f;
+            D[d + 2] = PAL[q + 2] + (fog[2] - PAL[q + 2]) * f;
+            D[d + 3] = 255;
+          }
+          // a ridge in front of a farther range (or, on mountains, of land well behind it)
+          // catches the light
+          if (vis >= 0 && (k !== visK || (mtn && row - vis > 3))) {
+            const sl = (E[vis * GX + i1] - E[vis * GX + i0]) / cw;
+            rim(px, p1, visK, spec.edge ? 0.35 : Math.max(0, Math.min(0.6, 0.2 - 1.4 * sl)));
+          }
+          vis = row; visK = k;
+        }
+        top = y;
+      }
+      yPrev = y; lPrev = lc;
+    }
+    tops[px] = top; topK[px] = visK;
+  }
+  // The crest against the sky: a rim of light, softened along its top.
+  for (let px = 0; px < PW; px++) {
+    const y = tops[px];
+    if (y >= PH - 0.5) continue;
+    const sl = (tops[(px + PW - 1) % PW] - tops[(px + 1) % PW]) * 0.5;
+    const p0 = Math.ceil(y - 0.5);
+    rim(px, p0, topK[px], spec.edge ? 1 : Math.max(0.12, Math.min(0.9, 0.35 - 1.6 * sl)));
+    const yi = Math.floor(y), cov = yi + 1 - y;
+    if (p0 === yi) D[(yi * PW + px) * 4 + 3] = 255 * cov;
+    else if (yi >= 0) {
+      const d = (yi * PW + px) * 4, s = d + PW * 4;
+      D[d] = D[s]; D[d + 1] = D[s + 1]; D[d + 2] = D[s + 2]; D[d + 3] = 255 * cov;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  // The region's glowing edge along the crest, drawn on past both ends so the tiles join.
+  if (spec.edge) {
+    g.save();
+    g.lineJoin = 'round';
+    g.strokeStyle = hexA(spec.edge, 0.85);
+    g.lineWidth = 0.8 * S;
+    g.shadowColor = spec.edge;
+    g.shadowBlur = 7 * S;
+    g.beginPath();
+    for (let px = -24; px <= PW + 24; px += 2) g[px > -24 ? 'lineTo' : 'moveTo'](px + 0.5, tops[((px % PW) + PW) % PW]);
+    g.stroke();
+    g.restore();
+  }
+  return c;
 }
 
 function makeLayerRaw(spec, seed) {
@@ -6367,18 +6669,6 @@ function makeLayerRaw(spec, seed) {
 
   g.fillStyle = grad;
   switch (spec.style) {
-    case 'mountains': {
-      const pts = ridge(periodic([[2, 1], [3, 0.7], [5, 0.5], [8, 0.3], [13, 0.18], [21, 0.1]]), 0.2, 0.85);
-      fillRidge(pts);
-      edge(pts);
-      break;
-    }
-    case 'hills': {
-      const pts = ridge(periodic([[1, 1], [2, 0.6], [3, 0.4], [5, 0.15]]), 0.12, 0.5);
-      fillRidge(pts);
-      edge(pts);
-      break;
-    }
     case 'dunes': {
       const pts = ridge(periodic([[2, 1], [3, 0.6], [5, 0.3]]), 0.08, 0.42);
       fillRidge(pts);
