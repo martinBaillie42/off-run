@@ -27,3 +27,21 @@ The name in brackets is the function or file that draws the asset today.
 | 9 | [Regions](graphics-assets/09-regions.md): colour themes | Not started |
 | 10 | [Particles and effects](graphics-assets/10-particles-effects.md): dust, sparks, post-processing | Not started |
 | 11 | [UI and HUD](graphics-assets/11-ui-hud.md) | Not started |
+
+## Checking your work
+
+`tools/shots.js` takes screenshots of the game in headless Chromium, so you can see a change in place without playing to it. It needs no web server: it serves the repo's files itself. It seeds `Math.random`, so the same seed always builds the same track. It pauses the game for each shot, finds landmarks by sprite name, and fails if the page logs an error.
+
+```sh
+node tools/shots.js start gantry-45 cushion arch:CHECKPOINT-20   # stage 1, at each landmark
+node tools/shots.js --list                                       # every sprite on the stage, by segment
+node tools/shots.js --stage 5 --theme "neon city" arch:GOAL-20   # another stage, repainted as region 3
+node tools/shots.js --route RRRR --dpr 2 --hud start             # right at each fork, phone density, with the HUD
+node tools/shots.js --sheet furniture                            # sprites on their own, at four sizes (tools/sheet.html)
+node tools/shots.js --sheet scenery traffic player 'sign:1:Pine Ridge'
+node tools/shots.js --smoke                                      # drive to the goal and race again
+```
+
+`node tools/shots.js --help` lists every option. Screenshots go to `off-run-shots` in the system temp folder (`--out` changes that), so they don't end up in the repo. Look at them before calling a restyle done, at a few distances and in a few regions.
+
+It needs Playwright, which is preinstalled in Claude Code cloud sessions. Elsewhere, run `npm install --no-save playwright && npx playwright install chromium` first.

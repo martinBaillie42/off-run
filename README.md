@@ -65,3 +65,4 @@ Alternatively, choose **Deploy from a branch** and pick the branch and `/ (root)
 - `js/main.js`: track generation, physics, traffic, pseudo-3D renderer, input and game flow
 - `js/art.js`: themes, plus procedurally drawn sprites, cars, skies and parallax layers
 - `js/audio.js`: WebAudio engine sound, sound effects and procedural music
+- `tools/shots.js`, `tools/sheet.html`: screenshots, sprite sheets and a smoke test for checking changes (see `GRAPHICS_ASSETS.md`; not deployed)

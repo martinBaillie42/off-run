@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Off-Run sprite sheet</title>
+<style>
+  html, body { margin: 0; background: #101014; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+// The game's sprites on their own, for tools/shots.js --sheet. Each is drawn as large as fits
+// (at most one sprite pixel to a screen pixel), then at a half, a quarter and an eighth of that,
+// using the smaller copies the game keeps for far-off sprites where it has them.
+//   ?k=<sprite>&k=<sprite>...   getSprite keys (add |L for the left-hand copy), car:N or
+//                               car:N:front for traffic model N, player:T:B for your car (turn
+//                               -1, 0 or 1; brake 0 or 1), or a group: furniture, scenery,
+//                               traffic, player
+//   &theme=<number or name>     the region whose sky goes behind them (default 0)
+import { getSprite, variantKey, carModels, playerSprites, mipFor, THEMES } from '../js/art.js?v=__BUILD__';
+
+const W = 1200, PAD = 12, GAP = 10, MAXH = 340, LABEL = 22;
+const FONT = '12px ui-monospace, Menlo, Consolas, monospace';
+const dpr = window.devicePixelRatio || 1;
+const q = new URLSearchParams(location.search);
+
+const GROUPS = {
+  furniture: () => {
+    const L = THEMES[2].name, R = THEMES[1].name;
+    return ['arch:START:6.44', 'arch:CHECKPOINT:6.44', 'arch:GOAL:6.44', `gantry:${L}:${R}:0.500`, `sign:-1:${L}|L`, `sign:1:${R}`, 'cushion'];
+  },
+  // every variant of every object the regions put by the road
+  scenery: () => {
+    const keys = new Set();
+    for (const T of THEMES) for (const [type] of T.objects) for (let i = 0; i < 64; i++) keys.add(variantKey(type, () => (i + 0.5) / 64));
+    return [...keys];
+  },
+  traffic: () => carModels().flatMap((m, i) => [`car:${i}`, `car:${i}:front`]),
+  player: () => ['player:-1:0', 'player:0:0', 'player:1:0', 'player:0:1'],
+};
+
+function sprite(key) {
+  let m;
+  if ((m = key.match(/^car:(\d+)(:front)?$/))) {
+    const models = carModels();
+    if (!models[+m[1]]) throw new Error(`no ${key}: the traffic models are car:0 to car:${models.length - 1}`);
+    return m[2] ? models[+m[1]].front : models[+m[1]].rear;
+  }
+  if ((m = key.match(/^player:(-1|0|1):([01])$/))) {
+    const p = playerSprites()[`${m[1]}:${m[2]}`];
+    return p.img ? p : { img: p };
+  }
+  const left = key.endsWith('|L');
+  return getSprite(left ? key.slice(0, -2) : key, left ? -1 : 1);
+}
+
+function region(t) {
+  const i = /^\d+$/.test(t) ? +t : THEMES.findIndex((T) => T.name.toLowerCase() === t.toLowerCase());
+  if (!THEMES[i]) throw new Error(`no region ${t}: try 0-${THEMES.length - 1} or one of ${THEMES.map((T) => T.name.toLowerCase()).join(', ')}`);
+  return THEMES[i];
+}
+
+try {
+  const T = region(q.get('theme') || '0');
+  const keys = q.getAll('k').flatMap((k) => (GROUPS[k] ? GROUPS[k]() : [k]));
+  const c = document.getElementById('c');
+  const g = c.getContext('2d');
+  g.font = FONT;
+
+  // Lay out: each item is the sprite at its largest and then its smaller copies, all on one
+  // line, with its name and size in pixels underneath. Items run on in rows.
+  const widest = (W - 2 * PAD - 3 * GAP) / 1.875;
+  const items = keys.map((key) => {
+    const s = sprite(key);
+    const iw = s.img.width, ih = s.img.height;
+    let w = Math.min(iw / dpr, widest), h = (w * ih) / iw;
+    if (h > MAXH) { h = MAXH; w = (h * iw) / ih; }
+    const sizes = [w, w / 2, w / 4, w / 8].filter((sw) => sw >= 4);
+    const label = `${key}  ${iw}×${ih}`;
+    const width = Math.min(W - 2 * PAD, Math.max(sizes.reduce((a, sw) => a + sw + GAP, -GAP), g.measureText(label).width));
+    return { s, sizes, label, width };
+  });
+  const rows = [];
+  let row = null, x = 0;
+  for (const it of items) {
+    if (!row || x + it.width > W - PAD) { row = { items: [], h: 0 }; rows.push(row); x = PAD; }
+    it.x = x;
+    x += it.width + GAP * 3;
+    row.items.push(it);
+    row.h = Math.max(row.h, (it.sizes[0] * it.s.img.height) / it.s.img.width);
+  }
+  const H = rows.reduce((a, r) => a + PAD + r.h + LABEL, 0);
+
+  c.width = Math.round(W * dpr);
+  c.height = Math.round(H * dpr);
+  c.style.width = W + 'px';
+  c.style.height = H + 'px';
+  g.scale(dpr, dpr);
+  g.font = FONT; // resizing the canvas reset it
+  g.imageSmoothingQuality = 'high';
+  let y = 0;
+  for (const r of rows) {
+    // the region's sky, down to the line the sprites stand on
+    const sky = g.createLinearGradient(0, y, 0, y + PAD + r.h);
+    sky.addColorStop(0, T.sky[0]);
+    sky.addColorStop(0.55, T.sky[1]);
+    sky.addColorStop(1, T.sky[2]);
+    g.fillStyle = sky;
+    g.fillRect(0, y, W, PAD + r.h);
+    const ground = y + PAD + r.h;
+    for (const it of r.items) {
+      let ix = it.x;
+      for (const sw of it.sizes) {
+        const sh = (sw * it.s.img.height) / it.s.img.width;
+        g.drawImage(mipFor(it.s, sw * dpr), ix, ground - sh, sw, sh);
+        ix += sw + GAP;
+      }
+      g.fillStyle = '#e8e8ee';
+      g.fillText(it.label, it.x, ground + 15, it.width);
+    }
+    y = ground + LABEL;
+  }
+  window.__done = true;
+} catch (e) {
+  window.__error = e.message;
+}
+</script>
+</body>
+</html>
