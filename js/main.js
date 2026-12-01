@@ -312,7 +312,7 @@ function decorate(from, to, themeIdx, densMul, seed) {
       let off;
       if (type === 'building') off = 1.0 + r() * 0.4; // their fronts 5 to 7 m back from the road
       else if (type === 'lamp') off = 1.12;
-      else if (type === 'billboard') off = 1.3 + r() * 0.6;
+      else if (type.startsWith('billboard')) off = 1.3 + r() * 0.6;
       else if (type === 'pylon') off = 2.4 + r() * 0.6;
       else if (type === 'windmill') off = 1.9 + r() * 1.4;
       else off = 1.2 + r() * 2.2;
@@ -407,9 +407,10 @@ function buildStage(st) {
     for (const i of [st.g0 - 90, st.g0 - 25]) segments[i].sprites.push({ s: getSprite(gkey), offset: 0, span: true, key: gkey });
     setupFork(st, r);
   } else {
+    const bb = 'billboard:' + (T.night ? 'night' : 'day') + ':0'; // the game's own
     for (let i = st.cp - leadin + 10; i < st.cp - 10; i += 30) {
-      addSprite(i, 'billboard:0', -1.3);
-      addSprite(i, 'billboard:0', 1.3);
+      addSprite(i, bb, -1.3);
+      addSprite(i, bb, 1.3);
     }
   }
   if (!T.water) decorate(st.cp - leadin, st.cp, st.theme, 0.25, r() * 1e9);
@@ -450,12 +451,14 @@ function setupFork(st, r) {
   // scenery on the island between the branches once it's wide enough
   const T = THEMES[st.theme];
   const total = T.objects.reduce((a, o) => a + o[1], 0);
+  // billboards, buildings and beach umbrellas don't stand on a traffic island
+  const offIsland = (t) => t.startsWith('billboard') || t === 'building' || t === 'umbrella';
   for (let i = st.nose + 24; i < st.cut - 4; i += 3) {
     const gap = forkGap(st, i);
     if (gap < 2.4 || r() > T.density) continue;
     let x = r() * total, type = T.objects[0][0];
     for (const [t, w] of T.objects) if ((x -= w) <= 0) { type = t; break; }
-    if (type === 'billboard' || type === 'building' || type === 'umbrella') type = T.objects.find((o) => !['billboard', 'building', 'umbrella', 'lamp'].includes(o[0]))?.[0] || 'bush';
+    if (offIsland(type)) type = T.objects.find((o) => !offIsland(o[0]) && o[0] !== 'lamp')?.[0] || 'bush';
     if (type === 'lamp') continue;
     const room = Math.min(0.45, (gap / 2 - 1.1) / gap);
     addGoreSprite(i + Math.floor(r() * 3), variantKey(type, r), 0.5 + (r() * 2 - 1) * room);
