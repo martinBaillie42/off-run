@@ -9,6 +9,11 @@ The target look is the MF Ghost anime: road-race scenes rendered in CG and finis
 - **Road surface** ([section 6](06-road-surface.md); `drawSegment` in `js/main.js`): Japanese road markings and roadside details, a hard sky reflection on the far asphalt, rim light on concrete and steel, blue-grey shade (`cool()`).
 - **Course furniture** ([section 5](05-course-furniture.md); `inkFinish`, `signPanel`, `boxTruss` in `js/art.js`): the traffic's finish carried over to the arches, signs, gantry and crash cushion, with the road's blue-grey shade on steel and concrete. Japanese fittings (dark-green guide signs with white lettering, galvanised steel, water-filled cushion drums), drawn to real size.
 - **Trees and plants** ([section 4](04-roadside-scenery.md); `plantTones`, `limb`, `leafMass` in `js/art.js`): the furniture's finish carried over to the roadside plants, painted the way anime backgrounds paint trees. Leaf clumps go in flat tones from the blue-grey shade up to a lit tone and a band of sky, with a ragged edge between light and shade. Trunks and limbs are lit as if round, with a warm rim light. Each is drawn to real size.
+- **Buildings and structures** ([section 4](04-roadside-scenery.md); `nightTones`, `softGlows`, `kanaStrokes` in `js/art.js`): the plants' finish carried over to a Japanese city at night, and to the lamps, pylons, windmill and beach umbrellas.
+  - **Buildings:** the facades sink into the night's violet under lit windows and glowing signs. The signs are katakana, drawn as strokes.
+  - **Pylons:** they stand dark against the glowing horizon, which lights their edges.
+  - **Daytime pieces:** the windmill and umbrellas are lit like the plants.
+  - **Japanese buildings and fittings:** a narrow building of bars with its signs stacked up the side, a ramen shop, galvanised street lamps, a pylon banded red and white for aircraft. Each is drawn to real size.
 
 Sources so far. The notes are summaries, not quotes. Add any new reference you use here.
 
@@ -30,3 +35,31 @@ Sources so far. The notes are summaries, not quotes. Add any new reference you u
 - [NPS: How saguaros grow](https://www.nps.gov/sagu/learn/nature/how-saguaros-grow.htm) and [Saguaro growth](https://www.nps.gov/sagu/learn/nature/saguaro-growth.htm). From search snippets only: saguaros commonly reach 40 ft (12 m), and their arms normally begin to appear at 50 to 70 years of age. The cactus is drawn about 7 m tall, a younger one with two arms.
 - [World Agroforestry: Cocos nucifera](https://apps.worldagroforestry.org/treedb2/speciesprofile.php/docs/policydocument.pdf?Spid=545). From search snippets only: the leaves are feather-shaped, 4 to 7 m long and 1 to 1.5 m wide. The palm is drawn smaller than a full-grown one: about 10 m tall, with fronds up to 3.3 m long and a crown about 7.5 m across.
 - [A table in an article in the International Journal of Molecular Sciences (PMC3645677)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3645677/table/t4-ijms-14-07061). Weak: from a search summary only, which doesn't make clear which result each figure came from. Its one figure is from an older study in which wheat gave the most grain at 70 to 100 cm tall, which isn't a measure of today's varieties. Still, it's the basis for the wheat's height of about 1 m.
+- [Noahpinion: A better way to build a downtown](https://www.noahpinion.blog/p/a-better-way-to-build-a-downtown) and [Kazys Varnelis: The Zakkyo Biru of Ginza](https://varnelis.net/works_and_projects/the-zakkyo-biru-of-ginza/). From search snippets only:
+  - zakkyo buildings are skinny towers, usually seven to ten storeys
+  - each floor is let to small businesses unrelated to each other: bars, restaurants, shops, clinics
+  - a business on an upper floor needs a big glowing sign to draw people up from the street
+
+  The basis for the narrow building of bars and clubs: eight storeys, with a sign for each floor up the side.
+- [Nagoya City: signs projecting over roads (Japanese)](https://www.city.nagoya.jp/kurashi/douro/1014724/1014727.html) and [Yokohama City: signs projecting over roads (Japanese)](https://www.city.yokohama.lg.jp/kurashi/machizukuri-kankyo/doro/kanri_senyo/senyo/tukidasikanban.html). From a search summary only, which also drew on other cities' rules. A sign that sticks out over a public road:
+  - needs a permit to occupy the road
+  - may stick out about 1 m at most beyond the road's edge
+  - must have its bottom edge at least 2.5 m above a pavement, or 4.5 m above a carriageway
+
+  The buildings' blade signs stick out 1 m from the wall, and the lowest starts more than 4 m up.
+- [The Japan Times: your home may be your castle, but not in a condo](https://japantimes.co.jp/community/2015/08/01/how-tos/home-may-castle-not). From search snippets only:
+  - in Japanese condominiums the balconies count as shared space, because residents can escape along them from one floor to another
+  - the air conditioners' outdoor units have to go in set places
+  - frosted or pebbled window glass is everywhere in older blocks
+
+  The basis for the block of flats' balconies along the road.
+- [Iwasaki Electric: road lighting design data (PDF, Japanese)](https://www.iwasaki.co.jp/documents/jp/lighting/support/tech-data/plan/road.pdf). From a search summary only: Japanese roads are mostly lit by lamps on poles, about 8 to 12 m above the ground. The street lamp is drawn about 10 m tall.
+- [MLIT Civil Aviation Bureau: maintaining aviation obstruction lights and markings (PDF, Japanese)](https://www.cab.mlit.go.jp/wcab/file/OBL_maintenance.pdf) and [an MLIT report on aviation obstruction lights (PDF, Japanese)](https://www.mlit.go.jp/chosahokoku/obl/images/houkoku.pdf). From a search summary only, which doesn't make clear which document each point came from:
+  - buildings and towers 60 m or more above the ground must carry aviation obstruction lights or daytime markings
+  - since 1960, those markings have been red and white paint in alternating bands
+  - owners must repaint the bands when they fade
+
+  The basis for the pylon's height of 60 m, its red and white bands and its red lights.
+- [Kita-Iwaki powerline (Wikipedia)](https://en.wikipedia.org/wiki/Kita-Iwaki_powerline) and [TEPCO: Power transmission lines](https://www.tepco.co.jp/en/pg/supply/facility/power-e.html). From search snippets only: the 500 kV Kita-Iwaki line, which carries two circuits, is strung on lattice towers typically 108 m tall, and TEPCO's tallest tower stands 149 m. Neither gives a typical height for smaller lines, so the pylon is drawn 60 m tall, the height at which it needs the aircraft markings.
+- [Windmills of Japan (windmillworld)](https://windmillworld.com/world/japan.htm). From search snippets only: De Liefde, the Dutch windmill in Sakura Furusato Square in Chiba, has a tower 15.6 m tall and sails 27.5 m across. Other results in the same search said it was made in the Netherlands and put up in 1994. The windmill is drawn a little smaller, its sails 25 m across.
+- Listings of beach umbrellas for sale, such as [one 5.5 ft across](https://www.kohls.com/product/prd-3887772/picnic-time-55-ft-portable-beach-umbrella.jsp) and [one 7.5 ft across](https://homedepot.com/p/CorLiving-7-5-ft-Steel-Beach-Umbrella-in-Red-PPU-680-U/316969716). From a search summary only, of retailers' listings rather than any standard: most beach umbrellas are about 1.7 to 2.3 m across and 2.0 to 2.2 m tall. The umbrella is drawn 2.2 m across and about 2.3 m tall.

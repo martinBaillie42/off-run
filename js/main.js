@@ -284,6 +284,17 @@ function addGoreSprite(i, key, gf) {
   seg.sprites.push({ s: goreSprites.get(key), offset: 0, gf, key });
 }
 
+// Whether a sprite with this key stands on this side of the road within gap segments of i.
+function spriteNear(i, key, side, gap) {
+  for (let j = Math.max(0, i - gap); j <= i + gap && j < segments.length; j++) {
+    if (segments[j].sprites.some((sp) => sp.key === key && Math.sign(sp.offset) === side)) return true;
+  }
+  return false;
+}
+// The biggest scenery stands only one every so many segments along each side of the road, so
+// they don't crowd together: pylons are 60 m tall, and a windmill's sails are 25 m across.
+const GAP = { pylon: 150, windmill: 90 };
+
 function decorate(from, to, themeIdx, densMul, seed) {
   const T = THEMES[themeIdx];
   const r = rng(seed);
@@ -299,11 +310,15 @@ function decorate(from, to, themeIdx, densMul, seed) {
       if (r() > T.density * densMul) continue;
       const type = pick();
       let off;
-      if (type === 'building') off = 1.35 + r() * 0.5;
+      if (type === 'building') off = 1.0 + r() * 0.4; // their fronts 5 to 7 m back from the road
       else if (type === 'lamp') off = 1.12;
       else if (type === 'billboard') off = 1.3 + r() * 0.6;
+      else if (type === 'pylon') off = 2.4 + r() * 0.6;
+      else if (type === 'windmill') off = 1.9 + r() * 1.4;
       else off = 1.2 + r() * 2.2;
-      addSprite(i + Math.floor(r() * 3), variantKey(type, r), side * off);
+      const at = i + Math.floor(r() * 3), key = variantKey(type, r);
+      if (GAP[type] && spriteNear(at, key, side, GAP[type])) continue;
+      addSprite(at, key, side * off);
     }
   }
 }
@@ -1320,7 +1335,8 @@ function update(dt) {
   for (const s of seg.sprites) {
     if (!s.s.cw || s.span || (s.gf !== undefined && !hasGore(seg))) continue;
     const sw = (s.s.ww / ROAD_W) * s.s.cw;
-    const sx = sprX(seg, s) + (s.s.anchor + 0.5) * (s.s.ww / ROAD_W);
+    // what you'd hit is in the middle of the sprite unless it says otherwise (hx)
+    const sx = sprX(seg, s) + (s.s.anchor + (s.s.hx ?? 0.5)) * (s.s.ww / ROAD_W);
     if (overlap(playerX, PLAYER_W, sx, sw)) {
       if (speed > MAX * 0.45 && crashTimer <= 0) {
         crashTimer = 1.3;

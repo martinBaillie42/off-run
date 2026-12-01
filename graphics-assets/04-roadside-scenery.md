@@ -24,12 +24,32 @@ They're lit from the upper left in every region. Like the other roadside sprites
 - [ ] Lava rock, 2 variants (`drawRock(…, true)`, seeds 3–4)
 
 ### Buildings and structures
-- [ ] City building, 6 variants (`drawBuilding`, seeds 0–5)
-- [ ] Street lamp, magenta neon (`drawLamp('#ff2bd6')`)
-- [ ] Street lamp, cyan neon (`drawLamp('#2ae8ff')`)
-- [ ] Power pylon (`drawPylon`)
-- [ ] Windmill (`drawWindmill`)
-- [ ] Beach umbrella, 3 variants (`drawUmbrella`)
+
+Finished like the plants (`inkFinish`) and drawn to real size, to sit with the MF Ghost look (see [Style references](style-references.md)). The buildings and pylons only stand in regions at night, so they're painted as they look then.
+
+- **Buildings:** the walls sink into the night's violet (`nightTones`). The windows are lit warm, cool, pink, violet or a television's blue (`LIGHTS`), and glass that isn't lit is dark with the sky in it (`NIGHT_GLASS`).
+- **Signs:** mostly in katakana, as on a Japanese city's streets of bars and shops, and a few in Latin letters (GAME, HOTEL). The katakana are drawn as strokes (`KANA`, `kanaStrokes`), so they don't need a font with Japanese in it. Writing across a face reads left to right on either side of the road (`K.lr`).
+- **Glows:** windows and signs glow by `softGlows`, a cheaper way to do it than `bloom` on a sprite this big.
+- **Pylons:** they stand dark against the glowing horizon, which lights their edges.
+
+Buildings and lamps face the road: a building shows its face along the road in perspective, and a lamp's arm reaches out over the road. So each is drawn once for each side (`getSprite(key, side)`), with the light still from the upper left. The biggest pieces are spaced out along each side of the road (`GAP` in `js/main.js`): pylons at least 150 segments apart (about 64 m), windmills at least 90 (about 38 m).
+
+Helpers: `lifeSize` (real size), `quadPath` and `fillAt` (faces), `boxSign` and `neonText` (signs), `softGlows` (glows on a big sprite), and `clothTones` (dyed cloth, for the umbrellas).
+
+The game doesn't darken roadside sprites at night or in the rain. That's why the buildings and pylons are painted dark already, while the lamps, windmill and umbrellas are lit as by day.
+
+- [x] City building, 6 variants (`drawBuilding`, seeds 0–5; each drawn by its entry in `TOWERS`), 13 to 35 m tall, with aerials, air conditioners and water tanks on the roofs and fronts:
+  - a narrow building of small bars and clubs, their signs stacked up the side (カラオケ, スナック, バー and others)
+  - an office block, bands of windows between aluminium spandrels, its lit floors in cool fluorescent light
+  - a ramen shop with two floors of flats over it, red paper lanterns either side of the door under its sign (ラーメン), and an indigo curtain over the door
+  - a block of flats, balconies along the road behind frosted glass rails
+  - a games arcade, GAME in neon across the front with running lights round it, a screen along the road, and a bright way in
+  - a tall, thin hotel, most of its rooms lit, HOTEL down a red sign at the corner and ホテル on the roof
+- [x] Street lamp, magenta neon (`drawLamp('#ff2bd6')`): a tapered galvanised pole about 10 m tall, bending over at the top into an arm that reaches out over the road to a slim LED lantern. The lens, its bloom and a faint cone of light below it take the neon colour.
+- [x] Street lamp, cyan neon (`drawLamp('#2ae8ff')`): the same in cyan
+- [x] Power pylon (`drawPylon`): a lattice steel tower 60 m tall, like those that carry Japan's high-voltage lines. It has three crossarms a side for two circuits and a peak for the earth wires, and is banded red and white for aircraft, with red warning lights on top and halfway up.
+- [x] Windmill (`drawWindmill`): a Dutch stage mill like those built in Japan's flower parks. A brick base carries a stage round its waist, and a thatched octagonal body tapers up to a boat-shaped cap. It has four lattice sails 12.6 m long, their cloths furled.
+- [x] Beach umbrella, 3 variants (`drawUmbrella`): a canopy 2.2 m across, in eight panels of red and white, blue and white, or yellow and orange, as on a Japanese beach in summer. It has a scalloped valance and a leaning pole, and is seen almost from the side as a shallow dome. The dyed cloth turns warmer in the sun rather than paler (`clothTones`), so the red stays red.
 
 ### Billboards (`drawBillboard`)
 - [ ] OFF-RUN
