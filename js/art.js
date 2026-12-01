@@ -151,121 +151,6 @@ for (const t of THEMES) {
 
 const cache = new Map();
 
-function leaf(g, x, y, ang, len, droop, col, col2) {
-  const ex = x + Math.cos(ang) * len;
-  const ey = y + Math.sin(ang) * len * 0.6 + droop;
-  const mx = x + Math.cos(ang) * len * 0.5;
-  const my = y + Math.sin(ang) * len * 0.6 - 10;
-  g.strokeStyle = col;
-  g.lineWidth = 9;
-  g.beginPath();
-  g.moveTo(x, y);
-  g.quadraticCurveTo(mx, my, ex, ey);
-  g.stroke();
-  g.lineWidth = 2;
-  for (let i = 1; i < 9; i++) {
-    const t = i / 9;
-    const px = (1 - t) * (1 - t) * x + 2 * (1 - t) * t * mx + t * t * ex;
-    const py = (1 - t) * (1 - t) * y + 2 * (1 - t) * t * my + t * t * ey;
-    g.beginPath();
-    g.moveTo(px, py);
-    g.lineTo(px + Math.cos(ang) * 6, py + 11 - t * 4);
-    g.stroke();
-  }
-  g.strokeStyle = col2;
-  g.lineWidth = 3;
-  g.beginPath();
-  g.moveTo(x, y);
-  g.quadraticCurveTo(mx, my - 2, ex, ey);
-  g.stroke();
-}
-
-function drawPalm() {
-  const [c, g] = canvas(150, 230);
-  g.lineCap = 'round';
-  let tx = 0, ty = 0;
-  for (let i = 0; i <= 22; i++) {
-    const t = i / 22;
-    const x = 70 + 22 * t * t;
-    const y = 226 - 180 * t;
-    g.fillStyle = i % 2 ? '#7a4e2c' : '#9a6a3e';
-    g.beginPath();
-    g.ellipse(x, y, 9 - 4 * t, 6, 0, 0, TAU);
-    g.fill();
-    tx = x; ty = y;
-  }
-  const angs = [-3.0, -2.5, -2.05, -1.2, -0.65, -0.15, 0.25];
-  for (const a of angs) leaf(g, tx, ty, a, 62, 22, '#1f7a3a', '#5fd36a');
-  g.fillStyle = '#5a3a1a';
-  for (const [dx, dy] of [[-4, 6], [4, 7], [0, 10]]) {
-    g.beginPath();
-    g.arc(tx + dx, ty + dy, 4, 0, TAU);
-    g.fill();
-  }
-  return { img: c, ww: 1500, cw: 0.22 };
-}
-
-function drawPine(snow) {
-  const [c, g] = canvas(120, 220);
-  g.fillStyle = '#5a3a22';
-  g.fillRect(53, 170, 14, 50);
-  const tiers = 4;
-  for (let i = 0; i < tiers; i++) {
-    const top = 6 + i * 38;
-    const bot = top + 70;
-    const w = 22 + i * 12;
-    g.fillStyle = snow ? '#2f5f4f' : '#1e5a32';
-    g.beginPath();
-    g.moveTo(60, top);
-    g.lineTo(60 + w, bot);
-    g.lineTo(60 - w, bot);
-    g.fill();
-    g.fillStyle = snow ? '#3d7563' : '#2c7a42';
-    g.beginPath();
-    g.moveTo(60, top);
-    g.lineTo(60, bot);
-    g.lineTo(60 - w, bot);
-    g.fill();
-    if (snow) {
-      g.fillStyle = '#ffffff';
-      g.beginPath();
-      g.moveTo(60, top);
-      g.lineTo(60 + w * 0.45, top + 30);
-      g.lineTo(60 + w * 0.15, top + 26);
-      g.lineTo(60 - w * 0.1, top + 32);
-      g.lineTo(60 - w * 0.45, top + 30);
-      g.fill();
-      g.fillRect(60 - w, bot - 4, w * 2, 4);
-    }
-  }
-  return { img: c, ww: 1300, cw: 0.3 };
-}
-
-function drawCactus() {
-  const [c, g] = canvas(100, 180);
-  const col = '#3f9b4a', dark = '#2b7536';
-  const rr = (x, y, w, h) => {
-    g.beginPath();
-    g.roundRect(x, y, w, h, w / 2);
-    g.fill();
-  };
-  g.fillStyle = col;
-  rr(38, 10, 24, 170);
-  rr(10, 50, 18, 60);
-  rr(10, 92, 40, 16);
-  rr(72, 30, 18, 70);
-  rr(50, 84, 40, 16);
-  g.strokeStyle = dark;
-  g.lineWidth = 2;
-  for (const x of [44, 50, 56]) {
-    g.beginPath();
-    g.moveTo(x, 18);
-    g.lineTo(x, 176);
-    g.stroke();
-  }
-  return { img: c, ww: 700, cw: 0.45 };
-}
-
 function drawRock(seed, lava) {
   const r = rng(seed);
   const [c, g] = canvas(140, 90);
@@ -303,57 +188,6 @@ function drawRock(seed, lava) {
     g.stroke();
   }
   return { img: c, ww: 1200, cw: 0.85 };
-}
-
-function drawBush(col = '#3c8d3f') {
-  const [c, g] = canvas(120, 70);
-  const blobs = [[30, 45, 26], [60, 35, 32], [92, 46, 24], [48, 52, 22], [76, 54, 22]];
-  g.fillStyle = shade(col, 0.7);
-  for (const [x, y, r] of blobs) {
-    g.beginPath();
-    g.arc(x, y + 4, r, 0, TAU);
-    g.fill();
-  }
-  g.fillStyle = col;
-  for (const [x, y, r] of blobs) {
-    g.beginPath();
-    g.arc(x - 2, y, r * 0.85, 0, TAU);
-    g.fill();
-  }
-  g.globalCompositeOperation = 'destination-out';
-  g.fillRect(0, 66, 120, 10);
-  return { img: c, ww: 900, cw: 0 };
-}
-
-function drawTree(col) {
-  const [c, g] = canvas(150, 210);
-  g.fillStyle = '#5b3a24';
-  g.beginPath();
-  g.moveTo(68, 210);
-  g.lineTo(82, 210);
-  g.lineTo(78, 110);
-  g.lineTo(72, 110);
-  g.fill();
-  const blobs = [[75, 70, 50], [40, 100, 36], [110, 100, 36], [55, 45, 34], [98, 50, 34], [75, 120, 34]];
-  g.fillStyle = shade(col, 0.68);
-  for (const [x, y, r] of blobs) {
-    g.beginPath();
-    g.arc(x, y + 6, r, 0, TAU);
-    g.fill();
-  }
-  g.fillStyle = col;
-  for (const [x, y, r] of blobs) {
-    g.beginPath();
-    g.arc(x - 3, y, r * 0.86, 0, TAU);
-    g.fill();
-  }
-  g.fillStyle = shade(col, 1.35);
-  for (const [x, y, r] of blobs.slice(0, 4)) {
-    g.beginPath();
-    g.arc(x - r * 0.35, y - r * 0.35, r * 0.3, 0, TAU);
-    g.fill();
-  }
-  return { img: c, ww: 1500, cw: 0.22 };
 }
 
 function drawBuilding(seed) {
@@ -460,45 +294,6 @@ function drawUmbrella(seed) {
   return { img: c, ww: 800, cw: 0.15 };
 }
 
-function drawDeadTree() {
-  const [c, g] = canvas(120, 180);
-  g.strokeStyle = '#3b2a20';
-  g.lineCap = 'round';
-  const br = (x, y, a, len, w) => {
-    if (w < 1.2) return;
-    const ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len;
-    g.lineWidth = w;
-    g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(ex, ey);
-    g.stroke();
-    br(ex, ey, a - 0.5, len * 0.7, w * 0.65);
-    br(ex, ey, a + 0.45, len * 0.65, w * 0.65);
-  };
-  br(60, 180, -Math.PI / 2, 60, 10);
-  return { img: c, ww: 1100, cw: 0.15 };
-}
-
-function drawWheat() {
-  const [c, g] = canvas(100, 60);
-  const r = rng(7);
-  for (let i = 0; i < 26; i++) {
-    const x = 6 + r() * 88;
-    const h = 30 + r() * 28;
-    g.strokeStyle = i % 2 ? '#c9952f' : '#e8c15a';
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(x, 60);
-    g.quadraticCurveTo(x + 4, 60 - h * 0.5, x + 6 * (r() - 0.3), 60 - h);
-    g.stroke();
-    g.fillStyle = '#f1d27a';
-    g.beginPath();
-    g.ellipse(x + 2, 62 - h, 2.5, 6, 0.2, 0, TAU);
-    g.fill();
-  }
-  return { img: c, ww: 900, cw: 0 };
-}
-
 function drawWindmill() {
   const [c, g] = canvas(180, 280);
   g.fillStyle = '#f2efe6';
@@ -535,9 +330,26 @@ function flip(img) {
   return c;
 }
 
+// Each sprite as drawn, shared by its right- and left-hand copies: every drawing is seeded, so
+// the two would come out the same, and drawing it once halves the time and memory it takes.
+const drawn = new Map();
+
 export function getSprite(key, side = 1) {
   const ck = key + (side < 0 ? '|L' : '');
   if (cache.has(ck)) return cache.get(ck);
+  let s = drawn.get(key);
+  if (!s) {
+    s = drawKey(key);
+    if (!s.mips) s = { ...s, img: fxSprite(s.img) }; // furniture brings its own finish
+    drawn.set(key, s);
+  }
+  s = { ...s, anchor: s.anchor ?? (side < 0 ? -1 : 0) };
+  if (side < 0 && s.flips) s = { ...s, img: flip(s.img) };
+  cache.set(ck, s);
+  return s;
+}
+
+function drawKey(key) {
   let s;
   const [type, a, b] = key.split(':');
   switch (type) {
@@ -563,17 +375,13 @@ export function getSprite(key, side = 1) {
     case 'windmill': s = drawWindmill(); break;
     default: s = drawBush('#ff00ff');
   }
-  if (!s.mips) s = { ...s, img: fxSprite(s.img) }; // furniture brings its own finish
-  if (s.anchor === undefined) s.anchor = side < 0 ? -1 : 0;
-  if (side < 0 && s.flips) s = { ...s, img: flip(s.img) };
-  cache.set(ck, s);
   return s;
 }
 
 // Forgets the fork signs and gantries drawn so far. Each names the places at its fork, so a long
 // session would otherwise keep every one it has passed.
 export function dropForkSigns() {
-  for (const k of cache.keys()) if (k.startsWith('sign:') || k.startsWith('gantry:')) cache.delete(k);
+  for (const m of [cache, drawn]) for (const k of m.keys()) if (k.startsWith('sign:') || k.startsWith('gantry:')) m.delete(k);
 }
 
 // Picks a concrete sprite key for a theme object type (adds variants).
@@ -3149,6 +2957,750 @@ function drawCushion() {
       }
     });
   return { ...inkFinish(W, H, 1000, { body, shadow, glow }, 1.5, 7, 6), cw: 0.85, anchor: -0.5 };
+}
+
+// ---------------------------------------------------------------------------
+// Roadside plants: palms, conifers, broadleaf trees, bushes, saguaros, dead trees and wheat,
+// painted the way anime backgrounds paint trees and finished like the course furniture
+// (inkFinish). Leaves come in clumps, each built up from the road's blue-grey shade to a lit
+// tone, the edge between light and shade as ragged as the leaves, sky caught along the tops and
+// a sliver of warm rim light down the side against the light. Lower clumps lie over the dark
+// undersides of the ones above, and those on the far side of a crown get less of the sun. Trunks,
+// limbs and cactus columns are lit as if round. Each plant is drawn to real size, PM units to the
+// metre, so it sits with the cars and the furniture.
+// ---------------------------------------------------------------------------
+
+const PM = 40; // units per metre
+const M_WW = 2000 / RU_M; // world units per metre
+const rgbCss = (c) => `rgb(${c.map((v) => Math.round(Math.max(0, Math.min(255, v)))).join(',')})`;
+// coolOf's blue-grey shade, on an [r, g, b] colour
+const coolRgb = ([r, g, b], k = 1) => [r * (1 - 0.36 * k), g * (1 - 0.34 * k), b * (1 - 0.18 * k) + 10 * k];
+
+// Paint tones for leaves, bark or a cactus, worked out from one colour: a lit tone and sky caught
+// by the leaves towards the light, the road's cool shade, a deep tone for gaps and lines, and the
+// warm rim light. soft lightens the shade (blossom lets the light through). back: a step darker,
+// for clumps behind others.
+function plantTones(col, soft = 0) {
+  const b = hex(col);
+  const [h, s, l] = rgb2hsl(b);
+  const hl = h > 0.12 && h < 0.45 ? h - 0.03 : h; // green leaves turn yellow-green in the sun
+  const lit = hsl2rgb([hl, Math.min(1, s * 1.1), l + (1 - l) * 0.3]);
+  const sky = mixRgb(hsl2rgb([hl, s * 0.85, l + (1 - l) * 0.5]), [205, 222, 255], 0.25);
+  const shade = mixRgb(coolRgb(b), b, soft);
+  const deep = mixRgb(coolRgb(hsl2rgb([h, s, l * (0.66 + soft * 0.3)]), 1.3), hex(CAR.ink), 0.3);
+  const rim = mixRgb(hex(CAR.rim), lit, 0.25);
+  const T = { face: col, lit: rgbCss(lit), sky: rgbCss(sky), shade: rgbCss(shade), deep: rgbCss(deep), rim: rgbCss(rim) };
+  T.back = { ...T, face: T.shade, lit: col, sky: rgbCss(mixRgb(b, sky, 0.35)), shade: rgbCss(mixRgb(shade, deep, 0.45)), rim: rgbCss(mixRgb(rim, shade, 0.45)) };
+  return T;
+}
+
+// Finishes a plant drawn in a Wm x Hm metre frame, the ground along its bottom, like the course
+// furniture. hit = how wide it is to run into, in metres (0: you drive through it); D = extra
+// detail, for small ones.
+function plant(Wm, Hm, hit, d, D = 1) {
+  return { ...inkFinish(Wm * PM, Hm * PM, Wm * M_WW, { ink: 0.9, ...d }, D, FPAD, 6), cw: hit / Wm };
+}
+
+// n + 1 points along the quadratic curve from p0 to p1, bent towards c.
+function bez(p0, c, p1, n = 10) {
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, u = 1 - t;
+    out.push([u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]]);
+  }
+  return out;
+}
+
+// The same centreline made crooked, wandering up to amp units to either side but keeping its ends.
+function crook(pts, amp, r) {
+  const n = pts.length - 1, f = 1.5 + r() * 2, ph = r() * TAU;
+  return pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], t = i / n;
+    const nx = a[1] - b[1], ny = b[0] - a[0], d = Math.hypot(nx, ny) || 1;
+    const k = amp * Math.sin(Math.PI * t) * Math.sin(t * f * Math.PI + ph);
+    return [p[0] + (nx / d) * k, p[1] + (ny / d) * k];
+  });
+}
+
+// The key light, from the upper left and in front, and the rim light, from behind on the right:
+// unit vectors, y down and z towards you.
+const KEY = [-0.48, -0.64, 0.6];
+const RIM = [0.9, -0.25, -0.35];
+
+// Where across something round, from u = -1 to 1 along its normal (nx, ny), light L falls
+// brighter than t: [u0, u1], or null.
+function litSpan(nx, ny, L, t) {
+  const A = nx * L[0] + ny * L[1], R = Math.hypot(A, L[2]);
+  if (t >= R) return null;
+  const f0 = Math.atan2(A, L[2]), d = Math.acos(t / R);
+  const lo = Math.max(-Math.PI / 2, f0 - d), hi = Math.min(Math.PI / 2, f0 + d);
+  return lo < hi ? [Math.sin(lo), Math.sin(hi)] : null;
+}
+
+// A trunk, limb or cactus column along a centreline of points, w(t, i) wide at point i (t from 0
+// at the start to 1 at the end), lit as if round: the face tone, a lit band where the key light
+// falls full on it, the cool shade on the side away from it, the warm rim light where the rim
+// light catches its edge, and a line in the deep tone down each side. Returns at(i, u), the point
+// across it at point i (u from -1 to 1), and at.lum(i, u), how brightly the key light falls there.
+function limb(g, pts, w, T, line = 0.6) {
+  const n = pts.length - 1;
+  const N = pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)];
+    const nx = a[1] - b[1], ny = b[0] - a[0], d = Math.hypot(nx, ny) || 1;
+    return [nx / d, ny / d];
+  });
+  const at = (i, u) => {
+    const k = (u * w(i / n, i)) / 2;
+    return [pts[i][0] + N[i][0] * k, pts[i][1] + N[i][1] * k];
+  };
+  at.lum = (i, u) => u * (N[i][0] * KEY[0] + N[i][1] * KEY[1]) + Math.sqrt(Math.max(0, 1 - u * u)) * KEY[2];
+  // fills from span(i)[0] across to span(i)[1], along each run of points that has a span
+  const band = (span, col) => {
+    g.fillStyle = col;
+    let run = [];
+    const flush = () => {
+      if (run.length > 1) {
+        g.beginPath();
+        for (const [i, u0] of run) g.lineTo(...at(i, u0));
+        for (let j = run.length - 1; j >= 0; j--) g.lineTo(...at(run[j][0], run[j][2]));
+        g.closePath();
+        g.fill();
+      }
+      run = [];
+    };
+    for (let i = 0; i <= n; i++) {
+      const s = span(i);
+      if (s && s[1] - s[0] > 0.004) run.push([i, s[0], s[1]]);
+      else flush();
+    }
+    flush();
+  };
+  const sh = (i) => litSpan(N[i][0], N[i][1], KEY, 0.49); // never null: the key light has z 0.6
+  const li = (i) => litSpan(N[i][0], N[i][1], KEY, 0.72);
+  const rm = (i) => litSpan(N[i][0], N[i][1], RIM, 0.38);
+  band(() => [-1, 1], T.face);
+  band((i) => [-1, sh(i)[0]], T.shade);
+  band((i) => [sh(i)[1], 1], T.shade);
+  band((i) => li(i) && [Math.max(-0.84, li(i)[0]), Math.min(0.84, li(i)[1])], T.lit);
+  band((i) => rm(i) && [Math.max(-0.93, rm(i)[0]), Math.min(0.93, rm(i)[1])], T.rim);
+  if (line) {
+    g.strokeStyle = T.deep;
+    g.lineWidth = line;
+    for (const u of [-1, 1]) {
+      g.beginPath();
+      for (let i = 0; i <= n; i++) g.lineTo(...at(i, u));
+      g.stroke();
+    }
+  }
+  return at;
+}
+
+// The shapes of a clump of leaves: each lobe [x, y, r] (units) as a circle, and a fringe of leaf
+// shapes about f long round its edge, pointing out, so its outline reads as leaves. Each shape is
+// [x, y, rx, ry, angle] with its lobe's centre and radius after it, so the clump can be shifted
+// and shrunk lobe by lobe.
+function leafy(lobes, f, r) {
+  const out = [];
+  for (const [x, y, R] of lobes) {
+    out.push([x, y, R * 0.9, R * 0.9, 0, x, y, R]);
+    const n = Math.max(6, Math.round((TAU * R) / f));
+    const a0 = r() * TAU;
+    for (let i = 0; i < n; i++) {
+      const a = a0 + ((i + (r() - 0.5) * 0.6) / n) * TAU, fr = f * (0.34 + r() * 0.3);
+      const d = R - fr * (0.25 + r() * 0.5);
+      out.push([x + Math.cos(a) * d, y + Math.sin(a) * d, fr * 1.35, fr * 0.7, a + (r() - 0.5) * 0.7, x, y, R]);
+    }
+  }
+  return out;
+}
+
+// The path of a clump (shapes from leafy), each lobe shifted by (dx, dy) times its radius and
+// shrunk to k, and each shape grown by grow units.
+function massPath(g, C, dx = 0, dy = 0, k = 1, grow = 0) {
+  g.beginPath();
+  for (const [x, y, rx, ry, a, cx, cy, R] of C) {
+    const px = cx + (x - cx) * k + dx * R, py = cy + (y - cy) * k + dy * R, ax = rx * k + grow;
+    g.moveTo(px + Math.cos(a) * ax, py + Math.sin(a) * ax);
+    g.ellipse(px, py, ax, ry * k + grow, a, 0, TAU);
+  }
+}
+
+// Paints a clump of leaves from the cool shade up to the light: a line in the deep tone round
+// it, the shade with a sliver of warm rim light down its right-hand edges, the face and lit tones
+// on each lobe shifted towards the light (so the edge between light and shade is as ragged as the
+// leaves), and sky caught by the leaves along the tops. light, from 0 to 1, is how much of the
+// sun reaches it: less on the far side of a crown and underneath.
+function leafMass(g, C, T, line = 1, light = 1) {
+  massPath(g, C, 0, 0, 1, line);
+  g.fillStyle = T.deep;
+  g.fill();
+  g.save();
+  massPath(g, C);
+  g.clip();
+  g.fillStyle = T.rim;
+  g.fill();
+  g.translate(-1.6, 0.5);
+  massPath(g, C);
+  g.fillStyle = T.shade;
+  g.fill();
+  g.translate(1.6, -0.5);
+  const mf = 0.27 + 0.45 * (1 - light), ml = 0.6 + 0.55 * (1 - light);
+  massPath(g, C, -0.6 * mf, -0.8 * mf, 0.86);
+  g.fillStyle = T.face;
+  g.fill();
+  massPath(g, C, -0.6 * ml, -0.8 * ml, 0.62);
+  g.fillStyle = T.lit;
+  g.fill();
+  if (light > 0.35) {
+    const lobes = C.filter(([x, y, , , , cx, cy]) => x === cx && y === cy);
+    const open = (px, py) => !lobes.some(([cx, cy, , , , , , R]) => Math.hypot(px - cx, py - cy) < R * 0.97);
+    g.strokeStyle = T.sky;
+    for (const [x, y, rx, ry, a, cx, cy, R] of C) {
+      if (x === cx && y === cy) continue;
+      const b = Math.atan2(y - cy, x - cx);
+      if (b < -2.8 || b > -1.0 || !open(cx + Math.cos(b) * (R + rx * 0.5), cy + Math.sin(b) * (R + rx * 0.5))) continue;
+      const lw = ry * 0.42;
+      g.lineWidth = lw;
+      g.beginPath();
+      g.ellipse(x, y, rx - lw / 2, ry - lw / 2, a, -1.25, 1.25);
+      g.stroke();
+    }
+  }
+  g.restore();
+}
+
+// A feather palm frond from (x, y): its stalk sets off at angle a (radians, 0 = right) and bends
+// down by droop (radians) over its length (len units); the leaflets hang from it in a serrated
+// blade, lit along the stalk and darker towards their tips. back = in the shade of the crown.
+function frond(g, x, y, a, len, droop, T, back = false) {
+  const sd = Math.cos(a) >= -0.05 ? 1 : -1;
+  const c = [x + Math.cos(a) * len * 0.5, y + Math.sin(a) * len * 0.5];
+  const e = [c[0] + Math.cos(a + droop * sd) * len * 0.5, c[1] + Math.sin(a + droop * sd) * len * 0.5];
+  const R = bez([x, y], c, e, 20), n = R.length - 1, i0 = 3;
+  const lf = []; // [point on the stalk, direction the leaflet hangs, length]
+  for (let i = i0; i <= n; i++) {
+    const o = R[i - 1], q = R[Math.min(n, i + 1)];
+    let tx = q[0] - o[0], ty = q[1] - o[1];
+    const tl = Math.hypot(tx, ty) || 1;
+    tx /= tl;
+    ty /= tl;
+    const nx = ty > 0 ? ty : -ty, ny = ty > 0 ? -tx : tx; // the normal on the lower side
+    const s = ny < 0 ? -1 : 1;
+    const dx = nx * s * 0.55 + tx * 0.35, dy = ny * s * 0.55 + ty * 0.35 + 0.6, dl = Math.hypot(dx, dy);
+    const t = (i - i0) / (n - i0);
+    lf.push([R[i], dx / dl, dy / dl, len * 0.26 * Math.pow(Math.sin(Math.PI * (0.08 + t * 0.9)), 0.7)]);
+  }
+  const blade = (k = 1) => {
+    g.beginPath();
+    for (let i = i0; i <= n; i++) g.lineTo(R[i][0], R[i][1]);
+    for (let j = lf.length - 1; j >= 0; j--) {
+      const [p, dx, dy, L] = lf[j];
+      g.lineTo(p[0] + dx * L * k, p[1] + dy * L * k);
+      if (j > 0 && k === 1) {
+        const [p2, dx2, dy2, L2] = lf[j - 1], ml = (L + L2) * 0.21;
+        g.lineTo((p[0] + p2[0]) / 2 + ((dx + dx2) / 2) * ml, (p[1] + p2[1]) / 2 + ((dy + dy2) / 2) * ml);
+      }
+    }
+    g.closePath();
+  };
+  const away = !back && Math.cos(a) > 0.3; // turned away from the light
+  const P = back ? T.back : T;
+  blade();
+  g.fillStyle = away ? P.shade : P.face;
+  g.fill();
+  g.save();
+  g.clip();
+  g.fillStyle = away ? P.face : P.lit;
+  blade(0.42);
+  g.fill();
+  // the gaps between the leaflets
+  g.strokeStyle = P.deep;
+  g.lineWidth = 0.7;
+  g.beginPath();
+  for (let j = 1; j < lf.length; j++) {
+    const [p, dx, dy, L] = lf[j], [p2, dx2, dy2, L2] = lf[j - 1], ml = (L + L2) * 0.21;
+    const mx = (p[0] + p2[0]) / 2, my = (p[1] + p2[1]) / 2;
+    g.moveTo(mx, my);
+    g.lineTo(mx + ((dx + dx2) / 2) * ml, my + ((dy + dy2) / 2) * ml);
+  }
+  g.stroke();
+  g.restore();
+  blade();
+  g.strokeStyle = P.deep;
+  g.lineWidth = 0.6;
+  g.stroke();
+  // the stalk, catching the light
+  g.beginPath();
+  for (const p of R) g.lineTo(p[0], p[1]);
+  g.strokeStyle = P.deep;
+  g.lineWidth = 2.6;
+  g.stroke();
+  g.strokeStyle = back ? P.lit : away ? T.rim : T.sky;
+  g.lineWidth = 1.3;
+  g.stroke();
+}
+
+// Coconut palm, about 10 m tall: a ringed grey-brown trunk rising from a swollen base and leaning
+// over to a crown of arching feather fronds, with a bunch of coconuts under it and two dead fronds
+// hanging below.
+function drawPalm() {
+  const Wm = 7.6, Hm = 10.2, m = PM, W = Wm * m, H = Hm * m;
+  const X = (x) => W / 2 + x * m, Y = (y) => H - y * m;
+  const BARK = plantTones('#7b6a58'), LEAF = plantTones('#3f8b3b'), DRY = plantTones('#a08250'), NUT = plantTones('#86862f');
+  const top = [X(0.65), Y(8.5)];
+  const trunk = bez([X(0), Y(0)], [X(-0.3), Y(5)], top, 30);
+  const rad = Math.PI / 180;
+  // fronds: angle (degrees, 0 = right, -90 = up), length (m), droop (degrees)
+  const BACK = [[-60, 2.3, 40], [-122, 2.5, 40], [14, 2.8, 50], [166, 2.9, 50], [-90, 1.9, 30]];
+  const FRONT = [[-148, 3.3, 62], [-32, 3.2, 62], [-92, 2.1, 90], [176, 3.2, 55], [4, 3.1, 55], [128, 2.6, 30], [52, 2.5, 30], [96, 1.8, 10]];
+  const body = (g) => {
+    for (const [a, len] of [[104, 2.2], [80, 2.0]]) frond(g, top[0], top[1] + 0.25 * m, a * rad, len * m, 0.15, DRY, true);
+    const at = limb(g, trunk, (t) => (0.46 - 0.16 * t + 0.3 * Math.pow(1 - t, 12)) * m, BARK);
+    // rings round the trunk, each with a ridge catching the light above it
+    for (let i = 2; i < trunk.length - 1; i++) {
+      const [x0, y0] = at(i, -0.94), [x1, y1] = at(i, 0.94), [xm, ym] = at(i, 0);
+      g.strokeStyle = BARK.deep;
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.quadraticCurveTo(xm, ym + 3, x1, y1);
+      g.stroke();
+      const [a0, b0] = at(i, -0.76), [a1, b1] = at(i, -0.16);
+      g.strokeStyle = BARK.lit;
+      g.lineWidth = 0.6;
+      g.beginPath();
+      g.moveTo(a0, b0 - 1.3);
+      g.lineTo(a1, b1 - 0.5);
+      g.stroke();
+    }
+    for (const [a, len, d] of BACK) frond(g, top[0], top[1], a * rad, len * m, d * rad, LEAF, true);
+    for (const [dx, dy] of [[-0.24, 0.24], [0.2, 0.3], [-0.02, 0.42], [0.36, 0.14]]) {
+      const cx = top[0] + dx * m, cy = top[1] + dy * m, cr = 0.17 * m;
+      for (const [ox, oy, k, col] of [[0, 0, 1, NUT.deep], [0, 0, 0.92, NUT.shade], [-0.18, -0.18, 0.7, NUT.face], [-0.36, -0.36, 0.34, NUT.lit]]) {
+        g.fillStyle = col;
+        g.beginPath();
+        g.arc(cx + ox * cr, cy + oy * cr, cr * k, 0, TAU);
+        g.fill();
+      }
+    }
+    for (const [a, len, d] of FRONT) frond(g, top[0], top[1], a * rad, len * m, d * rad, LEAF);
+  };
+  const shadow = (g) => tShadow(g, X(0), H - 0.06 * m, 1.1 * m, 0.16 * m, 0.5);
+  return plant(Wm, Hm, 0.7, { body, shadow });
+}
+
+// One tier of a conifer, its top at (x, yt) and its bottom edge at yb (units), its boughs
+// reaching hwL to the left and hwR to the right and drooping dL and dR at their tips. The slopes
+// are edged with tufts of needles pointing out and down, and more hang from the bottom edge, all
+// at uneven spacings.
+function tierPts(x, yt, yb, hwL, hwR, dL, dR, r, m) {
+  const slope = (side, hw, drp) => {
+    const out = [[x, yt]], ty = yb + drp, len = Math.hypot(hw, ty - yt);
+    for (let t = 0; t < 1; ) {
+      t = Math.min(1, t + ((0.28 + r() * 0.3) * m) / len);
+      const bx = x + side * (hw * t + Math.sin(Math.PI * t) * 0.14 * m), by = yt + (ty - yt) * Math.pow(t, 0.9);
+      const tf = (0.1 + r() * 0.14) * m;
+      out.push([bx - side * 0.04 * m, by - 0.06 * m], [bx + side * tf * 0.6, by + tf]);
+    }
+    return out;
+  };
+  const right = slope(1, hwR, dR), left = slope(-1, hwL, dL), bottom = [];
+  for (let u = 0; ; ) {
+    u += ((0.22 + r() * 0.2) * m) / (hwL + hwR);
+    if (u > 0.96) break;
+    const bx = x + hwR - (hwL + hwR) * u, q = bx > x ? (bx - x) / hwR : (x - bx) / hwL;
+    const by = yb + (bx > x ? dR : dL) * q * q, tf = (0.12 + r() * 0.2) * m;
+    bottom.push([bx + 0.05 * m, by - 0.05 * m], [bx + (r() - 0.5) * 0.08 * m, by + tf]);
+  }
+  return { pts: [...right, ...bottom, ...left.slice().reverse()], left, bottom, x, yb, yt, hwL, hwR };
+}
+
+// Conifer, about 12 m tall, like the cedars along Hakone's old roads: a bare red-brown trunk
+// under a narrow cone of drooping boughs in uneven tiers, each edged with needle tufts, lit and
+// sky-lit on its upper left, in the cool shade beneath and down its far side, and shading the
+// tier below. Snowy: snow lies along the tops of the boughs, blue where the tier above shades
+// it, and has drifted round the foot.
+function drawPine(snow) {
+  const Wm = 6.0, Hm = 12.6, m = PM, W = Wm * m, H = Hm * m;
+  const X = (x) => W / 2 + x * m, Y = (y) => H - y * m;
+  const BARK = plantTones('#7b4b35'), LEAF = plantTones(snow ? '#2a5949' : '#2f6a40'), SNOW = plantTones('#eef3fb');
+  const r = rng(snow ? 29 : 17);
+  const tiers = [];
+  for (let i = 0, n = 10; i < n; i++) {
+    const t = i / (n - 1);
+    const yb = 1.9 + 8.7 * t, ht = 1.5 + 0.9 * (1 - t), hw = (0.36 + 2.45 * Math.pow(1 - t, 1.1)) * m;
+    const drop = () => (0.1 + r() * 0.22) * m * (0.4 + 0.6 * (1 - t));
+    tiers.push(tierPts(X((r() - 0.5) * 0.1), Y(yb + ht), Y(yb), hw * (0.86 + r() * 0.26), hw * (0.86 + r() * 0.26), drop(), drop(), r, m));
+  }
+  let g0 = null;
+  const poly = (pts, dx = 0, dy = 0) => {
+    g0.beginPath();
+    for (const [px, py] of pts) g0.lineTo(px + dx, py + dy);
+    g0.closePath();
+  };
+  const body = (g) => {
+    g0 = g;
+    const at = limb(g, bez([X(0), H], [X(0.04), Y(5)], [X(0), Y(11.5)], 12), (t) => (0.5 - 0.38 * t + 0.22 * Math.pow(1 - t, 14)) * m, BARK);
+    // fibrous bark down the bare foot of the trunk
+    g.strokeStyle = BARK.deep;
+    g.lineWidth = 0.7;
+    for (const u of [-0.5, 0.05, 0.45]) {
+      g.beginPath();
+      for (let i = 0; i <= 3; i++) g.lineTo(...at(i, u));
+      g.stroke();
+    }
+    // the snow on a tier: lying in shade, then in the light, then in full sun further left
+    const snowPath = (S, hw) => {
+      g.beginPath();
+      for (const [dx, dy] of [[0, 0], [-hw * 0.45, 0], [-hw * 0.85, -0.1 * m]]) {
+        S.forEach(([px, py], i) => (i ? g.lineTo : g.moveTo).call(g, px + dx, py + dy));
+        g.closePath();
+      }
+    };
+    let below = null;
+    for (const tier of tiers) {
+      const { pts, left, bottom, x, yb, yt, hwL, hwR } = tier, hw = (hwL + hwR) / 2;
+      // the tier's shadow on the boughs below, falling down and to the right, and blue where it
+      // falls on their snow
+      const cast = bottom.concat([[x - hwL, yb - 0.5 * m], [x + hwR, yb - 0.5 * m]]);
+      g.save();
+      g.globalCompositeOperation = 'source-atop';
+      g.globalAlpha = snow ? 0.38 : 0.5;
+      g.fillStyle = LEAF.deep;
+      poly(cast, 0.25 * m, 0.38 * m);
+      g.fill();
+      g.restore();
+      if (below?.S) {
+        g.save();
+        poly(below.pts);
+        g.clip();
+        snowPath(below.S, below.hw);
+        g.clip();
+        poly(cast, 0.25 * m, 0.38 * m);
+        g.fillStyle = SNOW.shade;
+        g.fill();
+        g.restore();
+      }
+      below = { pts, hw };
+      poly(pts);
+      g.strokeStyle = LEAF.deep;
+      g.lineWidth = 1.4;
+      g.stroke();
+      g.fillStyle = LEAF.rim;
+      g.fill();
+      g.save();
+      g.clip();
+      poly(pts, -1.6, 0.4);
+      g.fillStyle = LEAF.shade;
+      g.fill();
+      poly(pts, -hw * 0.45, -0.06 * m);
+      g.fillStyle = LEAF.face;
+      g.fill();
+      poly(pts, -hw * 0.85, -0.18 * m);
+      g.fillStyle = LEAF.lit;
+      g.fill();
+      // the undersides of the boughs along the bottom edge
+      g.beginPath();
+      for (const p of bottom) g.lineTo(p[0], p[1]);
+      for (let i = bottom.length - 1; i >= 0; i--) g.lineTo(bottom[i][0], bottom[i][1] - 0.3 * m);
+      g.fillStyle = LEAF.shade;
+      g.fill();
+      // sky caught by the needles along the upper slope
+      g.beginPath();
+      for (const p of left) g.lineTo(p[0], p[1]);
+      g.strokeStyle = LEAF.sky;
+      g.lineWidth = 0.14 * m;
+      g.stroke();
+      if (snow) {
+        // snow along the tops of the boughs (the tier above hides the rest), down to a lumpy line
+        // that comes lower out towards the tips, a different depth on each tier
+        const S = [[x + hwR + 9, yt - 9], [x - hwL - 9, yt - 9]];
+        const k = Math.max(4, Math.round((hwL + hwR) / (0.28 * m))), sc = 0.42 + r() * 0.2, st = 0.1 + r() * 0.1;
+        for (let i = 0; i <= k; i++) {
+          const u = -1 + (2 * i) / k, sx = x + u * ((u < 0 ? hwL : hwR) + 4), sy = yb - (sc - (sc - st) * u * u + (r() - 0.5) * 0.1) * m;
+          S.push([sx, sy - 0.04 * m], [sx + (hw / k) * 0.6, sy + (0.06 + r() * r() * 0.22) * m]);
+        }
+        poly(S);
+        g.fillStyle = SNOW.shade;
+        g.fill();
+        poly(S, -hw * 0.45, 0);
+        g.fillStyle = SNOW.face;
+        g.fill();
+        poly(S, -hw * 0.85, -0.1 * m);
+        g.fillStyle = '#ffffff';
+        g.fill();
+        below.S = S;
+      }
+      g.restore();
+    }
+    if (snow) {
+      // snow drifted round the foot of the trunk
+      g.beginPath();
+      g.ellipse(X(0.1), H, 1.0 * m, 0.34 * m, 0, Math.PI, TAU);
+      g.fillStyle = SNOW.shade;
+      g.fill();
+      g.beginPath();
+      g.ellipse(X(-0.1), H + 0.04 * m, 0.82 * m, 0.32 * m, 0, Math.PI, TAU);
+      g.fillStyle = SNOW.face;
+      g.fill();
+    }
+  };
+  const shadow = (g) => tShadow(g, X(0), H - 0.06 * m, 1.6 * m, 0.2 * m, 0.5);
+  return plant(Wm, Hm, 0.83, { body, shadow });
+}
+
+// Broadleaf tree, recoloured per region: maples and ginkgos in autumn, a lone tree in the fields
+// and, in pale pinks, cherries in blossom like the ones that line the Hakone Turnpike. A trunk
+// forks into limbs under a dome of leaf clumps, painted from the top down so each clump's lit top
+// lies against the shade under the one above; the limbs show in the gaps. Each colour gets its
+// own crown (seeded by the colour); blossom gets a cherry's dark, banded bark and a wider, lower
+// crown on longer, more crooked limbs.
+function drawTree(col) {
+  const [h, , l] = rgb2hsl(hex(col));
+  const blossom = l > 0.7 && (h > 0.8 || h < 0.03);
+  const Wm = blossom ? 8.8 : 7.8, Hm = blossom ? 7.4 : 8.4, m = PM, W = Wm * m, H = Hm * m;
+  const X = (x) => W / 2 + x * m, Y = (y) => H - y * m;
+  const LEAF = plantTones(col, blossom ? 0.4 : 0), BARK = plantTones(blossom ? '#5d4549' : '#6e4f39');
+  const r = rng(parseInt(col.slice(1), 16) * 7 + 1);
+  // the crown: clumps round an ellipse (metres), each lit by where it is on the crown
+  const cy = blossom ? 4.55 : 5.3, rx = Wm / 2 - 1.25, ry = blossom ? 1.7 : 2.05, fork = blossom ? 1.6 : 2.1;
+  const mass = ([u, v, rr]) => {
+    const x = u * rx + (r() - 0.5) * 0.4, y = cy + v * ry + (r() - 0.5) * 0.3;
+    const lobes = [[X(x), Y(y), rr * 0.62 * m]];
+    const k = 3 + Math.floor(r() * 3);
+    for (let i = 0; i < k; i++) {
+      const a = (i / k) * TAU + r() * 0.8;
+      lobes.push([X(x + Math.cos(a) * rr * 0.5), Y(y + Math.sin(a) * rr * 0.42), rr * (0.36 + r() * 0.14) * m]);
+    }
+    return { C: leafy(lobes, 0.3 * m, r), light: Math.max(0.05, Math.min(1, 0.55 - 0.4 * u + 0.45 * v)) };
+  };
+  // top first, so lower clumps lie over the ones above
+  const BACKM = [[0, 0.88, 1.1], [-0.6, 0.5, 1.2], [0.55, 0.55, 1.2], [-0.92, -0.15, 1.05], [0.92, -0.1, 1.05], [0.05, -0.3, 1.1]].map(mass);
+  const FRONTM = [[0, 0.82, 1.05], [-0.32, 0.38, 1.2], [0.36, 0.34, 1.2], [-0.95, 0.12, 0.95], [0.98, 0.05, 0.9], [0.02, -0.12, 1.0], [-0.66, -0.42, 1.15], [0.62, -0.46, 1.15]].map(mass);
+  // limbs from the fork: [end x, end y, width at the fork, bend x, bend y] (m)
+  const LIMBS = blossom
+    ? [[-3.0, 3.9, 0.24, -1.4, 2.4], [-1.1, 5.4, 0.22, -0.5, 3.4], [1.2, 5.3, 0.22, 0.5, 3.4], [3.1, 4.1, 0.24, 1.5, 2.5]]
+    : [[-2.0, 4.6, 0.28, -0.6, 3.3], [0.3, 6.4, 0.27, 0.1, 4.4], [1.9, 4.8, 0.27, 0.7, 3.4]];
+  const body = (g) => {
+    for (const { C, light } of BACKM) leafMass(g, C, LEAF.back, 1, light * 0.6);
+    for (const [ex, ey, w, bx, by] of LIMBS) {
+      const pts = crook(bez([X(0.05), Y(fork - 0.3)], [X(bx), Y(by)], [X(ex), Y(ey)], 12), (blossom ? 0.22 : 0.12) * m, r);
+      limb(g, pts, (t) => w * m * (1 - 0.6 * t), BARK, 0.5);
+      if (Math.abs(ex) > 1) {
+        // a side limb from just past halfway, reaching up and out
+        const [sx, sy] = pts[7], s = Math.sign(ex);
+        limb(g, crook(bez([sx, sy], [sx + s * 0.2 * m, sy - 0.7 * m], [sx + s * 0.5 * m, sy - 1.3 * m], 8), 0.08 * m, r), (t) => w * 0.5 * m * (1 - 0.6 * t), BARK, 0.5);
+      }
+    }
+    const at = limb(g, bez([X(0), H], [X(0.04), Y(fork * 0.5)], [X(0.05), Y(fork)], 6), (t) => (0.52 - 0.14 * t + 0.26 * Math.pow(1 - t, 10)) * m, BARK);
+    if (blossom) {
+      // the bands of pores across a cherry's bark
+      g.strokeStyle = BARK.sky;
+      g.lineWidth = 0.8;
+      for (const j of [1, 2, 3, 4]) {
+        g.beginPath();
+        g.moveTo(...at(j, -0.7));
+        g.lineTo(...at(j, 0.5));
+        g.stroke();
+      }
+    }
+    for (const { C, light } of FRONTM) leafMass(g, C, LEAF, 1, light);
+  };
+  const shadow = (g) => tShadow(g, X(0), H - 0.06 * m, 2.0 * m, 0.24 * m, 0.42);
+  return plant(Wm, Hm, 0.7, { body, shadow });
+}
+
+// Bush, about 1.4 m tall: a mound of leaf clumps, the one behind in the shade of the front.
+function drawBush(col = '#3c8d3f') {
+  const Wm = 2.6, Hm = 1.5, m = PM, W = Wm * m, H = Hm * m;
+  const X = (x) => W / 2 + x * m, Y = (y) => H - y * m;
+  const T = plantTones(col), r = rng(3);
+  const L = (lobes) => leafy(lobes.map(([x, y, rr]) => [X(x), Y(y), rr * m]), 0.22 * m, r);
+  const back = L([[-0.5, 0.9, 0.46], [0.2, 1.02, 0.44], [0.78, 0.78, 0.38]]);
+  const front = L([[-0.86, 0.36, 0.42], [-0.3, 0.56, 0.54], [0.42, 0.5, 0.52], [0.94, 0.3, 0.34]]);
+  const body = (g) => {
+    leafMass(g, back, T.back, 0.8, 0.6);
+    leafMass(g, front, T, 0.8, 0.85);
+  };
+  const shadow = (g) => tShadow(g, X(0), H - 0.04 * m, 1.35 * m, 0.14 * m, 0.55);
+  return plant(Wm, Hm, 0, { body, shadow }, 2);
+}
+
+// A saguaro column along pts (units), w across and rounded off at its end: ribs run along it,
+// each a groove a tone darker than the flesh round it with a ridge catching the light beside it.
+function column(g, pts, w, T) {
+  const n0 = pts.length - 1, [px, py] = pts[n0], [qx, qy] = pts[n0 - 1];
+  const dl = Math.hypot(px - qx, py - qy), ux = (px - qx) / dl, uy = (py - qy) / dl;
+  const P = pts.slice(), Wd = pts.map(() => w);
+  for (let k = 1; k <= 6; k++) {
+    const a = (k / 6) * (Math.PI / 2);
+    P.push([px + (ux * Math.sin(a) * w) / 2, py + (uy * Math.sin(a) * w) / 2]);
+    Wd.push(Math.max(0.5, w * Math.cos(a)));
+  }
+  const at = limb(g, P, (t, i) => Wd[i], T, 1.3);
+  g.lineCap = 'round';
+  for (let k = 1; k < 8; k++) {
+    const u = Math.sin(-Math.PI / 2 + (k / 8) * Math.PI), lw = 0.4 + 0.6 * Math.sqrt(1 - u * u);
+    for (let i = 0; i < P.length - 1; i++) {
+      const b = at.lum(i, u);
+      g.strokeStyle = b > 0.72 ? T.face : b > 0.49 ? T.shade : T.deep;
+      g.lineWidth = 1.3 * lw;
+      g.beginPath();
+      g.moveTo(...at(i, u));
+      g.lineTo(...at(i + 1, u));
+      g.stroke();
+      const s = at.lum(i, u - 0.1) > at.lum(i, u + 0.1) ? -0.13 : 0.13;
+      if (at.lum(i, u + s) > 0.62) {
+        g.strokeStyle = T.sky;
+        g.lineWidth = 0.8 * lw;
+        g.beginPath();
+        g.moveTo(...at(i, u + s));
+        g.lineTo(...at(i + 1, u + s));
+        g.stroke();
+      }
+    }
+  }
+}
+
+// Saguaro, about 7 m tall: a ribbed column with two arms that curve up from it.
+function drawCactus() {
+  const Wm = 3.2, Hm = 7.3, m = PM, W = Wm * m, H = Hm * m;
+  const X = (x) => W / 2 + x * m, Y = (y) => H - y * m;
+  const T = plantTones('#5b9650');
+  // an arm: out from the trunk at height y0, curving up at x1 to its top at y1 (metres)
+  const arm = (g, x1, y0, y1, w) => {
+    const s = Math.sign(x1), rE = 0.4, pts = [];
+    for (let i = 0; i <= 4; i++) pts.push([X((x1 - s * rE) * (i / 4)), Y(y0)]);
+    for (let i = 1; i <= 6; i++) {
+      const a = (i / 6) * (Math.PI / 2);
+      pts.push([X(x1 - s * rE + s * rE * Math.sin(a)), Y(y0 + rE - rE * Math.cos(a))]);
+    }
+    for (let i = 1; i <= 6; i++) pts.push([X(x1), Y(y0 + rE + (y1 - w / 2 - y0 - rE) * (i / 6))]);
+    column(g, pts, w * m, T);
+  };
+  const body = (g) => {
+    arm(g, -1.0, 2.7, 5.0, 0.44);
+    arm(g, 0.95, 3.5, 5.9, 0.42);
+    const pts = [];
+    for (let i = 0; i <= 12; i++) pts.push([X(0), Y(((7.1 - 0.32) * i) / 12)]);
+    column(g, pts, 0.64 * m, T);
+  };
+  const shadow = (g) => tShadow(g, X(0), H - 0.05 * m, 0.9 * m, 0.14 * m, 0.5);
+  return plant(Wm, Hm, 0.67, { body, shadow });
+}
+
+// Dead tree, about 6 m tall: a gnarled trunk splitting into bare, weathered limbs and twigs.
+function drawDeadTree() {
+  const Wm = 5.6, Hm = 6.6, m = PM, W = Wm * m, H = Hm * m;
+  const X = (x) => W / 2 + x * m;
+  const T = plantTones('#857870');
+  const body = (g) => {
+    const r = rng(5), twigs = [];
+    const grow = (x, y, a, len, w, depth, first) => {
+      const ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len, bend = (r() - 0.5) * 0.35 * len;
+      const cx = (x + ex) / 2 - Math.sin(a) * bend, cy = (y + ey) / 2 + Math.cos(a) * bend;
+      if (w < 2.4) twigs.push([x, y, cx, cy, ex, ey, w]);
+      else limb(g, bez([x, y], [cx, cy], [ex, ey], 6), first ? (t) => w * (1 - 0.35 * t) + 0.24 * m * Math.pow(1 - t, 8) : (t) => w * (1 - 0.35 * t), T, 0.5);
+      if (depth > 0) {
+        const sp = 0.4 + r() * 0.25;
+        grow(ex, ey, a - sp * (0.6 + r() * 0.6), len * (0.62 + r() * 0.15), w * 0.62, depth - 1);
+        grow(ex, ey, a + sp * (0.6 + r() * 0.6), len * (0.6 + r() * 0.15), w * 0.58, depth - 1);
+      }
+    };
+    grow(X(0), H, -Math.PI / 2 + 0.05, 2.0 * m, 0.42 * m, 5, true);
+    g.strokeStyle = T.shade;
+    g.lineCap = 'round';
+    for (const [x, y, cx, cy, ex, ey, w] of twigs) {
+      g.lineWidth = Math.max(0.9, w);
+      g.beginPath();
+      g.moveTo(x, y);
+      g.quadraticCurveTo(cx, cy, ex, ey);
+      g.stroke();
+    }
+  };
+  const shadow = (g) => tShadow(g, X(0), H - 0.05 * m, 0.9 * m, 0.13 * m, 0.5);
+  return plant(Wm, Hm, 0.35, { body, shadow });
+}
+
+// A patch of ripe wheat, about 1 m tall: stalks fanning out a little from the ground under a
+// crowd of slender golden ears, lit and sky-lit along the top on the side towards the light, in
+// the cool shade down among the stalks.
+function drawWheat() {
+  const Wm = 2.4, Hm = 1.25, m = PM, W = Wm * m, H = Hm * m;
+  const X = (x) => W / 2 + x * m, Y = (y) => H - y * m;
+  const T = plantTones('#d8a846');
+  const body = (g) => {
+    const r = rng(7);
+    const top = (x) => 0.86 + 0.06 * Math.sin(x * 4.3 + 0.5) + 0.04 * Math.sin(x * 11.3) - 0.26 * Math.pow(Math.abs(x) / 1.1, 2.5);
+    // a stalk from the ground up to an ear at (x, y) (metres): the ear a slender spike of grain,
+    // in face with lit down the side towards the light
+    const stalk = (x, y, P, face, lit) => {
+      const x0 = x * 0.6 + (r() - 0.5) * 0.1, a = Math.atan2(x - x0, y) * 1.3 + 0.1 + (r() - 0.5) * 0.35;
+      g.strokeStyle = face;
+      g.lineWidth = 1.3;
+      g.beginPath();
+      g.moveTo(X(x0), H);
+      g.quadraticCurveTo(X(x0 + (x - x0) * 0.25), Y(y * 0.5), X(x), Y(y));
+      g.stroke();
+      g.save();
+      g.translate(X(x), Y(y));
+      g.rotate(a);
+      const L = (0.1 + r() * 0.035) * m, w = 0.026 * m;
+      const spike = (k) => {
+        g.beginPath();
+        g.moveTo(0, k);
+        g.quadraticCurveTo(w * 1.6 + k, -L * 0.45, 0, -L - k * 1.5);
+        g.quadraticCurveTo(-w * 1.6 - k, -L * 0.45, 0, k);
+      };
+      spike(0.7);
+      g.fillStyle = P.deep;
+      g.fill();
+      spike(0);
+      g.fillStyle = face;
+      g.fill();
+      if (lit) {
+        g.clip();
+        g.translate(-w * 0.6, -w * 0.3);
+        spike(0);
+        g.fillStyle = lit;
+        g.fill();
+      }
+      g.restore();
+    };
+    // the stalks behind, in the shade of the rest
+    g.beginPath();
+    g.moveTo(X(-0.45), H);
+    for (let x = -0.72; x <= 0.7201; x += 0.035) g.lineTo(X(x), Y(top(x) * (0.84 + 0.06 * Math.sin(x * 37))));
+    g.lineTo(X(0.45), H);
+    g.closePath();
+    g.fillStyle = T.shade;
+    g.fill();
+    for (let i = 0; i < 28; i++) {
+      const x = -1.0 + 2.0 * r();
+      stalk(x, top(x) * (0.98 + r() * 0.06), T.back, T.back.face);
+    }
+    for (let i = 0; i < 26; i++) {
+      const x = -1.02 + 2.04 * r();
+      stalk(x, top(x) * (0.93 + r() * 0.06), T, T.face, x < 0.4 ? T.lit : null);
+    }
+    // the cool shade down among the stalks
+    g.save();
+    g.beginPath();
+    g.moveTo(X(-0.6), H);
+    for (let x = -0.6; x <= 0.6001; x += 0.04) g.lineTo(X(x), Y(0.16 + (x > 0.3 ? (x - 0.3) * 0.4 : 0) + r() * 0.14));
+    g.lineTo(X(0.6), H);
+    g.closePath();
+    g.fillStyle = T.shade;
+    g.globalAlpha = 0.8;
+    g.fill();
+    g.restore();
+    for (let i = 0; i < 22; i++) {
+      const x = -0.98 + 1.96 * r(), far = x > 0.5;
+      stalk(x, top(x) * (0.86 + r() * 0.06), T, far ? T.face : T.lit, far ? T.rim : T.sky);
+    }
+  };
+  const shadow = (g) => tShadow(g, X(0), H - 0.03 * m, 1.1 * m, 0.1 * m, 0.45);
+  return plant(Wm, Hm, 0, { body, shadow, ink: 0.7 }, 2);
 }
 
 // ---------------------------------------------------------------------------
