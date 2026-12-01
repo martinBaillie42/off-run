@@ -272,7 +272,7 @@ function addSprite(i, key, offset) {
   const seg = segments[i];
   if (!seg) return;
   const side = offset < 0 ? -1 : 1;
-  seg.sprites.push({ s: getSprite(key, side), offset });
+  seg.sprites.push({ s: getSprite(key, side), offset, key });
 }
 
 // A sprite standing in the gore between the two branches of a fork, gf of the way across it.
@@ -281,7 +281,7 @@ function addGoreSprite(i, key, gf) {
   const seg = segments[i];
   if (!seg) return;
   if (!goreSprites.has(key)) goreSprites.set(key, { ...getSprite(key, 1), anchor: -0.5 });
-  seg.sprites.push({ s: goreSprites.get(key), offset: 0, gf });
+  seg.sprites.push({ s: goreSprites.get(key), offset: 0, gf, key });
 }
 
 function decorate(from, to, themeIdx, densMul, seed) {
@@ -388,9 +388,8 @@ function buildStage(st) {
     // overhead gantries: one panel over each set of lanes
     const n = nSide(segments[st.g0], 1);
     const frac = Math.ceil(n / 2) / n;
-    for (const i of [st.g0 - 90, st.g0 - 25]) {
-      segments[i].sprites.push({ s: getSprite(`gantry:${L}:${R}:${frac.toFixed(3)}`), offset: 0, span: true });
-    }
+    const gkey = `gantry:${L}:${R}:${frac.toFixed(3)}`;
+    for (const i of [st.g0 - 90, st.g0 - 25]) segments[i].sprites.push({ s: getSprite(gkey), offset: 0, span: true, key: gkey });
     setupFork(st, r);
   } else {
     for (let i = st.cp - leadin + 10; i < st.cp - 10; i += 30) {
@@ -2438,7 +2437,7 @@ function drawRain() {
     ctx.lineTo(x - 3, y + 14 * r[2]);
   }
   ctx.stroke();
-  if (Math.random() < 0.002) flash = 0.8;
+  if (state !== 'paused' && Math.random() < 0.002) flash = 0.8; // no lightning to freeze on the pause screen
 }
 
 function drawPlayer(pSeg) {
@@ -2795,5 +2794,6 @@ bindUI();
 toTitle();
 requestAnimationFrame(frame);
 
-// expose for debugging/tests
-window.__offrun = { get state() { return state; }, get cars() { return cars; }, get speed() { return speed; }, get position() { return position; }, get stages() { return stages; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get playerX() { return playerX; }, set playerX(v) { playerX = v; }, get turbo() { return turbo; }, get tilt() { return [tiltRaw, tiltSteer]; }, get horizon() { return [horizonAngle, horizonTarget, tiltListening, settings.tilt]; }, get wipeT() { return wipeT; }, segAt: (z) => findSegment(z), setRoad: (t) => { setRoad(0, segments.length, t, t); spawnTraffic(); }, setTheme: (t) => { for (const sg of segments) { sg.sprites.length = 0; sg.ta = sg.tb = t; } colorize(0, segments.length, t, t, 0, 1); decorate(0, segments.length, t, 1, 7); }, get pz() { return position + PLAYER_Z; }, set position(v) { position = v; } };
+// expose for debugging/tests (tools/shots.js uses these). Setting position jumps the camera: the
+// cars in between aren't driven through.
+window.__offrun = { get state() { return state; }, get cars() { return cars; }, get speed() { return speed; }, get position() { return position; }, get stages() { return stages; }, get segments() { return segments; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get playerX() { return playerX; }, set playerX(v) { playerX = v; }, get turbo() { return turbo; }, get tilt() { return [tiltRaw, tiltSteer]; }, get horizon() { return [horizonAngle, horizonTarget, tiltListening, settings.tilt]; }, get wipeT() { return wipeT; }, segAt: (z) => findSegment(z), setRoad: (t) => { setRoad(0, segments.length, t, t); spawnTraffic(); }, setTheme: (t) => { for (const sg of segments) { sg.sprites.length = 0; sg.ta = sg.tb = t; } colorize(0, segments.length, t, t, 0, 1); decorate(0, segments.length, t, 1, 7); }, get pz() { return position + PLAYER_Z; }, set position(v) { position = v; pzPrev = v + PLAYER_Z; } };
