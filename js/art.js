@@ -42,7 +42,7 @@ export function shade(h, k) {
 // ---------------------------------------------------------------------------
 
 export const THEMES = [
-  { name: 'SUNSET COAST', sky: ['#160b38', '#6b1d6e', '#ff8a5c'], sun: { c1: '#fff27a', c2: '#ff3d7f', r: 0.2, stripes: true },
+  { name: 'SUNSET COAST', sky: ['#160b38', '#6b1d6e', '#ff8a5c'], sun: { c1: '#fff27a', c2: '#ff3d7f', r: 0.2, stripes: true }, skyStyle: 'sunset',
     far: { style: 'mountains', color: '#4b2370', edge: '#ff6fb5' }, near: { style: 'hills', color: '#2a1748' },
     grass: ['#e8c27e', '#ddb46e'], water: { side: 1, c: ['#5b4bd1', '#5143be'] }, road: ['#4a4458', '#433e50'],
     verge: ['#c9ad7f', '#c2a576'], lane: '#ffffff', objects: [['palm', 6], ['umbrella', 1.2], ['billboard:day', 0.4]], density: 0.55 },
@@ -6797,15 +6797,21 @@ function makeLayerRaw(spec, seed) {
   return c;
 }
 
-// Sky gradient + celestial bodies into a canvas of the given size (horizon at the bottom).
+// ---------------------------------------------------------------------------
+// Skies
+// ---------------------------------------------------------------------------
+
+// Sky gradient + celestial bodies into a canvas of the given size in pixels (horizon at the
+// bottom). A region with a skyStyle gets its sky painted the way anime backgrounds paint one
+// (paintSky); the others still get a gradient with the sun, moon and stars on it, finished with
+// fxSky's clouds. A painted sky's canvas also carries its clouds on a layer of their own, as
+// clouds, so the game can run them on past the canvas's sides (fillSkyOverscan in js/main.js).
 export function drawSky(theme, w, h) {
-  const [c, g] = canvas(Math.max(1, w), Math.max(1, h), true);
-  const grad = g.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, theme.sky[0]);
-  grad.addColorStop(0.55, theme.sky[1]);
-  grad.addColorStop(1, theme.sky[2]);
-  g.fillStyle = grad;
-  g.fillRect(0, 0, w, h);
+  w = Math.max(1, w);
+  h = Math.max(1, h);
+  if (SKIES[theme.skyStyle]) return paintSky(theme, w, h);
+  const [c, g] = canvas(w, h, true);
+  skyBase(g, theme, w, h);
   const r = rng(99);
   if (theme.stars) {
     const n = Math.floor(w * h * 0.0009 * theme.stars);
@@ -6872,6 +6878,389 @@ export function drawSky(theme, w, h) {
     g.drawImage(sc, sx - R - 1, sy - R - 1);
   }
   return fxSky(c, theme);
+}
+
+// Skies painted the way anime backgrounds paint them: a soft gradient, as if airbrushed, and
+// clouds in flat tones with hard edges. So far only the sunset, over Sunset Coast. Its gradient
+// runs from the deep violet overhead through magenta and coral down to the orange along the
+// horizon, and the sky glows warmest around the sun, which sits on the mountains' crest: the
+// region's striped retro sun, gold at the top and turning orange and pink toward the horizon, its
+// stripes thickening as they go down. The clouds are a deck of altocumulus seen in perspective,
+// broad overhead and flatter and closer together toward the horizon. The sun lights them from
+// below: violet bodies, undersides lit rose, orange and, nearest the sun, gold, and a pale rim
+// where the edge turned to the sun is thin. Clouds low down, level with the sun, are darker and
+// sink into the glow. Cirrus streaks higher up catch the light, and the first stars are out
+// overhead, the evening star brightest.
+//
+// Each style: grad, the gradient's stops top to bottom ([where, as a fraction of the sky's
+// height; colour, a recipe for skyStops]); sun, where its centre is (a fraction of the height
+// from the top) and its radius (a fraction of the height, but at most that fraction of the
+// width); stripes, the first gap through the sun (a fraction of the radius from its centre, up
+// negative), the step between gaps, the first gap's width and how much wider each is than the
+// last; glow, its colour's strength by the sun and its reach across and up (fractions of the
+// height); deck, the clouds (see skyClouds); cirrus, the streaks: from how far up the sky (a
+// fraction of the height above the horizon), how much of the sky they cover and how strong they
+// are; stars, how many to 10,000 square units of the darkest part of the sky.
+const SKIES = {
+  sunset: {
+    grad: [[0, 's0'], [0.16, 's01'], [0.31, 's1'], [0.43, 'magenta'], [0.54, 'coral'], [0.68, 's2'], [1, 's2']],
+    sun: { y: 0.5, r: 0.27, rw: 0.15 },
+    stripes: { from: -0.4, step: 0.15, gap: 0.03, grow: 1.32 },
+    glow: { k: 0.85, rx: 1.7, ry: 0.62 },
+    deck: { from: 0.34, top: 0.97, f: 2.1, stretch: 3.2, warp: 0.45, oct: 5, cover: -0.06, bank: 0.32, hole: 0.75, reach: 0.14, steps: 5, absorb: 1.6, lit: 0.48, rim: 0.9, brush: 0.14 },
+    cirrus: { from: 0.6, cover: 0.05, k: 0.6 },
+    stars: 5,
+  },
+};
+
+const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// The gradient's stops as [where, [r, g, b]], from the region's sky (s0 overhead, s1 its middle,
+// s2 the horizon) and its sun's pink (c2).
+function skyStops(theme) {
+  const [s0, s1, s2] = theme.sky.map(hex);
+  const S = SKIES[theme.skyStyle];
+  if (!S) return [[0, s0], [0.55, s1], [1, s2]];
+  const c2 = hex(theme.sun.c2);
+  const named = { s0, s1, s2, s01: mixRgb(s0, s1, 0.45), magenta: mixRgb(s1, c2, 0.55), coral: mixRgb(c2, s2, 0.55) };
+  return S.grad.map(([t, k]) => [t, named[k]]);
+}
+
+// The sky's colour on the gradient at y (pixels down a sky h tall).
+function skyAt(stops, y, h) {
+  const t = Math.max(0, Math.min(1, y / h));
+  let k = 1;
+  while (k < stops.length - 1 && stops[k][0] < t) k++;
+  const [t0, c0] = stops[k - 1], [t1, c1] = stops[k];
+  return mixRgb(c0, c1, t1 > t0 ? Math.max(0, Math.min(1, (t - t0) / (t1 - t0))) : 0);
+}
+
+// Where the sun is in a painted sky w by h, and its radius.
+function sunPlace(theme, w, h) {
+  const S = SKIES[theme.skyStyle].sun;
+  return { x: w / 2, y: h * S.y, r: Math.min(h * S.r, w * S.rw) };
+}
+
+// The sky's gradient, and for a painted sky the glow around the sun, from x0 to x1 across and
+// from y0 down to the horizon, where the sky's canvas spans 0 to w across and 0 to h down. The
+// game fills the screen beyond the sky's canvas with this when the scene is turned to stay level
+// with the real horizon (fillSkyOverscan in js/main.js), so x0 and y0 can be off the canvas.
+export function skyBase(g, theme, w, h, x0 = 0, y0 = 0, x1 = w) {
+  const grad = g.createLinearGradient(0, 0, 0, h);
+  for (const [t, col] of skyStops(theme)) grad.addColorStop(t, rgbCss(col));
+  g.fillStyle = grad;
+  g.fillRect(x0, y0, x1 - x0, h - y0);
+  const S = SKIES[theme.skyStyle];
+  if (!S) return;
+  // the glow around the sun, widest along the horizon: gold by the sun, through the sun's pink
+  // to nothing
+  const { x, y } = sunPlace(theme, w, h), G = S.glow, rx = G.rx * h, ry = G.ry * h;
+  const c1 = hex(theme.sun.c1), c2 = hex(theme.sun.c2), s2 = hex(theme.sky[2]);
+  const gl = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+  gl.addColorStop(0, rgbaCss(mixRgb(c1, s2, 0.3), G.k));
+  gl.addColorStop(0.22, rgbaCss(mixRgb(c1, s2, 0.62), G.k * 0.7));
+  gl.addColorStop(0.5, rgbaCss(mixRgb(s2, c2, 0.45), G.k * 0.32));
+  gl.addColorStop(1, rgbaCss(c2, 0));
+  g.save();
+  g.translate(x, y);
+  g.scale(rx, ry);
+  g.fillStyle = gl;
+  g.fillRect((x0 - x) / rx, (y0 - y) / ry, (x1 - x0) / rx, (h - y0) / ry);
+  g.restore();
+}
+
+const rgbaCss = (c, a) => `rgba(${c.map((v) => Math.round(Math.max(0, Math.min(255, v)))).join(',')},${a})`;
+
+function paintSky(theme, w, h) {
+  const S = SKIES[theme.skyStyle];
+  const [c, g] = canvas(w, h, true);
+  skyBase(g, theme, w, h);
+  const sun = sunPlace(theme, w, h);
+  skyStars(g, S, w, h, sun);
+  sunDisc(g, theme, S, sun);
+  c.clouds = skyClouds(g, theme, S, w, h, sun);
+  return c;
+}
+
+// The first stars, overhead where the sky is darkest and fading toward the glow, and the evening
+// star, brightest of them, up to the side of the sun (Venus is never far from it).
+function skyStars(g, S, w, h, sun) {
+  const u = RES, band = h * 0.3, r = rng(31);
+  const n = Math.round((S.stars * (w / u) * (band / u)) / 10000);
+  g.save();
+  g.fillStyle = '#fff6f0';
+  for (let i = 0; i < n; i++) {
+    const y = band * r() * r(), x = r() * w, big = r() < 0.2;
+    g.globalAlpha = (0.45 + 0.55 * r()) * (1 - y / band) ** 1.5;
+    g.beginPath();
+    g.arc(x, y, u * (big ? 0.85 : 0.55), 0, TAU);
+    g.fill();
+  }
+  // the evening star, with a glint
+  const vx = sun.x + Math.min(0.78 * h, 0.4 * w), vy = h * 0.12, vr = 3.4 * u;
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'lighter';
+  const gl = g.createRadialGradient(vx, vy, 0, vx, vy, vr * 1.6);
+  gl.addColorStop(0, 'rgba(255,240,230,0.5)');
+  gl.addColorStop(1, 'rgba(255,200,220,0)');
+  g.fillStyle = gl;
+  g.fillRect(vx - vr * 1.6, vy - vr * 1.6, vr * 3.2, vr * 3.2);
+  g.fillStyle = '#fff8f2';
+  g.beginPath();
+  for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+    g.moveTo(vx, vy);
+    g.lineTo(vx + (dx * vr - dy * 0.22 * u), vy + (dy * vr + dx * 0.22 * u));
+    g.lineTo(vx + (dx * vr + dy * 0.22 * u), vy + (dy * vr - dx * 0.22 * u));
+    g.closePath();
+  }
+  g.fill();
+  g.beginPath();
+  g.arc(vx, vy, 0.8 * u, 0, TAU);
+  g.fill();
+  g.restore();
+}
+
+// The sun: a bloom around it, then the disc, gold at the top and the sun's pink toward the
+// bottom, with the stripes cut through it so the glow behind shows.
+function sunDisc(g, theme, S, sun) {
+  const s = theme.sun, { x, y, r } = sun;
+  const c1 = hex(s.c1), c2 = hex(s.c2);
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  const bl = g.createRadialGradient(x, y, r * 0.85, x, y, r * 2.3);
+  bl.addColorStop(0, rgbaCss(mixRgb(c1, WHITE, 0.2), 0.6));
+  bl.addColorStop(0.3, rgbaCss(c1, 0.22));
+  bl.addColorStop(1, rgbaCss(c2, 0));
+  g.fillStyle = bl;
+  g.fillRect(x - r * 2.3, y - r * 2.3, r * 4.6, r * 4.6);
+  g.restore();
+  const o = 2, D = Math.ceil(2 * r + 2 * o);
+  const [sc, sg] = canvas(D, D, true);
+  const gr = sg.createLinearGradient(0, o, 0, o + 2 * r);
+  gr.addColorStop(0, rgbCss(mixRgb(c1, WHITE, 0.4)));
+  gr.addColorStop(0.28, rgbCss(c1));
+  gr.addColorStop(0.55, rgbCss(mixRgb(c1, c2, 0.45)));
+  gr.addColorStop(0.8, rgbCss(c2));
+  sg.fillStyle = gr;
+  sg.beginPath();
+  sg.arc(o + r, o + r, r, 0, TAU);
+  sg.fill();
+  if (s.stripes) {
+    const T = S.stripes;
+    sg.globalCompositeOperation = 'destination-out';
+    for (let at = T.from, gap = T.gap; at < 1; at += T.step, gap *= T.grow) sg.fillRect(0, o + r + at * r, D, gap * r);
+  }
+  g.drawImage(sc, x - r - o, y - r - o);
+}
+
+// The cloud deck and the cirrus, painted pixel by pixel onto a layer laid over the sky. The deck
+// is noise on a plane seen in perspective: each row of the sky shows the plane at a distance that
+// grows toward the horizon, so the clouds are broad overhead and flatter and closer together
+// lower down, and the finer octaves drop out where they'd be smaller than a pixel or two. deck:
+// from and top, how far up the sky it reaches (fractions of the height above the horizon); f,
+// its noise's scale; stretch, how much wider than deep its clouds are; warp, how much they're
+// skewed; oct, octaves; cover, more or less cloud; bank, how much that varies across the sky;
+// hole, how clear the sky is kept around the sun. The light on each cloud is how much cloud lies
+// between it and the sun: a march of steps toward the sun, reaching that fraction of the height
+// overhead and less lower down, absorbing by absorb. It's cut into flat tones, the body, the lit
+// underside (above lit) and the rim (above rim), their borders made ragged by brush as a
+// background painter's brush leaves them. The cirrus is the same kind of noise stretched far
+// wider, in patches.
+function skyClouds(g, theme, S, w, h, sun) {
+  const y1 = Math.min(h, Math.ceil(h * (1 - S.deck.from)));
+  if (y1 <= 0) return;
+  const grid = cloudGrid(S, w, h, y1, sun);
+  cloudLight(S.deck, h, sun, grid);
+  return paintClouds(g, theme, S, w, h, sun, y1, grid);
+}
+
+// The deck sinks toward the horizon without reaching it: at a height a above the horizon (a
+// fraction of the sky's), the deck is 1 / (a + DECK_NEAR) away. Below DECK_CLEAR there's no cloud
+// near enough to matter.
+const DECK_NEAR = 0.12, DECK_CLEAR = -0.3;
+
+// The deck's density (den, cloud above 0), the brush (jit) and the cirrus (cir) on a grid
+// interpolated to the pixels: a point to the unit down the sky and every two units across it,
+// where the clouds are drawn out anyway. lit is filled in by cloudLight.
+function cloudGrid(S, w, h, y1, sun) {
+  const D = S.deck, C = S.cirrus, u = RES, BIG = 1 << 20, salt = 977;
+  const ux = 2 * u, gw = Math.ceil(w / ux) + 2, gh = Math.ceil(y1 / u) + 2, N = gw * gh;
+  const den = new Float32Array(N), lit = new Float32Array(N).fill(1), jit = new Float32Array(N), cir = new Float32Array(N);
+  const A0 = DECK_NEAR, OUT = DECK_CLEAR, NMAX = 0.71, cx = w / 2, { x: sx, y: sy, r: sr } = sun;
+  const hkx = 1 / (sr * 1.9), hky = 1 / (sr * 1.5);
+  // The broad noise (the banks, the warp, the first two octaves and the cirrus) changes slowly
+  // across a row, so it's worked out every other point and filled in between.
+  const NL = (gw >> 1) + 2, lb = new Float32Array(NL), lw = new Float32Array(NL), ln = new Float32Array(NL);
+  const lp = new Float32Array(NL), ls = new Float32Array(NL);
+  for (let j = 0; j < gh; j++) {
+    const y = j * u, a = (h - y) / h, pp = Math.max(0.02, a + A0), V = 1 / pp, row = j * gw;
+    const prof = sstep(D.from, D.from + 0.14, a) * (1 - sstep(D.top - 0.16, D.top, a));
+    // the octaves this row shows: none finer than 2.5 pixels down the sky
+    const vv = V * D.f * D.stretch, vpx = (pp * pp * h) / (D.f * D.stretch);
+    let oct = 0, norm = 0;
+    while (oct < D.oct && vpx / (1 << oct) >= 2.5 * u) norm += 0.5 ** oct++;
+    const rest = oct > 2 ? (NMAX * (norm - 1.5)) / norm : 0; // the most the octaves after two can add
+    const hy = (y - sy) * hky, cirA = sstep(C.from, C.from + 0.1, a) * (1 - sstep(0.92, 1, a));
+    const base = D.cover - 0.9 * (1 - prof);
+    const deck = oct > 0 && base + D.bank * NMAX + NMAX >= OUT;
+    if (!deck && !(cirA > 0)) {
+      den.fill(OUT, row, row + gw); // clear sky whatever the noise
+      continue;
+    }
+    for (let m = 0; m < NL; m++) {
+      const U = (m * 2 * ux - cx) / h / pp;
+      lb[m] = tnoise(U * 0.8 + 3.7, 0.5, BIG, salt + 20);
+      if (deck) {
+        const uu = U * D.f, wp = D.warp * tnoise(uu * 0.5, vv * 0.5, BIG, salt);
+        lw[m] = wp;
+        ln[m] = tnoise(uu + wp, vv, BIG, salt + 1) + (oct > 1 ? 0.5 * tnoise((uu + wp) * 2, vv * 2, BIG, salt + 2) : 0);
+      }
+      if (cirA > 0) {
+        lp[m] = tnoise(U * 0.8, V * 1.8, BIG, salt + 41) + C.cover;
+        ls[m] = lp[m] > -0.05 ? tnoise(U * 0.55, V * 26 + 3 * tnoise(U * 0.35, V * 0.8, BIG, salt + 42), BIG, salt + 40) : 0;
+      }
+    }
+    for (let i = 0; i < gw; i++) {
+      const x = i * ux, o = row + i, m = i >> 1, t = (i & 1) * 0.5;
+      const hx = (x - sx) * hkx, bank = lb[m] + (lb[m + 1] - lb[m]) * t;
+      let d = base + D.bank * bank - D.hole * Math.exp(-(hx * hx + hy * hy));
+      if (!deck) d = OUT;
+      else if (d + NMAX < OUT) d += NMAX; // clear sky whatever the noise: what it could reach is enough
+      else {
+        d += (ln[m] + (ln[m + 1] - ln[m]) * t) / norm;
+        if (d + rest < OUT) d += rest;
+        else if (oct > 2) {
+          const uu = ((x - cx) / h / pp) * D.f + lw[m] + (lw[m + 1] - lw[m]) * t;
+          for (let k = 2, f = 4, amp = 0.25; k < oct; k++, f *= 2, amp *= 0.5) d += (amp * tnoise(uu * f, vv * f, BIG, salt + 1 + k)) / norm;
+        }
+      }
+      den[o] = d;
+      // the brush: strokes across the sky, as long as a thirtieth of its height
+      if (d > OUT) jit[o] = tnoise((x / h) * 30, (y / h) * 80, BIG, salt + 30) + 0.45 * tnoise((x / h) * 45, (y / h) * 160, BIG, salt + 31);
+      if (cirA > 0) {
+        const patch = lp[m] + (lp[m + 1] - lp[m]) * t;
+        if (patch > 0) cir[o] = sstep(0.14, 0.32, ls[m] + (ls[m + 1] - ls[m]) * t) * sstep(0, 0.25, patch) * cirA;
+      }
+    }
+  }
+  return { ux, gw, gh, den, lit, jit, cir };
+}
+
+// The light on the deck: how much cloud lies between each point of the grid and the sun.
+function cloudLight(D, h, sun, { ux, gw, gh, den, lit }) {
+  const u = RES, A0 = DECK_NEAR, OUT = DECK_CLEAR, { x: sx, y: sy } = sun;
+  const at = (qx, qy) => {
+    if (qx < 0 || qy < 0 || qx >= gw - 1 || qy >= gh - 1) return 0;
+    const i0 = qx | 0, j0 = qy | 0, tx = qx - i0, ty = qy - j0, o = j0 * gw + i0;
+    const top = den[o] + (den[o + 1] - den[o]) * tx, bot = den[o + gw] + (den[o + gw + 1] - den[o + gw]) * tx;
+    return top + (bot - top) * ty;
+  };
+  for (let j = 0; j < gh; j++) {
+    const y = j * u, a = (h - y) / h, step = (D.reach * h * Math.max(0.15, a + A0)) / D.steps;
+    for (let i = 0; i < gw; i++) {
+      const o = j * gw + i;
+      if (den[o] <= OUT) continue;
+      const dx = sx - i * ux, dy = sy - y, k = step / (Math.sqrt(dx * dx + dy * dy) || 1);
+      const sxk = (dx * k) / ux, syk = (dy * k) / u; // a step, in cells
+      let tau = Math.max(0, den[o]) * 0.6;
+      for (let s = 1; s <= D.steps; s++) {
+        const v = at(i + sxk * s, j + syk * s);
+        if (v > 0) tau += v;
+      }
+      lit[o] = Math.exp(-D.absorb * tau);
+    }
+  }
+}
+
+// Paints the deck and the cirrus from the grid onto a layer laid over the sky. The light's colour
+// goes with the distance from the sun: gold by it, orange, then the sun's pink far off. The body
+// is the sky's colour at its height deepened toward the far mountains' violet.
+function paintClouds(g, theme, S, w, h, sun, y1, { ux, gw, gh, den, lit, jit, cir }) {
+  const D = S.deck, C = S.cirrus, u = RES, N = gw * gh, { x: sx, y: sy } = sun;
+  const stops = skyStops(theme);
+  const c1 = hex(theme.sun.c1), c2 = hex(theme.sun.c2), s2 = hex(theme.sky[2]);
+  const body = theme.far ? hex(theme.far.color) : mixRgb(hex(theme.sky[0]), hex(theme.sky[1]), 0.6);
+  const cream = mixRgb(c1, WHITE, 0.3), gold = mixRgb(c1, s2, 0.45), orange = mixRgb(s2, c2, 0.25), pink = mixRgb(c2, s2, 0.2);
+  const LN = 256, LUT = new Float32Array(LN * 3), lk = (LN - 1) / (2 * h);
+  for (let k = 0; k < LN; k++) {
+    const dist = (2 * k) / (LN - 1);
+    LUT.set(dist < 0.5 ? mixRgb(gold, orange, sstep(0.15, 0.5, dist)) : mixRgb(orange, pink, sstep(0.5, 1.3, dist)), k * 3);
+  }
+  const [cr, cg, cb] = cream;
+  const [lc, lg] = canvas(w, y1, true);
+  const img = lg.createImageData(w, y1), P = img.data;
+  // the cells with cloud or cirrus at any corner, which are all that need painting
+  const act = new Uint8Array(N);
+  for (let o = 0; o < N - gw - 1; o++) {
+    act[o] = den[o] > -0.06 || den[o + 1] > -0.06 || den[o + gw] > -0.06 || den[o + gw + 1] > -0.06 ||
+      cir[o] > 0 || cir[o + 1] > 0 || cir[o + gw] > 0 || cir[o + gw + 1] > 0 ? 1 : 0;
+  }
+  for (let py = 0; py < y1; py++) {
+    const fy = (py + 0.5) / u, j0 = Math.min(gh - 2, fy | 0), ty = fy - j0;
+    const a = (h - py - 0.5) / h;
+    const [kr, kg, kb] = skyAt(stops, py + 0.5, h);
+    const [dr, dg, db] = coolRgb(mixRgb([kr, kg, kb], body, 0.62), 0.3);
+    // low clouds, level with the sun, are darker and sink into the glow
+    const lite = 0.6 + 0.4 * sstep(0.4, 0.78, a), haze = 0.85 * (1 - sstep(0.4, 0.62, a));
+    const ddy = (py - sy) * 1.3;
+    for (let i0 = 0, o = j0 * gw; i0 * ux < w; i0++, o++) {
+      if (!act[o]) continue;
+      const d00 = den[o], d10 = den[o + 1], d01 = den[o + gw], d11 = den[o + gw + 1];
+      const e00 = cir[o], e10 = cir[o + 1], e01 = cir[o + gw], e11 = cir[o + gw + 1];
+      const deck = d00 > -0.06 || d10 > -0.06 || d01 > -0.06 || d11 > -0.06;
+      const streak = e00 > 0 || e10 > 0 || e01 > 0 || e11 > 0;
+      for (let qx = i0 * ux, qe = Math.min(w, qx + ux); qx < qe; qx++) {
+        const tx = (qx + 0.5) / ux - i0;
+        const ddx = qx - sx, dpx = Math.sqrt(ddx * ddx + ddy * ddy);
+        const li = Math.min(LN - 1, (dpx * lk) | 0) * 3, Lr = LUT[li], Lg = LUT[li + 1], Lb = LUT[li + 2];
+        const near = 1 - sstep(0.2, 0.7, dpx / h);
+        // the cirrus, under the deck
+        let ea = 0, er = 0, eg = 0, eb = 0;
+        if (streak) {
+          const e = (e00 + (e10 - e00) * tx) * (1 - ty) + (e01 + (e11 - e01) * tx) * ty;
+          if (e > 0) {
+            const m = 0.15 + 0.3 * near;
+            ea = e * C.k;
+            er = Lr + (cr - Lr) * m;
+            eg = Lg + (cg - Lg) * m;
+            eb = Lb + (cb - Lb) * m;
+          }
+        }
+        let ca = 0, r = 0, gg = 0, b = 0;
+        if (deck) {
+          const dTop = d00 + (d10 - d00) * tx, dBot = d01 + (d11 - d01) * tx, d = dTop + (dBot - dTop) * ty;
+          // coverage: the distance to the cloud's edge in pixels, from the noise's slope
+          const gx = ((d10 - d00) * (1 - ty) + (d11 - d01) * ty) / ux, gy = (dBot - dTop) / u;
+          ca = Math.min(1, 0.5 + d / (Math.sqrt(gx * gx + gy * gy) + 1e-4));
+          if (ca > 0) {
+            const lTop = lit[o] + (lit[o + 1] - lit[o]) * tx, lBot = lit[o + gw] + (lit[o + gw + 1] - lit[o + gw]) * tx;
+            const jTop = jit[o] + (jit[o + 1] - jit[o]) * tx, jBot = jit[o + gw] + (jit[o + gw + 1] - jit[o + gw]) * tx;
+            const l = (lTop + (lBot - lTop) * ty) * lite + D.brush * (jTop + (jBot - jTop) * ty);
+            if (l > D.rim - 0.06 * near) { r = Lr + (cr - Lr) * 0.6; gg = Lg + (cg - Lg) * 0.6; b = Lb + (cb - Lb) * 0.6; }
+            else if (l > D.lit) { r = Lr; gg = Lg; b = Lb; }
+            else { r = dr; gg = dg; b = db; }
+            if (haze > 0) {
+              const k = haze * (1 - 0.4 * Math.max(0, Math.min(1, l)));
+              r += (kr - r) * k;
+              gg += (kg - gg) * k;
+              b += (kb - b) * k;
+            }
+          } else ca = 0;
+        }
+        // the deck over the cirrus
+        const A = ca + ea * (1 - ca);
+        if (A <= 0) continue;
+        const ke = (ea * (1 - ca)) / A, p = (py * w + qx) * 4;
+        P[p] = r + (er - r) * ke;
+        P[p + 1] = gg + (eg - gg) * ke;
+        P[p + 2] = b + (eb - b) * ke;
+        P[p + 3] = A * 255;
+      }
+    }
+  }
+  lg.putImageData(img, 0, 0);
+  g.drawImage(lc, 0, 0);
+  return lc;
 }
 
 function hexA(h, a) {

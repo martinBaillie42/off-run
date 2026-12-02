@@ -1,6 +1,6 @@
 import {
   THEMES, PYRAMID, getSprite, dropForkSigns, variantKey, playerSprites, PLAYER_WW, PLAYER_OVERSCAN, PLAYER_EXHAUSTS, carModels, mipFor,
-  makeLayer, drawSky, rng, LAYER_W, LAYER_H,
+  makeLayer, drawSky, skyBase, rng, LAYER_W, LAYER_H,
 } from './art.js?v=__BUILD__';
 import { AudioSys, STATIONS } from './audio.js?v=__BUILD__';
 import { STYLE, postFrame, RES } from './style.js?v=__BUILD__';
@@ -2432,15 +2432,19 @@ function applyHorizonLock() {
   }
 }
 
-// Sky beyond the canvas edges: the same vertical gradient (padded with its end colours).
+// Sky beyond the canvas edges: the same gradient (padded with its end colours), and for a painted
+// sky the glow around its sun and its clouds mirrored past its sides, so they run on rather than
+// stop at a line.
 function fillSkyOverscan(theme) {
-  const sk = THEMES[theme].sky;
-  const grad = ctx.createLinearGradient(0, 0, 0, Math.ceil(cy) + 2);
-  grad.addColorStop(0, sk[0]);
-  grad.addColorStop(0.55, sk[1]);
-  grad.addColorStop(1, sk[2]);
-  ctx.fillStyle = grad;
-  ctx.fillRect(X0, Y0, X1 - X0, cy + 2 - Y0);
+  const sh = Math.ceil(cy) + 2, img = sky(theme), cl = img.clouds;
+  skyBase(ctx, THEMES[theme], W, sh, X0, Y0, X1);
+  if (!cl) return;
+  const ch = (cl.height * sh) / img.height;
+  ctx.save();
+  ctx.scale(-1, 1);
+  if (X0 < 0) ctx.drawImage(cl, 0, 0, W, ch);
+  if (X1 > W) ctx.drawImage(cl, -2 * W, 0, W, ch);
+  ctx.restore();
 }
 
 function drawRain() {
