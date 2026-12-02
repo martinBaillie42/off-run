@@ -47,7 +47,7 @@ export const THEMES = [
     grass: ['#e8c27e', '#ddb46e'], water: { side: 1, c: ['#5b4bd1', '#5143be'] }, road: ['#4a4458', '#433e50'],
     verge: ['#c9ad7f', '#c2a576'], lane: '#ffffff', objects: [['palm', 6], ['umbrella', 1.2], ['billboard:day', 0.4]], density: 0.55 },
   { name: 'DESERT DUNES', sky: ['#ff9a3c', '#ffc36b', '#ffe7b0'], sun: { c1: '#fffbe0', c2: '#ffd56b', r: 0.13 },
-    far: { style: 'mesa', color: '#c96a3a' }, near: { style: 'dunes', color: '#e09a4f' },
+    far: { style: 'mesa', color: '#a65234' }, near: { style: 'dunes', color: '#e09a4f' },
     grass: ['#eab56a', '#e2ab5f'], road: ['#7a6a5c', '#73645a'], verge: ['#c99a5c', '#c39257'], lane: '#fff3d6',
     objects: [['cactus', 5], ['rock:sandstone', 3], ['deadtree', 1], ['billboard:day', 0.3]], density: 0.4 },
   { name: 'PINE RIDGE', sky: ['#3a78c9', '#79b4e8', '#cfe8f5'], sun: { c1: '#ffffff', c2: '#fff6c4', r: 0.08 },
@@ -6319,14 +6319,15 @@ export function makeLayer(spec, seed, theme, near = false) {
 }
 
 // ---------------------------------------------------------------------------
-// Mountains and hills, painted the way anime backgrounds paint distant land instead of being
-// filled and run through fxLayer. A layer is a few ranges, one behind another, each a height map
-// (across the layer, and back from its foot to its crest) seen from the side: each column of the
-// layer shows whatever the nearest range raises highest there. The slopes are lit by KEY in flat
-// tones, from a deep tone and the road's cool shade up to a tone warmed by the region's light,
-// with a ragged line between them. Mountain faces are ridged by spurs that fan out down the
+// Mountains, hills, mesas and dunes, painted the way anime backgrounds paint distant land instead
+// of being filled and run through fxLayer. A layer is a few ranges, one behind another, each a
+// height map (across the layer, and back from its foot to its crest) seen from the side: each
+// column of the layer shows whatever the nearest range raises highest there. The slopes are lit by
+// KEY in flat tones, from a deep tone and the road's cool shade up to a tone warmed by the region's
+// light, with a ragged line between them. Mountain faces are ridged by spurs that fan out down the
 // slopes, so the light falls on them in angular shapes; hills are covered in tree crowns, which
-// break up the line between light and shade. A ridge against the sky or the land behind it
+// break up the line between light and shade; mesas and dunes are shaped and lit by helpers of
+// their own (mesaRows and duneRows, below). A ridge against the sky or the land behind it
 // catches a rim of light (or the region's glowing edge), and the farther ranges and the foot of
 // each sink into the haze of the horizon. Everything repeats every LAYER_W, so the tiles join
 // without a seam.
@@ -6337,7 +6338,8 @@ export function makeLayer(spec, seed, theme, near = false) {
 // rises it has across the layer, and the haze it sinks into. spurs: how many ridges run down the
 // mountain faces across the layer; crown: the trees' radius (units); tones: where the light turns
 // from deep to shade, shade to face and face to lit; mist: how high up the layer the haze at the
-// foot reaches, and how thick it is at the bottom.
+// foot reaches, and how thick it is at the bottom; warm: how far the lit tone glows orange in the
+// sun instead of paling (for red rock and sand).
 const LAND = {
   mountains: {
     ranges: [
@@ -6353,6 +6355,35 @@ const LAND = {
       { n: 80, depth: 160, top: 0.5, lo: 0.36, rises: 3, haze: 0.12 },
     ],
     crown: 16, tones: [0.3, 0.6, 0.88], mist: [0.26, 0.3],
+  },
+  // Mesas and dunes are lit from the shape of the land (mesaRows, duneRows), and each step between
+  // rows is painted in one tone (flat). Mesas: sites, how many places across the layer for a mesa,
+  // butte or spire; empty, how many stand empty; spires, how many of the rest are spires; big, how
+  // many of the others are mesas rather than buttes; thumbs, how many buttes have a spire off one
+  // end. A near layer has ranges of its own, lower and broken into more pieces. joint: how far
+  // apart the joints break the cliffs (units as shown: the near layer, drawn half the size,
+  // doubles it); cap: how far up the cliff, from the talus to the top, the caprock starts. Dunes:
+  // slopes, how steep the windward slope is just below the crest, and how steep the slip face is;
+  // lo: how low a dune can be (a fraction of top).
+  mesa: {
+    ranges: [
+      { n: 44, depth: 200, top: 0.36, haze: 0, sites: 6, empty: 0.35, spires: 0.4, big: 0.15, thumbs: 0.3 },
+      { n: 50, depth: 250, top: 0.74, haze: 0.08, sites: 3, empty: 0.1, spires: 0.1, big: 0.25, thumbs: 0.4 },
+      { n: 36, depth: 260, top: 0.5, haze: 0.3, sites: 2, empty: 0, spires: 0, big: 1, thumbs: 0 },
+    ],
+    near: [
+      { n: 48, depth: 180, top: 0.26, haze: 0, sites: 7, empty: 0.3, spires: 0.35, big: 0.35, thumbs: 0.3 },
+      { n: 48, depth: 220, top: 0.44, haze: 0.1, sites: 5, empty: 0.1, spires: 0.15, big: 0.4, thumbs: 0.3 },
+    ],
+    joint: 24, cap: 0.9, tones: [0, 0.42, 0.72], mist: [0.28, 0.28], flat: true, warm: 1,
+  },
+  dunes: {
+    ranges: [
+      { n: 100, depth: 120, top: 0.3, lo: 0.45, haze: 0 },
+      { n: 110, depth: 140, top: 0.48, lo: 0.5, haze: 0.12 },
+      { n: 120, depth: 160, top: 0.64, lo: 0.55, haze: 0.24 },
+    ],
+    slopes: [0.42, 0.65], tones: [0.15, 0.62, 0.9], mist: [0.3, 0.35], flat: true, warm: 0.5,
   },
 };
 // light for a layer drawn without its region
@@ -6377,11 +6408,13 @@ function tnoise(x, y, p, salt) {
 }
 
 // Flat tones for land of colour b ([r, g, b]) under a region's light: deep, shade, face, lit.
-function landTones(b, theme) {
+// warm: for red rock and sand, whose lit tone glows orange in the sun rather than paling.
+function landTones(b, theme, warm = 0) {
   const [h, s, l] = rgb2hsl(b);
-  const hl = h > 0.12 && h < 0.45 ? h - 0.03 : h; // green turns yellow-green in the sun
+  // green turns yellow-green in the sun, and warm land orange
+  const hl = h > 0.12 && h < 0.45 ? h - 0.03 : h + Math.max(0, Math.min(0.035, 0.075 - h)) * warm;
   const light = theme.night ? hex(theme.sky[2]) : theme.sun ? mixRgb(hex(theme.sun.c2), WHITE, 0.45) : [228, 232, 240];
-  const lit = mixRgb(hsl2rgb([hl, Math.min(1, s * 1.08), l + Math.min(l * 0.45, (1 - l) * 0.26)]), light, theme.night ? 0.2 : 0.12);
+  const lit = mixRgb(hsl2rgb([hl, Math.min(1, s * (1.08 + 0.22 * warm)), l + Math.min(l * 0.45, (1 - l) * 0.26) * (1 - 0.35 * warm)]), light, theme.night ? 0.2 : 0.12 - 0.07 * warm);
   const deep = mixRgb(coolRgb(hsl2rgb([h, s, l * 0.72]), 1.2), hex(CAR.ink), 0.2);
   return [deep, coolRgb(b, 0.85), b, lit];
 }
@@ -6390,7 +6423,7 @@ function landTones(b, theme) {
 const keyLight = (hx, hd) => (-KEY[0] * hx - KEY[1] + KEY[2] * hd) / Math.sqrt(hx * hx + 1 + hd * hd);
 
 function landLayer(spec, seed, theme = LAND_THEME, near = false) {
-  const STY = LAND[spec.style], mtn = spec.style === 'mountains';
+  const STY = LAND[spec.style], mtn = spec.style === 'mountains', mesa = spec.style === 'mesa', flat = !!STY.flat;
   const W = LAYER_W, H = LAYER_H;
   // a column of the height map for each pixel of the layer as shown (the near layer is shown at
   // about half the size of the far one), and the canvas at the screen's resolution
@@ -6399,8 +6432,8 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
   const PW = Math.round(W * S), PH = Math.round(H * S);
   const salt = Math.imul(seed, 7919) + 101;
   // Hills as a far layer are farther off: smaller crowns, more haze. Rain thickens the haze.
-  const far = !near && !mtn, wet = theme.rain ? 0.14 : 0;
-  const ranges = STY.ranges.map((R) => ({ ...R, n: far ? Math.round(R.n * 1.6) : R.n, haze: R.haze + (far ? 0.2 : 0) + wet }));
+  const far = !near && spec.style === 'hills', wet = theme.rain ? 0.14 : 0;
+  const ranges = ((near && STY.near) || STY.ranges).map((R) => ({ ...R, n: far ? Math.round(R.n * 1.6) : R.n, haze: R.haze + (far ? 0.2 : 0) + wet }));
   const crown = STY.crown && STY.crown * (far ? 0.5 : 1);
   const NR = ranges.reduce((a, R) => a + R.n, 0);
   const E = new Float32Array(NR * GX); // height, in units
@@ -6410,21 +6443,35 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
 
   // Colours: the ground, the crowns of its own colour (as it is, a shade lighter and a shade
   // darker), and any others the region mixes in (autumn leaves, blossom, dark conifers on snow).
-  // cover: how much of the land is wooded; conifer: pointed crowns.
+  // cover: how much of the land is wooded; conifer: pointed crowns. Mesas have their own: the
+  // shale (the ground), the sandstone of the cliffs, the caprock on top and the shale's paler beds.
   const base = hex(spec.color), cover = spec.cover ?? 1;
   const vary = (dh, ds, dl) => { const [h, s, l] = rgb2hsl(base); return hsl2rgb([h + dh, s * ds, Math.min(0.97, l * dl)]); };
-  const cols = [base, base, vary(0.012, 1.04, 1.1), vary(-0.01, 0.95, 0.9), ...(spec.crowns || []).map(hex)];
+  const cols = mesa
+    ? [vary(-0.01, 1, 0.86), base, vary(0.01, 0.85, 1.14), vary(0.008, 0.82, 1.02)]
+    : [base, base, vary(0.012, 1.04, 1.1), vary(-0.01, 0.95, 0.9), ...(spec.crowns || []).map(hex)];
   const extra = cols.length - 4;
   const PAL = new Float32Array(cols.length * 12);
-  cols.forEach((c, p) => landTones(c, theme).forEach((t, k) => PAL.set(t, p * 12 + k * 3)));
+  cols.forEach((c, p) => landTones(c, theme, STY.warm).forEach((t, k) => PAL.set(t, p * 12 + k * 3)));
 
   // The ragged edge between light and shade: noise about 14 pixels across as shown.
   const pj = Math.round(W / (near ? 28 : 14)), pj2 = Math.round(pj * 2.5);
   const jitter = (x, d, k) =>
     0.05 * tnoise((x / W) * pj, (d * pj) / W + k * 40.3, pj, salt + 80) + 0.025 * tnoise((x / W) * pj2, (d * pj2) / W + k * 40.3, pj2, salt + 81);
 
+  // Mesas: what each point is (0 the desert floor, 1 talus, 2 cliff) and which mesa it belongs to.
+  const MT = mesa && new Uint8Array(NR * GX), SI = mesa && new Uint16Array(NR * GX), sites = [];
+  const C = { GX, cw, E, Lt, MT, SI, sites, jitter, salt, r: rng(salt), joint: (STY.joint || 0) * cw, slopes: STY.slopes };
+
   let row0 = 0;
   ranges.forEach((R, k) => {
+    if (flat) {
+      (mesa ? mesaRows : duneRows)(C, R, k, row0);
+      rowRange.fill(k, row0, row0 + R.n);
+      rowFirst[row0] = 1;
+      row0 += R.n;
+      return;
+    }
     const n = R.n, dd = R.depth / n, hmax = R.top * H;
     // The crest along the range: rises and dips, with finer bumps on top (and the mountains'
     // peaks sharpened), and the broad shape alone, which the spurs fan out from.
@@ -6548,14 +6595,33 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
       for (let q = 0; q < 3; q++) D[d + q] += (rimC[q] + (fog[q] - rimC[q]) * f - D[d + q]) * m;
     }
   };
+  // Mesas: the beds of the shale (a run of beds repeats every 64), how thick a bed is, the strips
+  // across the layer that each carry a streak of varnish down the cliffs, or none, and the noise
+  // that makes the line between two faces of a cliff ragged (NQ cells across the layer).
+  const BAND = new Uint8Array(64), band = 2.6 * cw, NV = Math.round(W / (1.4 * cw)), cap = STY.cap, NQ = Math.round(W / 6);
+  const toneOf = (l) => (l < T0 ? 0 : l < T1 ? 3 : l < T2 ? 6 : 9);
+  for (let i = 0, v = 0; i < 64; v ^= 1) for (let m = 1 + Math.floor(C.r() * (v ? 2 : 4)); m > 0 && i < 64; m--) BAND[i++] = v;
+  // how far down from the caprock each strip's varnish runs, in each range: the streaks come in
+  // clusters, where the rain pours over the rim
+  const VS = mesa && new Float32Array(NV * ranges.length);
+  if (mesa)
+    for (let k = 0; k < ranges.length; k++)
+      for (let v = 0; v < NV; v++) {
+        const hv = ihash(v, k, salt + 200), pv = 0.04 + 0.6 * Math.max(0, tnoise((v / NV) * 40, k * 5.7, 40, salt + 201));
+        VS[k * NV + v] = (hv & 255) < 256 * pv ? 0.12 + (0.75 * ((hv >>> 8) & 255)) / 255 : 0;
+      }
   const tops = new Float32Array(PW), topK = new Uint8Array(PW);
+  const own = mesa && new Int16Array(PW * PH).fill(-1); // mesas: which row each pixel shows
   for (let px = 0; px < PW; px++) {
     const xg = (px + 0.5) / (S * cw), fl = Math.floor(xg), fx = xg - fl;
     const i0 = fl % GX, i1 = (i0 + 1) % GX, ip = fx < 0.5 ? i0 : i1;
+    // mesas: the ragged line between the shale's beds, and which strip of varnish this column is in
+    const rag = mesa ? 0.7 * tnoise((xg / GX) * 48, 0.5, 48, salt + 210) + 0.3 * tnoise((xg / GX) * 160, 0.5, 160, salt + 211) : 0, vx = Math.floor(((px + 0.5) / PW) * NV), xq = (xg / GX) * NQ;
     let top = PH, yPrev = PH, lPrev = 0, vis = -1, visK = 0;
     for (let row = 0; row < NR; row++) {
       const o = row * GX;
-      const e = E[o + i0] + (E[o + i1] - E[o + i0]) * fx;
+      // flat land isn't smoothed between columns, so its cliffs stay sharp
+      const e = flat ? E[o + ip] : E[o + i0] + (E[o + i1] - E[o + i0]) * fx;
       const lc = Lt[o + i0] + (Lt[o + i1] - Lt[o + i0]) * fx;
       const y = PH - e * S;
       if (rowFirst[row]) { yPrev = PH; lPrev = lc; }
@@ -6563,19 +6629,45 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
         const p0 = Math.max(0, Math.ceil(y - 0.5)), p1 = Math.min(PH, Math.ceil(top - 0.5));
         if (p0 < p1) {
           const k = rowRange[row], hz = haze[k], pal = P[o + ip] * 12, span = y - yPrev;
+          // flat: the whole step in one tone, from the nearest column
+          const lf = Lt[o + ip], tf = lf < T0 ? 0 : lf < T1 ? 3 : lf < T2 ? 6 : 9;
+          const rock = mesa ? MT[o + ip] : 0, sid = rock && SI[o + ip], st = rock && sites[sid];
+          let vs = 0, rg = false; // how far down from the caprock the varnish streaks this cliff; whether another face is near
+          if (rock === 2) {
+            vs = VS[k * NV + vx];
+            for (let dq = -2; dq <= 2 && !rg; dq++) {
+              const qn = o + ((ip + dq + GX) % GX);
+              rg = dq !== 0 && MT[qn] === 2 && SI[qn] === sid && toneOf(Lt[qn]) !== tf;
+            }
+          }
           for (let py = p0; py < p1; py++) {
-            const t = span < -1e-6 ? Math.min(1, Math.max(0, (py + 0.5 - yPrev) / span)) : 1;
-            const l = lPrev + (lc - lPrev) * t;
-            const q = pal + (l < T0 ? 0 : l < T1 ? 3 : l < T2 ? 6 : 9);
+            let q;
+            if (!flat) {
+              const t = span < -1e-6 ? Math.min(1, Math.max(0, (py + 0.5 - yPrev) / span)) : 1;
+              const l = lPrev + (lc - lPrev) * t;
+              q = pal + (l < T0 ? 0 : l < T1 ? 3 : l < T2 ? 6 : 9);
+            } else if (rock === 2) {
+              // the cliff, with the caprock along its top and the varnish a tone darker; the line
+              // between two faces wanders, the way the rock breaks
+              const hy = (PH - py - 0.5) / S, u = (hy - st.base) / (st.top - st.base);
+              let t2 = tf;
+              if (rg) {
+                const dq = Math.round(2.2 * tnoise(xq, hy * 0.25, NQ, salt + 220)), qn = o + ((ip + dq + GX) % GX);
+                if (dq && MT[qn] === 2 && SI[qn] === sid) t2 = toneOf(Lt[qn]);
+              }
+              q = u > cap ? 24 + t2 : 12 + (t2 && u > cap - vs ? t2 - 3 : t2);
+            } else if (rock === 1) q = (BAND[Math.floor((PH - py - 0.5) / S / band + rag) & 63] ? 36 : 0) + tf;
+            else q = pal + tf;
             const f = hz + (1 - hz) * mist[py], d = (py * PW + px) * 4;
             D[d] = PAL[q] + (fog[0] - PAL[q]) * f;
             D[d + 1] = PAL[q + 1] + (fog[1] - PAL[q + 1]) * f;
             D[d + 2] = PAL[q + 2] + (fog[2] - PAL[q + 2]) * f;
             D[d + 3] = 255;
+            if (own) own[py * PW + px] = row;
           }
-          // a ridge in front of a farther range (or, on mountains, of land well behind it)
-          // catches the light
-          if (vis >= 0 && (k !== visK || (mtn && row - vis > 3))) {
+          // a ridge in front of a farther range (or, on mountains, mesas and dunes, of land well
+          // behind it) catches the light
+          if (vis >= 0 && (k !== visK || ((mtn || flat) && row - vis > 3))) {
             const sl = (E[vis * GX + i1] - E[vis * GX + i0]) / cw;
             rim(px, p1, visK, spec.edge ? 0.35 : Math.max(0, Math.min(0.6, 0.2 - 1.4 * sl)));
           }
@@ -6586,6 +6678,22 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
       yPrev = y; lPrev = lc;
     }
     tops[px] = top; topK[px] = visK;
+  }
+  // Mesas: the right edge of a cliff, against the sky or land well behind it, catches the rim
+  // light (from behind on the right) all the way down.
+  if (own) {
+    for (let px = 0; px < PW; px++) {
+      const xg = (px + 0.5) / (S * cw), ip = Math.round(xg) % GX, nx = (px + 1) % PW;
+      for (let py = 0; py < PH; py++) {
+        const row = own[py * PW + px], next = own[py * PW + nx];
+        if (row < 0 || (next >= 0 && next - row <= 3) || MT[row * GX + ip] !== 2) continue;
+        const k = rowRange[row], f = haze[k] + (1 - haze[k]) * mist[py];
+        for (let w = 0, m = 0.6 * rimK; w <= rimPx; w++, m *= 0.45) {
+          const d = (py * PW + ((px - w + PW) % PW)) * 4;
+          for (let q = 0; q < 3; q++) D[d + q] += (rimC[q] + (fog[q] - rimC[q]) * f - D[d + q]) * m;
+        }
+      }
+    }
   }
   // The crest against the sky: a rim of light, softened along its top.
   for (let px = 0; px < PW; px++) {
@@ -6616,6 +6724,195 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
     g.restore();
   }
   return c;
+}
+
+// ---------------------------------------------------------------------------
+// Mesas and dunes, for landLayer. A mesa is what's left of a bed of sandstone: hard rock on top
+// (the caprock) keeps its top flat, and sheer cliffs bound it on every side. The cliffs stand on a
+// slope of softer, banded shale, under the rock fallen from them (talus). They fall back along the
+// joints that split the rock, which break them into flat faces and alcoves, and a mesa shrinks to
+// a butte and then a spire; the tops of a range stand at about one height, the bed they were cut
+// from. Dunes, in the wind, rise in a long, gentle slope to a sharp crest and drop down a steep
+// slip face; seen from the side, with the wind from the left, their crests run back from the
+// road. Both are lit from their shape rather than from the height map, so their cliffs and crests
+// stay sharp: each face of a cliff, each slope of a dune, takes one tone.
+// ---------------------------------------------------------------------------
+
+// The cliffs face every way across the layer, so the light on them is steepened the way the
+// mountains' is; MESA_G: how steep a cliff is taken to be (a slope of 4 is 76°).
+const MESA_KX = 1.3, MESA_G = 4;
+
+// The mesas, buttes and spires of a range, one per site at most (a butte may have a spire
+// standing off one end, like the thumbs of the Mitten Buttes): each a footprint (a rounded box
+// with promontories and bays, broken along the joints into flat faces, with alcoves where blocks
+// have fallen out), its top, the top of the talus at its foot, and the light on each face.
+function mesaSites(C, R) {
+  const { r, sites, joint } = C, W = LAYER_W, hmax = R.top * LAYER_H, sw = W / R.sites, off = r() * sw, out = [];
+  // a: half its width; b: half its depth; p: how square its corners are; tw: how far in from its
+  // foot the cliff rounds over to the top, and c0, how high it stands sheer before it does (a
+  // spire narrows to its top, a mesa's edge is barely worn); lob: how far its promontories stand
+  // out and its bays cut in (and, on mesas and buttes, the cliff steps back here and there);
+  // steps: a spire's top is broken back in steps
+  const add = (cx, cd, a, b, p, top, base, tw, c0, lob, steps = false) => {
+    const ledge = lob > 0;
+    const nv = Math.max(a < 12 ? 6 : 8, Math.min(64, Math.round((TAU * Math.sqrt((a * a + b * b) / 2)) / joint)));
+    const vx = new Float32Array(nv), vz = new Float32Array(nv), va = new Float32Array(nv), cl = new Float32Array(nv), vb = new Float32Array(nv), lw = new Float32Array(nv);
+    const jit = joint * Math.min(1, a / 30), nl = 2 + Math.floor(3 * r()), f1 = r() * TAU, f2 = r() * TAU;
+    let rmax = 0;
+    for (let v = 0; v < nv; v++) {
+      const t = ((v + 0.4 * (r() - 0.5)) / nv) * TAU, ct = Math.cos(t), st = Math.sin(t);
+      const box = Math.pow(Math.abs(ct / a) ** p + Math.abs(st / b) ** p, -1 / p) * (1 + lob * (0.65 * Math.sin(nl * t + f1) + 0.35 * Math.sin((2 * nl + 1) * t + f2)));
+      const rad = Math.max(0.3 * Math.min(a, b), box + jit * (0.65 * (r() - 0.5) - (r() < 0.22 ? 0.55 : 0)));
+      vx[v] = rad * ct; vz[v] = rad * st; va[v] = t;
+      rmax = Math.max(rmax, rad);
+      // the talus heaps up higher under some joints, where gullies pour rock down, than others
+      vb[v] = 0.86 + 0.14 * r() + (r() < 0.3 ? 0.3 * r() : 0);
+      // and round some corners the top has broken back in a step, leaving a ledge below it
+      if (ledge) lw[v] = r() < 0.35 ? (0.08 + 0.14 * r()) * Math.min(a, b) : 0;
+      else if (steps) { const hv = ihash(v, sites.length, 917); lw[v] = (hv & 255) < 100 ? (0.25 + (0.2 * ((hv >>> 8) & 255)) / 255) * Math.min(a, b) : 0; }
+    }
+    // each face: along it, one over its length squared, and the light on it
+    const fx = new Float32Array(nv), fz = new Float32Array(nv), il = new Float32Array(nv);
+    for (let v = 0; v < nv; v++) {
+      const w = (v + 1) % nv, ex = vx[w] - vx[v], ez = vz[w] - vz[v], len = Math.hypot(ex, ez) || 1;
+      fx[v] = ex; fz[v] = ez; il[v] = 1 / (len * len);
+      cl[v] = keyLight((-ez / len) * MESA_G * MESA_KX, (ex / len) * MESA_G); // the face, rising inward
+    }
+    const ws = 2 * base, ld = (0.08 + 0.12 * r()) * (top - base), reach = rmax + 1.3 * ws;
+    const site = { id: sites.length, cx, cd, top, base, ws, nv, vx, vz, va, fx, fz, il, cl, vb, lw, ld, tw, c0, reach, reach2: reach * reach };
+    sites.push(site);
+    out.push(site);
+  };
+  for (let s = 0; s < R.sites; s++) {
+    const kind = r(), r1 = r(), r2 = r(), r3 = r(), r4 = r(), r5 = r(), r6 = r(), r7 = r(), r8 = r(), r9 = r();
+    if (kind < R.empty) continue;
+    const spire = kind < R.empty + (1 - R.empty) * R.spires, big = !spire && r7 < R.big;
+    const top = hmax * (spire ? 0.5 + 0.26 * r3 : 0.93 + 0.07 * r3);
+    const a = spire ? Math.max(6, top * (0.06 + 0.04 * r1)) : sw * (big ? 0.3 + 0.14 * r1 : 0.13 + 0.1 * r1);
+    const b = a * (spire ? 0.8 + 0.4 * r2 : 0.5 + 0.5 * r2);
+    const base = top * (spire ? 0.28 + 0.12 * r4 : 0.45 + 0.15 * r4), ws = 2 * base;
+    const cx = off + (s + 0.5) * sw + (r5 - 0.5) * (sw - 2 * a) * 0.8;
+    // set back far enough for its talus to reach the front of the range
+    const zf = 0.9 * ws + r6 * Math.max(0, 0.5 * R.depth - 0.9 * ws), cd = zf + b;
+    add(cx, cd, a, b, spire ? 2.4 : big ? 4 : 2.6 + 1.4 * r8, top, base, spire ? 0.3 * a : 1, spire ? 0.85 : 1, spire ? 0 : big ? 0.14 : 0.1, spire);
+    if (!spire && !big && r9 < R.thumbs) {
+      const as = a * (0.12 + 0.08 * r()), side = r() < 0.5 ? -1 : 1, gap = a * (0.15 + 0.25 * r());
+      add(cx + side * (a + gap + as), cd + (r() - 0.5) * b * 0.6, as, as * (0.8 + 0.4 * r()), 2.4, top * (0.78 + 0.14 * r()), base * (0.85 + 0.15 * r()), 0.4 * as, 0.62, 0);
+    }
+  }
+  return out;
+}
+
+// A range of mesas into the height map: inside a footprint the land stands at the mesa's top,
+// lit by the face of the cliff nearest; outside, the talus falls away from the foot of the cliff
+// in a concave slope, lit by the way it faces.
+function mesaRows(C, R, k, row0) {
+  const { GX, cw, E, Lt, MT, SI, jitter } = C, W = LAYER_W, n = R.n, dd = R.depth / n;
+  const list = mesaSites(C, R), L0 = keyLight(0, 0), near = [], ndx = [];
+  for (let i = 0; i < GX; i++) {
+    const x = i * cw;
+    near.length = ndx.length = 0;
+    for (const s of list) {
+      let dx = x - s.cx;
+      dx -= W * Math.round(dx / W);
+      if (Math.abs(dx) < s.reach) { near.push(s); ndx.push(dx); }
+    }
+    for (let j = 0; j < n; j++) {
+      const z = (j + 0.5) * dd;
+      let h = 0, L = L0, mt = 0, si = 0;
+      for (let m = 0; m < near.length; m++) {
+        const s = near[m], dx = ndx[m], dz = z - s.cd;
+        if (dx * dx + dz * dz > s.reach2) continue;
+        const { nv, vx, vz, va, fx, fz, il } = s;
+        // the face in this direction from the middle: inside if the point is on its inner side
+        let t = Math.atan2(dz, dx);
+        if (t < va[0]) t += TAU;
+        let e = Math.min(nv - 1, Math.floor(((t - va[0]) / TAU) * nv));
+        while (e > 0 && t < va[e]) e--;
+        while (e < nv - 1 && t >= va[e + 1]) e++;
+        const inside = fx[e] * (dz - vz[e]) - fz[e] * (dx - vx[e]) > 0;
+        // the nearest point of the cliff's foot, among the faces either side
+        let best = Infinity, qx = 0, qz = 0, fe = e, ft = 0;
+        for (let de = -2; de <= 2; de++) {
+          const f = (e + de + nv) % nv, ax = vx[f], az = vz[f], ex = fx[f], ez = fz[f];
+          const tt = Math.max(0, Math.min(1, ((dx - ax) * ex + (dz - az) * ez) * il[f]));
+          const ox = ax + tt * ex - dx, oz = az + tt * ez - dz, d2 = ox * ox + oz * oz;
+          if (d2 < best) { best = d2; qx = ox; qz = oz; fe = f; ft = tt; }
+        }
+        const d = Math.sqrt(best);
+        let hh, LL, kind;
+        if (inside) {
+          // sheer, then rounding over to the top, which is a little uneven; or a ledge
+          const top = d < s.lw[ft < 0.5 ? fe : (fe + 1) % nv] ? s.top - s.ld : s.top * (1 + 0.012 * tnoise((x / W) * 64, z / 16 + k * 3.3, 64, C.salt));
+          hh = s.base + (top - s.base) * (s.c0 + (1 - s.c0) * Math.sqrt(Math.min(1, d / s.tw)));
+          LL = s.cl[fe]; kind = 2;
+        } else {
+          const vb = s.vb[fe] + (s.vb[(fe + 1) % nv] - s.vb[fe]) * ft, ws = s.ws * vb;
+          if (d >= ws) continue;
+          const u = 1 - d / ws, g = (2 * s.base * vb * u) / ws / Math.max(d, 1e-3);
+          hh = s.base * vb * u * u;
+          LL = keyLight(g * qx * MESA_KX, g * qz);
+          kind = 1;
+        }
+        if (hh > h) { h = hh; L = LL; mt = kind; si = s.id; }
+      }
+      const o = (row0 + j) * GX + i;
+      E[o] = h; MT[o] = mt; SI[o] = si;
+      Lt[o] = mt === 1 ? L + jitter(x, z, k) : L; // the floor is never seen to change tone
+    }
+  }
+}
+
+// A range of dunes into the height map. Their crests run back from the road, wandering, and rise
+// as they go (so their slopes face the road). Left of a crest the windward slope falls away
+// steeply at first, then more and more gently; right of it the slip face drops straight, down to
+// where it meets the next dune's windward slope. The dunes are spaced so their slopes meet, and
+// fitted to the layer's width.
+function duneRows(C, R, k, row0) {
+  const { GX, cw, E, Lt, jitter, r } = C, W = LAYER_W, n = R.n, dd = R.depth / n, hmax = R.top * LAYER_H;
+  const [s1, ss] = C.slopes, kx = 1.4, reach = 1.6 / s1; // how far the windward slope runs, for each unit of height
+  const A = [], gap = [];
+  for (let tot = 0; ; ) {
+    const a = hmax * (R.lo + (1 - R.lo) * r());
+    if (A.length) { const g = (A[A.length - 1] / ss + a * reach) * (0.55 + 0.3 * r()); gap.push(g); tot += g; }
+    A.push(a);
+    const close = (a / ss + A[0] * reach) * 0.7;
+    if (tot + close >= W) {
+      gap.push(close);
+      for (let m = 0, f = W / (tot + close); m < gap.length; m++) gap[m] *= f;
+      break;
+    }
+  }
+  // where each crest is at the back of the range, how far its front end strays, and its wander
+  const M = A.length, p = new Float32Array(M), sh = new Float32Array(M), ph = new Float32Array(M);
+  for (let m = 0, x = r() * W; m < M; x += gap[m++]) { p[m] = x; sh[m] = A[m] * (1.5 * r() - 1.2); ph[m] = r() * TAU; }
+  // The light comes from the slopes across the dune alone, not from how its crest wanders, so
+  // each slope keeps its tone all the way along.
+  const L0 = keyLight(0, 0), b = new Float32Array(M);
+  for (let j = 0; j < n; j++) {
+    const u = (j + 0.5) / n, z = (j + 0.5) * dd;
+    for (let m = 0; m < M; m++) b[m] = p[m] + sh[m] * (1 - u) * (1 - u) + 0.25 * A[m] * Math.sin(1.6 * Math.PI * u + ph[m]);
+    for (let i = 0; i < GX; i++) {
+      const x = i * cw;
+      let h = 0, L = L0;
+      for (let m = 0; m < M; m++) {
+        let dx = x - b[m];
+        dx -= W * Math.round(dx / W);
+        let hh, sl;
+        if (dx >= 0) { hh = A[m] * u - ss * dx; sl = -ss; }
+        else {
+          const e = Math.exp((s1 * dx) / A[m]);
+          hh = A[m] * (u - 1 + e); sl = s1 * e;
+        }
+        if (hh <= h) continue;
+        h = hh;
+        L = keyLight(sl * kx, A[m] / R.depth);
+      }
+      const o = (row0 + j) * GX + i;
+      E[o] = h;
+      Lt[o] = L + 0.5 * jitter(x, z, k);
+    }
+  }
 }
 
 function makeLayerRaw(spec, seed) {
