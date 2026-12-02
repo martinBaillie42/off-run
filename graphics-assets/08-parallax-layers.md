@@ -18,6 +18,23 @@ Like the old layers, each is painted the first time its region is drawn. In a he
 
 Helpers: `landLayer` (paints a layer), `landTones` (the tones), `keyLight` (the light on a slope), `tnoise` (noise that repeats across the layer), and `LAND` (each style's ranges).
 
+### Mesas and dunes
+
+The desert's land, painted the same way and lit, rimmed and hazed like the mountains. Each face of a cliff and each slope of a dune takes one flat tone, so the edges between them stay sharp.
+
+- **Mesas:** each range is a row of places across the layer, each holding a mesa, a butte or a spire, or nothing. A butte may have a spire standing off one end, like the thumbs of the Mitten Buttes. A range's mesas and buttes stand at about one height, as if cut from the same bed of rock, and its spires are worn lower.
+- **Cliffs:** they're sheer, broken along joints into flat faces and alcoves, with promontories and bays. Round some corners the top has broken back in a step, leaving a ledge below it, and the spires' tops are broken back in steps. Each face is lit by the way it faces, and the line between two faces is ragged, the way the rock breaks. A band of paler caprock runs along the top, and dark streaks of varnish run down from it, in clusters where the rain pours over the rim. The right-hand edge of a cliff catches the region's rim light all the way down.
+- **Talus:** each cliff stands on a concave slope of fallen rock over shale banded with paler beds, heaped higher under some joints than others.
+- **Dunes:** the wind blows from the left. Each dune rises in a long windward slope to a sharp crest, steepest just below it, and drops down a straight slip face, as steep as loose sand will lie. The crests wander back from the road and rise as they go, so the slopes face the road.
+- **Colours:** from the region's colour, the mesas get four: the shale, the sandstone of the cliffs, the paler caprock and the shale's paler beds. Red rock and sand glow orange in the sun rather than turning pale (`warm` in `LAND`).
+- **Near layer:** the mesas have ranges of their own, lower and broken into more pieces.
+
+In a headless browser at phone density, a layer took 15 to 135 ms, a little over half as long as the old layers on the whole. Red Canyon's far mesas took about as long as before.
+
+Helpers: `mesaSites` (a range's mesas, buttes and spires), `mesaRows` and `duneRows` (a range of mesas or dunes in the height map), and `landLayer`, `landTones` and `LAND`, as above.
+
+### Styles
+
 - [x] Mountains (with optional glowing edge): three ranges, each higher than the one in front. Their peaks are sharpened, and their faces are ridged by spurs that fan out down the slopes, so the light falls on them in angular shapes.
   - **Sunset Coast:** violet, under a pink glowing edge
   - **Autumn Valley:** mauve, in the evening light
@@ -32,10 +49,13 @@ Helpers: `landLayer` (paints a layer), `landTones` (the tones), `keyLight` (the 
   - **Cherry Hills:** green woods full of cherries in blossom
   - **Golden Plains:** wooded green hills far off, and golden fields with scattered trees in front
   - **Storm Coast:** dark slate woods, hazy in the rain
-- [ ] Dunes
+- [x] Dunes: three ranges, each higher than the one in front, with lit windward slopes and slip faces in shade, divided by sharp crests that wander back from the road.
+  - **Desert Dunes:** golden sand, in front of the mesas
 - [ ] Snowy peaks
 - [ ] Volcano (with lava edge)
 - [ ] Forest
 - [ ] City skyline with lit windows
-- [ ] Mesas
+- [x] Mesas: mesas, buttes and spires on slopes of banded shale and talus, in three ranges. The nearest is low, with more spires, and the farthest is a hazy line of broad mesas. As a near layer, two ranges, lower and broken into more pieces.
+  - **Desert Dunes:** rust red, behind the dunes. The region's colour for them is deeper than before (`#a65234`, was `#c96a3a`), so they stand out against the pale horizon.
+  - **Red Canyon:** red rock, far and near, under a blue sky
 - [ ] Islands
