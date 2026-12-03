@@ -22,6 +22,7 @@ The target look is the MF Ghost anime: road-race scenes rendered in CG and finis
 - **Mountains and hills** ([section 8](08-parallax-layers.md); `landLayer`, `landTones` in `js/art.js`): the look of the plants and rocks carried over to the land along the horizon, painted the way anime backgrounds paint distant ranges. The ranges are lit from the upper left in flat tones, from the blue-grey shade up to a lit tone tinted by the region's light, with a ragged edge between light and shade. Spurs ridge the mountains' faces, so the light falls on them in angular shapes, and tree crowns cover the hills. The crests catch the region's rim light, and each range farther back sinks further into the haze of the horizon.
 - **Mesas and dunes** ([section 8](08-parallax-layers.md); `mesaSites`, `mesaRows`, `duneRows` in `js/art.js`): the mountains' look carried over to the desert. Each face of a cliff and each slope of a dune takes one flat tone, from the blue-grey shade up to a lit tone that glows orange in the sun rather than turning pale. The mesas, buttes and spires stand on slopes of talus and banded shale, with a band of paler caprock along their tops, which stand at about one height. Their cliffs break along joints into flat faces and alcoves, with ragged lines between the faces, and dark streaks of varnish run down from the caprock. Their right-hand edges catch the region's rim light. The dunes rise in long, lit windward slopes to sharp crests, then drop down steep slip faces in shade.
 - **Sky (Sunset Coast)** ([section 7](07-skies.md); `paintSky`, `skyClouds`, `sunDisc` in `js/art.js`): the mountains' look carried over to the sky behind them, painted the way anime backgrounds paint a sunset. The gradient is soft, as if airbrushed, and glows warmest around the striped retro sun on the mountains' crest. A deck of altocumulus, seen in perspective, is lit from below in flat tones: violet bodies, undersides lit rose, orange and, nearest the sun, gold, and a pale rim along the thin edges turned to the sun. The borders between the tones are ragged, as a brush leaves them. The clouds level with the sun are darker and sink into the glow, cirrus streaks higher up catch the light, and the first stars are out overhead, the evening star the brightest.
+- **Sky (Desert Dunes)** ([section 7](07-skies.md); `paintSky`, `skyHeaps`, `sunDisc` in `js/art.js`): the sunset sky's look carried over to a hot afternoon over the mesas. The gradient runs from deep orange overhead through gold to a pale haze of dust along the horizon, and the sun stands high on the left, white-hot, its edge lost in a white glare. Broad cumulus with flat bases float at one height, so in perspective they fall into rows: the near ones higher in the sky and bigger, the far ones lower, smaller and hazier, down behind the mesas. Each is a heap of rounded domes built of lumps, the way a painter builds a cloud out of balls, lit from the sun in flat tones: a dusky mauve base in shade, a rose-grey shade, a warm gold half-tone, cream on the faces turned to the sun and a near-white highlight. Lumps cast short shadows on their neighbours, and the borders between the tones are ragged, as a brush leaves them.
 
 Sources so far. The notes are summaries, not quotes. Add any new reference you use here.
 
@@ -208,3 +209,41 @@ Sources so far. The notes are summaries, not quotes. Add any new reference you u
   - the dune's top line, where sun and shade meet, and the shadows either side of it give a dune its shape
 
   The basis for the dunes' windward slopes, warm in the sun, against slip faces in the road's cool shade, divided by a hard crest.
+- [WMO International Cloud Atlas: Cumulus species](https://cloudatlas.wmo.int/en/species-cumulus-cu.html), [Cumulus mediocris](https://cloudatlas.wmo.int/en/cumulus-mediocris.html) and [Low clouds, CL 1](https://cloudatlas.wmo.int/en/cl-1.html). From a search summary only:
+  - cumulus humilis has only a small vertical extent and generally looks flattened (the species page)
+  - its entry among the low clouds gives it clear-cut horizontal bases and a flattened form, and says some have rounded tops, but without a cauliflower look
+  - cumulus mediocris grows moderately tall, on a base that's usually horizontal and a little darker than humilis's
+
+  The basis for the desert's clouds being much wider than they're tall, with rounded tops on flat, dark bases.
+- [Alaska Science Forum: Cumulus clouds and cloud streets](https://www.gi.alaska.edu/alaska-science-forum/cumulus-clouds-and-cloud-streets) (University of Alaska Fairbanks). From a search summary only: where the humidity is fairly even, cumulus bases sit at about the same height across the sky, and they look lower in the distance, which is perspective. With the John Muir Laws and Sunday Observer pages above, the basis for the desert's clouds floating at one height, so they fall into rows: the near ones higher in the sky and bigger, the far ones lower, smaller and closer together.
+- [Clip Studio: background lesson, drawing the sky, basic clouds and summer clouds](https://www.clipstudio.net/oekaki/archives/152876), [Clip Studio: drawing skies and clouds, brushes, painting and perspective](https://www.clipstudio.net/oekaki/archives/152583) and [Clip Studio: drawing skies in all weathers and times of day](https://www.clipstudio.net/oekaki/archives/163019) (all Japanese). From search summaries only, which don't make clear which page each point came from, apart from those named:
+  - a blue gradient alone is too thin to hold a picture, so painted skies are mostly clouds (the background lesson)
+  - the shadows go into the cloud's silhouette, in a colour picked from around it (the background lesson)
+  - the easiest way to draw a cloud is to put it together out of balls, and flattening the bottom a little makes it look solid (the page on brushes and perspective)
+  - sketch the bases of the clouds scattered across the sky, then fit them to the perspective and use them as a guide
+
+  The basis for building each cloud out of lumps on a flat base, and for the bases' rows in perspective.
+- [Rurubu Kids: what is cumulus? (Japanese)](https://kids.rurubu.jp/article/246927/), [a Canon science page for children (Japanese)](https://global.canon/ja/technology/kids/mystery/m_01_21.html) and [CGWorld: curious stories for CG, story 1, clouds (Japanese)](https://cgworld.jp/regular/201810-colobito01-cloud-2.html). From a search summary only:
+  - a cumulus cloud's top swells into domes with a clear outline, and its base is flat and level (Rurubu Kids)
+  - a thick cloud often looks white at the top and dark lower down (Canon)
+  - cumulus forms as the ground warms up, and thins out and vanishes toward evening (CGWorld)
+
+  The CGWorld page itself hasn't been read: cgworld.jp couldn't be reached from the cloud environment. The basis for the domed tops and the bases in shade, and for putting cumulus in the desert's afternoon sky but not in the sunset's.
+- [Tucson Art Academy: The color and structure of clouds](https://tucsonartacademyonline.squarespace.com/blog/2025/3/21/the-color-and-structure-of-clouds), [Atmospheric Optics: Cloud shadows and colours](https://www.atoptics.co.uk/blog/cloud-shadows-and-colours-opod/) and [Drawpaintacademy: How to paint clouds](https://drawpaintacademy.com/clouds/). From a search summary only, which also drew on old painting manuals and doesn't make clear which point came from which, apart from the one named:
+  - a cloud's lit side picks up warm tones from a warm landscape, and a warm landscape reflects warm colours onto cloud bases
+  - colours reflected from the ground beneath are one of the sources of light in a cloud, along with sunlight scattered through its edge and light from other clouds (Atmospheric Optics)
+  - there are two lights, direct sunlight and the sky's, which pushes the warm light against the cool shadow further
+
+  The Atmospheric Optics page itself hasn't been read: www.atoptics.co.uk couldn't be reached from the cloud environment. The basis for the warm gold half-tone between the cream light and the cooler shade.
+- [Science ABC: Why is the sky lighter closer to the horizon?](https://www.scienceabc.com/eyeopeners/why-is-the-sky-lighter-closer-to-the-horizon.html), [Atmospheric Optics: Why is the sky blue?](https://atoptics.co.uk/blog/why-is-the-sky-blue/) and [Arizona-Sonora Desert Museum: Left-over light](https://www.desertmuseum.org/books/nhsd_light.php). From a search summary only, which doesn't make clear which page each point came from, apart from the one named:
+  - toward the horizon the line of sight crosses ten or more times as much air as overhead, and light scattered over and over along it turns whitish
+  - dust, aerosols and moisture wash the colour out further, toward a milky white
+  - desert air is often clean, without enough large particles to dim the setting sun (the Desert Museum)
+
+  The basis for the desert's gradient paling to a haze along the horizon, and for the far clouds sinking into it.
+- [Evolve Artist: 7 tips for how to make the sun glow in paintings](https://evolveartist.com/blog/how-to-make-the-sun-glow-in-paintings/). From a search summary only, which drew on this and other painting tutorials and doesn't make clear which point came from which:
+  - lost edges, where shapes blend into one another, give the feeling of looking toward the sun
+  - a bloom airbrushed around the sun adds warmth and brightness
+  - keep its surroundings simple, as detail takes attention from its glow
+
+  The basis for the desert sun's white glare over its edge and its wide bloom, with open sky below it.

@@ -46,7 +46,7 @@ export const THEMES = [
     far: { style: 'mountains', color: '#4b2370', edge: '#ff6fb5' }, near: { style: 'hills', color: '#2a1748' },
     grass: ['#e8c27e', '#ddb46e'], water: { side: 1, c: ['#5b4bd1', '#5143be'] }, road: ['#4a4458', '#433e50'],
     verge: ['#c9ad7f', '#c2a576'], lane: '#ffffff', objects: [['palm', 6], ['umbrella', 1.2], ['billboard:day', 0.4]], density: 0.55 },
-  { name: 'DESERT DUNES', sky: ['#ff9a3c', '#ffc36b', '#ffe7b0'], sun: { c1: '#fffbe0', c2: '#ffd56b', r: 0.13 },
+  { name: 'DESERT DUNES', sky: ['#ff9a3c', '#ffc36b', '#ffe7b0'], sun: { c1: '#fffbe0', c2: '#ffd56b', r: 0.13 }, skyStyle: 'desert',
     far: { style: 'mesa', color: '#a65234' }, near: { style: 'dunes', color: '#e09a4f' },
     grass: ['#eab56a', '#e2ab5f'], road: ['#7a6a5c', '#73645a'], verge: ['#c99a5c', '#c39257'], lane: '#fff3d6',
     objects: [['cactus', 5], ['rock:sandstone', 3], ['deadtree', 1], ['billboard:day', 0.3]], density: 0.4 },
@@ -7178,26 +7178,35 @@ export function drawSky(theme, w, h) {
 }
 
 // Skies painted the way anime backgrounds paint them: a soft gradient, as if airbrushed, and
-// clouds in flat tones with hard edges. So far only the sunset, over Sunset Coast. Its gradient
-// runs from the deep violet overhead through magenta and coral down to the orange along the
-// horizon, and the sky glows warmest around the sun, which sits on the mountains' crest: the
-// region's striped retro sun, gold at the top and turning orange and pink toward the horizon, its
-// stripes thickening as they go down. The clouds are a deck of altocumulus seen in perspective,
-// broad overhead and flatter and closer together toward the horizon. The sun lights them from
-// below: violet bodies, undersides lit rose, orange and, nearest the sun, gold, and a pale rim
-// where the edge turned to the sun is thin. Clouds low down, level with the sun, are darker and
-// sink into the glow. Cirrus streaks higher up catch the light, and the first stars are out
-// overhead, the evening star brightest.
+// clouds in flat tones with hard edges.
+//
+// The sunset, over Sunset Coast: its gradient runs from the deep violet overhead through magenta
+// and coral down to the orange along the horizon, and the sky glows warmest around the sun, which
+// sits on the mountains' crest: the region's striped retro sun, gold at the top and turning orange
+// and pink toward the horizon, its stripes thickening as they go down. The clouds are a deck of
+// altocumulus seen in perspective, broad overhead and flatter and closer together toward the
+// horizon. The sun lights them from below: violet bodies, undersides lit rose, orange and,
+// nearest the sun, gold, and a pale rim where the edge turned to the sun is thin. Clouds low down,
+// level with the sun, are darker and sink into the glow. Cirrus streaks higher up catch the
+// light, and the first stars are out overhead, the evening star brightest.
+//
+// The desert, over Desert Dunes: a hot afternoon. The gradient runs from the deep orange overhead
+// through gold to the pale haze of dust along the horizon. The sun stands high on the left, where
+// the light on the land comes from, white-hot in a glare that bleaches the sky around it. Broad,
+// flat-based cumulus float over the mesas, lit from the sun (see skyHeaps).
 //
 // Each style: grad, the gradient's stops top to bottom ([where, as a fraction of the sky's
-// height; colour, a recipe for skyStops]); sun, where its centre is (a fraction of the height
-// from the top) and its radius (a fraction of the height, but at most that fraction of the
-// width); stripes, the first gap through the sun (a fraction of the radius from its centre, up
-// negative), the step between gaps, the first gap's width and how much wider each is than the
-// last; glow, its colour's strength by the sun and its reach across and up (fractions of the
-// height); deck, the clouds (see skyClouds); cirrus, the streaks: from how far up the sky (a
-// fraction of the height above the horizon), how much of the sky they cover and how strong they
-// are; stars, how many to 10,000 square units of the darkest part of the sky.
+// height; colour, a recipe for skyStops]); sun, where its centre is (fractions of the width
+// across, the middle if not given, and of the height from the top) and its radius (a fraction of
+// the height, but at most that fraction of the width); disc, how far the sun turns from its first
+// colour to its second toward the bottom (all the way if not given); bloom, how far the bloom
+// around it reaches (radii); glare, how strongly a white glare blurs its edge; stripes, the first
+// gap through the sun (a fraction of the radius from its centre, up negative), the step between
+// gaps, the first gap's width and how much wider each is than the last; glow, its colour's
+// strength by the sun and its reach across and up (fractions of the height); deck, the clouds
+// (see skyClouds); cirrus, the streaks: from how far up the sky (a fraction of the height above
+// the horizon), how much of the sky they cover and how strong they are; stars, how many to 10,000
+// square units of the darkest part of the sky; heaps, the cumulus (see skyHeaps).
 const SKIES = {
   sunset: {
     grad: [[0, 's0'], [0.16, 's01'], [0.31, 's1'], [0.43, 'magenta'], [0.54, 'coral'], [0.68, 's2'], [1, 's2']],
@@ -7208,18 +7217,29 @@ const SKIES = {
     cirrus: { from: 0.6, cover: 0.05, k: 0.6 },
     stars: 5,
   },
+  desert: {
+    grad: [[0, 'ember'], [0.2, 's0'], [0.42, 'amber'], [0.62, 's1'], [0.82, 'dust'], [1, 's2']],
+    sun: { x: 0.2, y: 0.22, r: 0.075, rw: 0.09 },
+    disc: 0.25, bloom: 4, glare: 0.5,
+    glow: { k: 0.8, rx: 0.95, ry: 0.85 },
+    heaps: { seed: 57, rows: [0.3, 0.4, 0.5], tall: [0.45, 0.7], wide: [2, 3], gap: [1.4, 2.4], fall: [0.35, 0.6], lump: 0.28, clear: 4.2, front: 0.42, soft: 0.65, mass: 0.5, reach: 0.4, tones: [0.24, 0.4, 0.56, 0.84], brush: 0.05, far: 0.3, haze: 0.55 },
+  },
 };
 
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // The gradient's stops as [where, [r, g, b]], from the region's sky (s0 overhead, s1 its middle,
-// s2 the horizon) and its sun's pink (c2).
+// s2 the horizon) and its sun's second colour (c2: the sunset's pink).
 function skyStops(theme) {
   const [s0, s1, s2] = theme.sky.map(hex);
   const S = SKIES[theme.skyStyle];
   if (!S) return [[0, s0], [0.55, s1], [1, s2]];
   const c2 = hex(theme.sun.c2);
-  const named = { s0, s1, s2, s01: mixRgb(s0, s1, 0.45), magenta: mixRgb(s1, c2, 0.55), coral: mixRgb(c2, s2, 0.55) };
+  const named = {
+    s0, s1, s2, s01: mixRgb(s0, s1, 0.45), magenta: mixRgb(s1, c2, 0.55), coral: mixRgb(c2, s2, 0.55),
+    // the desert's: the sky overhead deepened toward burnt orange, and the haze of dust low down
+    ember: mixRgb(s0, [150, 40, 10], 0.18), amber: mixRgb(s0, s1, 0.5), dust: mixRgb(s1, s2, 0.55),
+  };
   return S.grad.map(([t, k]) => [t, named[k]]);
 }
 
@@ -7235,7 +7255,7 @@ function skyAt(stops, y, h) {
 // Where the sun is in a painted sky w by h, and its radius.
 function sunPlace(theme, w, h) {
   const S = SKIES[theme.skyStyle].sun;
-  return { x: w / 2, y: h * S.y, r: Math.min(h * S.r, w * S.rw) };
+  return { x: S.x === undefined ? w / 2 : w * S.x, y: h * S.y, r: Math.min(h * S.r, w * S.rw) };
 }
 
 // The sky's gradient, and for a painted sky the glow around the sun, from x0 to x1 across and
@@ -7273,9 +7293,10 @@ function paintSky(theme, w, h) {
   const [c, g] = canvas(w, h, true);
   skyBase(g, theme, w, h);
   const sun = sunPlace(theme, w, h);
-  skyStars(g, S, w, h, sun);
+  if (S.stars) skyStars(g, S, w, h, sun);
   sunDisc(g, theme, S, sun);
-  c.clouds = skyClouds(g, theme, S, w, h, sun);
+  if (S.deck) c.clouds = skyClouds(g, theme, S, w, h, sun);
+  if (S.heaps) c.clouds = skyHeaps(g, theme, S, w, h, sun);
   return c;
 }
 
@@ -7317,27 +7338,29 @@ function skyStars(g, S, w, h, sun) {
   g.restore();
 }
 
-// The sun: a bloom around it, then the disc, gold at the top and the sun's pink toward the
-// bottom, with the stripes cut through it so the glow behind shows.
+// The sun: a bloom around it, then the disc, its first colour at the top turning to its second
+// toward the bottom (the sunset's gold to pink), with any stripes cut through it so the glow
+// behind shows, and, if the style has one, a white glare over its edge, the way the eye loses the
+// edge of a blazing sun.
 function sunDisc(g, theme, S, sun) {
   const s = theme.sun, { x, y, r } = sun;
-  const c1 = hex(s.c1), c2 = hex(s.c2);
+  const c1 = hex(s.c1), c2 = hex(s.c2), B = S.bloom || 2.3, k = S.disc ?? 1;
   g.save();
   g.globalCompositeOperation = 'screen';
-  const bl = g.createRadialGradient(x, y, r * 0.85, x, y, r * 2.3);
+  const bl = g.createRadialGradient(x, y, r * 0.85, x, y, r * B);
   bl.addColorStop(0, rgbaCss(mixRgb(c1, WHITE, 0.2), 0.6));
   bl.addColorStop(0.3, rgbaCss(c1, 0.22));
   bl.addColorStop(1, rgbaCss(c2, 0));
   g.fillStyle = bl;
-  g.fillRect(x - r * 2.3, y - r * 2.3, r * 4.6, r * 4.6);
+  g.fillRect(x - r * B, y - r * B, r * 2 * B, r * 2 * B);
   g.restore();
   const o = 2, D = Math.ceil(2 * r + 2 * o);
   const [sc, sg] = canvas(D, D, true);
   const gr = sg.createLinearGradient(0, o, 0, o + 2 * r);
   gr.addColorStop(0, rgbCss(mixRgb(c1, WHITE, 0.4)));
   gr.addColorStop(0.28, rgbCss(c1));
-  gr.addColorStop(0.55, rgbCss(mixRgb(c1, c2, 0.45)));
-  gr.addColorStop(0.8, rgbCss(c2));
+  gr.addColorStop(0.55, rgbCss(mixRgb(c1, c2, 0.45 * k)));
+  gr.addColorStop(0.8, rgbCss(mixRgb(c1, c2, k)));
   sg.fillStyle = gr;
   sg.beginPath();
   sg.arc(o + r, o + r, r, 0, TAU);
@@ -7348,6 +7371,17 @@ function sunDisc(g, theme, S, sun) {
     for (let at = T.from, gap = T.gap; at < 1; at += T.step, gap *= T.grow) sg.fillRect(0, o + r + at * r, D, gap * r);
   }
   g.drawImage(sc, x - r - o, y - r - o);
+  if (S.glare) {
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    const gl = g.createRadialGradient(x, y, r * 0.55, x, y, r * 1.7);
+    gl.addColorStop(0, rgbaCss(WHITE, S.glare));
+    gl.addColorStop(0.45, rgbaCss(mixRgb(c1, WHITE, 0.5), S.glare * 0.45));
+    gl.addColorStop(1, rgbaCss(c1, 0));
+    g.fillStyle = gl;
+    g.fillRect(x - r * 1.7, y - r * 1.7, r * 3.4, r * 3.4);
+    g.restore();
+  }
 }
 
 // The cloud deck and the cirrus, painted pixel by pixel onto a layer laid over the sky. The deck
@@ -7553,6 +7587,289 @@ function paintClouds(g, theme, S, w, h, sun, y1, { ux, gw, gh, den, lit, jit, ci
         P[p + 2] = b + (eb - b) * ke;
         P[p + 3] = A * 255;
       }
+    }
+  }
+  lg.putImageData(img, 0, 0);
+  g.drawImage(lc, 0, 0);
+  return lc;
+}
+
+// Cumulus floating across the sky, broad and flat-based, built the way a painter builds them out of
+// balls. They float at one height, so in perspective the near ones stand higher in the sky and
+// bigger, and the far ones lower and smaller, down behind the mesas. Each cloud is a heap of
+// rounded domes on a flat base, much wider than it's tall: the biggest a little off its middle and
+// lower ones stepping down to either side. Each dome is filled with lumps, and smaller lumps bulge
+// out of its outline, most of all toward the top. Each lump is a sphere, and each pixel shows the
+// nearest. The sun lights them from where it stands in the sky, a little from in front so the
+// faces turned toward it are lit, and each lump is shaded partly as a ball and partly as part of
+// its dome and its cloud, so the cloud reads as one rounded mass. Lumps cast short shadows on those
+// beside and below them, and the light falls off toward the base, which is in shade. It's cut into
+// flat tones: a deep tone at the base, a cool shade, a warm half-tone lit by the sky, the lit tone
+// and a pale highlight on the faces turned to the sun, their borders made ragged by the brush. The
+// far clouds sink into the haze. The sky is left open below the sun. Returns the clouds' layer,
+// which the tilt runs on past the sky's sides (fillSkyOverscan in main.js).
+//
+// heaps: seed; rows, the height of each row's bases, far to near (fractions of the sky's height
+// above its foot); tall, how tall a cloud is for the height of its base; wide, how wide it is for
+// its height; gap, the step from one cloud to the next in a row (cloud widths); fall, how fast its
+// domes step down from the top; lump, how big its lumps are for its height; clear, how far from
+// the sun the sky is kept clear (radii); front, how much of the light comes from in front; soft,
+// how much of the shading follows the dome and the cloud rather than the lump, and mass, how much
+// of that follows the whole cloud rather than the dome; reach, how far a shadow reaches (a fraction
+// of the cloud's height); tones, where the light turns from deep to shade, shade to half-tone,
+// half-tone to lit and lit to the highlight; brush, how far the brush moves the tones' borders;
+// far, how far the farthest row sinks into the haze, and haze, how far any cloud low in the sky
+// does.
+function skyHeaps(g, theme, S, w, h, sun) {
+  const Hp = S.heaps, r = rng(Hp.seed), u = RES;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  // The clouds, a row at a time from near to far, across the sky with sky between them, the first
+  // and last of a row reaching a little past the sides. One right in front of a nearer one is left
+  // out, as the two would stack up like a tower. Each is kept clear of the sun: its top is lowered
+  // a little until it is, or it's left out, leaving the sky open below the sun. In a sky narrower
+  // than twice its height (a window stood on end) they're sized for half its width, so a few still
+  // fit across it.
+  const heaps = [], clear = Hp.clear * sun.r, NR = Hp.rows.length, hs = Math.min(h, 0.5 * w);
+  const place = (x, yb, tall, wide, far) => {
+    const dx = Math.max(0, Math.abs(x - sun.x) - wide * 0.45);
+    const room = dx < clear ? yb - (sun.y + Math.sqrt(clear * clear - dx * dx)) : tall;
+    if (room > tall * 0.75) heaps.push({ x, yb, tall: Math.min(tall, room), wide, far });
+  };
+  for (let i = NR - 1; i >= 0; i--) {
+    const ab = Hp.rows[i], far = NR > 1 ? 1 - i / (NR - 1) : 0, near = heaps.length;
+    for (let x; ; ) {
+      const asp = lerp(Hp.wide[0], Hp.wide[1], r()), base = ab + (r() - 0.5) * 0.06;
+      const tall = base * hs * lerp(Hp.tall[0], Hp.tall[1], r()), wide = tall * asp;
+      if (x === undefined) x = -r() * 0.35 * wide;
+      if (x + wide * 0.65 > w) break;
+      const cx = x + wide / 2;
+      if (!heaps.some((T, j) => j < near && Math.abs(T.x - cx) < 0.55 * (T.wide + wide) * 0.5)) place(cx, h * (1 - base), tall, wide, far);
+      x += wide * lerp(Hp.gap[0], Hp.gap[1], r());
+    }
+  }
+  // Build each cloud of domes: the tallest, a little off its middle, and lower ones stepping down
+  // to either side, overlapping, all on its flat base, each a round top on a short foot. Each dome
+  // is filled with lumps: spheres, in pixels, z toward you, standing in rows from the base up and
+  // fewer toward the top, where the dome rounds off. Then smaller lumps bulge out of the lumps on
+  // its outline and here and there on its face, and smaller ones again out of those near the top.
+  const domes = [], SX = [], SY = [], SZ = [], SR = [], SH = [];
+  const add = (x, y, z, rad, d) => { SX.push(x); SY.push(y); SZ.push(z); SR.push(rad); SH.push(d); };
+  // how far a dome reaches to either side of its middle, y down the sky
+  const reachOf = (H, y) => (y < H.yc ? H.a * Math.sqrt(Math.max(0, 1 - ((H.yc - y) / H.b) ** 2)) : H.a * lerp(1, 0.85, (y - H.yc) / (H.yb - H.yc)));
+  heaps.forEach((T, t) => {
+    const zt = -T.far * h, half = T.wide / 2; // the far clouds well behind the near ones
+    // where the top stands across the cloud (-1 to 1), and how fast the domes step down from it
+    const peak = (r() - 0.5) * 0.6, fall = lerp(Hp.fall[0], Hp.fall[1], r());
+    const half0 = (tall) => tall * lerp(0.6, 0.78, r()); // how far a dome reaches to either side
+    const dome = (x, tall, a, z) => domes.push({ t, x, yb: T.yb, tall, top: T.yb - tall, yc: T.yb - tall * 0.2, a, b: tall * 0.8, z });
+    const x0 = T.x + peak * half, a0 = half0(T.tall);
+    dome(x0, T.tall, a0, zt - T.tall * 0.1);
+    for (const sd of [-1, 1]) {
+      for (let x = x0, a = a0; ; ) {
+        // the next one's height from about where it stands, and close enough to overlap this one
+        const v = (x + sd * a - T.x) / half;
+        if (Math.abs(v) > 0.9) break;
+        const tall = T.tall * Math.max(0.3, 1 - fall * (v - peak) ** 2) * lerp(0.88, 1, r()), an = half0(tall);
+        x += sd * (a + an) * lerp(0.55, 0.7, r());
+        dome(x, tall, an, zt + (r() - 0.4) * tall * 0.2);
+        a = an;
+      }
+    }
+  });
+  domes.forEach((H, hd) => {
+    const T = heaps[H.t], R0 = Hp.lump * (T.tall + H.tall) * 0.5, lumps = [];
+    for (let y = H.yb - R0 * 0.4, row = 0; y > H.top + R0 * 0.3; y -= R0 * lerp(0.75, 0.92, r()), row++) {
+      const hw = reachOf(H, y), R = Math.max(R0 * 0.4, Math.min(R0, hw)) * lerp(0.9, 1.1, r());
+      const sp = R * 1.25, span = Math.max(0, hw - R * 0.75), off = row & 1 ? 0.5 : 0;
+      const xs = [];
+      for (let j = -Math.floor(span / sp + off); j <= span / sp - off; j++) xs.push(H.x + (j + off) * sp);
+      if (!xs.length) xs.push(H.x);
+      for (const x0 of xs) {
+        const x = x0 + (r() - 0.5) * 0.3 * R, ly = y + (r() - 0.5) * 0.4 * R, rad = R * lerp(0.85, 1.1, r());
+        // on the outline: its outer side, or the top of the dome
+        const out = Math.abs(x - H.x) + rad * 0.9 > hw || ly - rad < H.top + R0 * 0.8;
+        lumps.push([x, Math.min(ly, H.yb - rad * 0.3), H.z + (r() - 0.5) * 0.8 * R0, rad, out]);
+      }
+    }
+    for (const b of lumps) add(b[0], b[1], b[2], b[3], hd);
+    let gen = lumps;
+    for (let pass = 0; pass < 2; pass++) {
+      const next = [];
+      for (const [x, y, z, rad, out] of gen) {
+        const hy = (H.yb - y) / T.tall; // how far up the cloud
+        let n = pass ? lerp(-1.2, 2.4, hy) + r() : out ? lerp(1.5, 4, hy) + r() : r() < 0.5 ? 1 : 0;
+        n = Math.round(n);
+        for (let q = 0; q < n; q++) {
+          // a direction over the upper and outer sides of the lump, or its front
+          let vx = r() * 2 - 1 + ((x - H.x) / H.a) * 0.6, vy = 0.3 - Math.abs(r() * 2 - 1) * 1.2;
+          let vz = out || pass ? r() * (pass ? 0.5 : lerp(0.25, 0.8, hy)) : lerp(0.6, 1, r());
+          const vl = Math.hypot(vx, vy, vz) || 1;
+          vx /= vl; vy /= vl; vz /= vl;
+          const cr = rad * (pass ? lerp(0.4, 0.55, r()) : lerp(0.48, 0.64, r()));
+          const cx = x + vx * rad * 0.78, cy = y + vy * rad * 0.78, cz = z + vz * rad * 0.78;
+          if (cy + cr * 0.4 > H.yb) continue;
+          next.push([cx, cy, cz, cr, true]);
+          add(cx, cy, cz, cr, hd);
+        }
+      }
+      gen = next;
+    }
+  });
+  // A cloud whose lumps would reach out of the top of the sky is shrunk toward its base until they
+  // don't, so it never ends in a flat cut where the tilt shows past the sky's top.
+  const edge = 0.04 * h;
+  for (const T of heaps) T.top = Infinity;
+  for (let s = 0; s < SX.length; s++) { const T = heaps[domes[SH[s]].t]; T.top = Math.min(T.top, SY[s] - SR[s]); }
+  for (const T of heaps) {
+    T.k = T.top < edge ? (T.yb - edge) / (T.yb - T.top) : 1;
+    T.tall *= T.k;
+  }
+  for (let s = 0; s < SX.length; s++) {
+    const T = heaps[domes[SH[s]].t], k = T.k, zt = -T.far * h;
+    if (k === 1) continue;
+    SX[s] = T.x + (SX[s] - T.x) * k; SY[s] = T.yb - (T.yb - SY[s]) * k; SZ[s] = zt + (SZ[s] - zt) * k; SR[s] *= k;
+  }
+  for (const H of domes) {
+    const T = heaps[H.t], k = T.k;
+    if (k === 1) continue;
+    H.x = T.x + (H.x - T.x) * k; H.yc = T.yb - (T.yb - H.yc) * k; H.a *= k; H.b *= k;
+  }
+  const NS = Math.min(SX.length, 32767), NT = heaps.length;
+  if (!NS) return;
+  // The layer reaches down to the lowest base.
+  const y1 = Math.min(h, Math.ceil(Math.max(...heaps.map((T) => T.yb))));
+  const N = w * y1, ZB = new Float32Array(N).fill(-1e9), ID = new Int16Array(N).fill(-1), CV = new Float32Array(N);
+  const HI = new Int8Array(N).fill(-1); // the cloud each pixel shows
+  // Each lump into the buffers, a row at a time across it: the nearest surface wins each pixel,
+  // and the outline is smoothed.
+  for (let s = 0; s < NS; s++) {
+    const X = SX[s], Y = SY[s], Z = SZ[s], R = SR[s], H = domes[SH[s]], yb = H.yb, tw = H.t;
+    const R2 = R * R, Ro = (R + 0.5) ** 2, Ri = R > 0.5 ? (R - 0.5) ** 2 : 0;
+    const y0 = Math.max(0, Math.floor(Y - R - 0.5)), ye = Math.min(y1 - 1, Math.floor(Math.min(Y + R + 0.5, yb)));
+    for (let py = y0; py <= ye; py++) {
+      const dy = py + 0.5 - Y, dy2 = dy * dy, bc = Math.min(1, yb - py);
+      if (bc <= 0) break;
+      if (dy2 >= Ro) continue;
+      const hs = Math.sqrt(Ro - dy2);
+      const x0 = Math.max(0, Math.floor(X - hs - 0.5)), x1 = Math.min(w - 1, Math.floor(X + hs - 0.5));
+      for (let px = x0, o = py * w + x0; px <= x1; px++, o++) {
+        const dx = px + 0.5 - X, d2 = dx * dx + dy2;
+        if (d2 >= Ro) continue;
+        if (d2 < Ri) { if (bc > CV[o]) CV[o] = bc; }
+        else { const c = (R + 0.5 - Math.sqrt(d2)) * bc; if (c > CV[o]) CV[o] = c; }
+        const dz = ZB[o] - Z;
+        if (d2 < R2) {
+          const q = R2 - d2;
+          if (dz < 0 || q > dz * dz) { ZB[o] = Z + Math.sqrt(q); ID[o] = s; HI[o] = tw; }
+        } else if (dz < 0) { ZB[o] = Z; ID[o] = s; HI[o] = tw; }
+      }
+    }
+  }
+  // The tones, from the sun's colours and the sky's.
+  const stops = skyStops(theme);
+  const [s0, s1, s2] = theme.sky.map(hex), c1 = hex(theme.sun.c1), c2 = hex(theme.sun.c2);
+  const TONES = [
+    mixRgb(coolRgb(mixRgb(s1, s0, 0.35), 1.05), [118, 92, 138], 0.42), // deep
+    mixRgb(coolRgb(mixRgb(s2, s1, 0.5), 0.8), [168, 140, 178], 0.38), // shade
+    mixRgb(mixRgb(s2, s1, 0.55), c2, 0.25), // half-tone, lit by the sky
+    mixRgb(c1, s2, 0.28), // lit
+    mixRgb(c1, WHITE, 0.55), // highlight
+  ];
+  const [T0, T1, T2, T3] = Hp.tones, BIG = 1 << 20, salt = 613, B = Hp.soft, M = Hp.mass;
+  const Lz = Hp.front, Lc = Math.sqrt(1 - Lz * Lz), rise = Lz / Lc;
+  // Each cloud is lit from the sun, the light the same all over it. Its shadows are found by
+  // walking from each pixel toward the sun in growing steps, DS, as far as its shadows reach, RCH,
+  // the light rising toward you as it goes, to ZS above where the walk began.
+  const LX = new Float32Array(NT), LY = new Float32Array(NT), MX = new Float32Array(NT), MY = new Float32Array(NT);
+  const RCH = new Float32Array(NT), CX = new Float32Array(NT), CY = new Float32Array(NT), IW = new Float32Array(NT), IH = new Float32Array(NT);
+  heaps.forEach((T, t) => {
+    const dx = sun.x - T.x, dy = sun.y - (T.yb - T.tall * 0.6), dl = Math.hypot(dx, dy) || 1;
+    MX[t] = dx / dl; MY[t] = dy / dl; LX[t] = MX[t] * Lc; LY[t] = MY[t] * Lc;
+    RCH[t] = Hp.reach * T.tall;
+    // the whole cloud, a broad dome whose foot is turned down toward you
+    CX[t] = T.x; CY[t] = T.yb - T.tall * 0.2; IW[t] = 2 / T.wide; IH[t] = 1 / (T.tall * 0.8);
+  });
+  const steps = [];
+  for (let d = 2 * u, st = 2 * u, reach = Math.max(...RCH); d < reach; st *= 1.6, d += st) steps.push(d);
+  const DS = Float32Array.from(steps), ZS = DS.map((d) => d * rise + 0.5 * u);
+  const RI = Float32Array.from(SR, (R) => 1 / R);
+  for (const H of domes) { H.ia = 1 / H.a; H.ib = 1 / H.b; }
+  const FALL = new Float32Array(NT), CR = new Uint8Array(NT * 5), CG = new Uint8Array(NT * 5), CB = new Uint8Array(NT * 5);
+  // The brush on a grid, a point every two units, worked out where there's cloud and filled in
+  // between.
+  const gs = 2 * u, gw = Math.ceil(w / gs) + 2, gh = Math.ceil(y1 / gs) + 2, JIT = new Float32Array(gw * gh).fill(9);
+  const jitRow = (j) => {
+    if (JIT[j * gw] !== 9) return;
+    for (let i = 0, y = ((j * gs) / h) * 40, y2 = ((j * gs) / h) * 95; i < gw; i++) {
+      JIT[j * gw + i] = tnoise(((i * gs) / h) * 40, y, BIG, salt) + 0.5 * tnoise(((i * gs) / h) * 95, y2, BIG, salt + 1);
+    }
+  };
+  const BR = new Float32Array(gw); // the brush along a row of pixels, at the grid's points
+  const [lc, lg] = canvas(w, y1, true);
+  const img = lg.createImageData(w, y1), P = img.data;
+  for (let py = 0; py < y1; py++) {
+    const a = (h - py - 0.5) / h, sky = skyAt(stops, py + 0.5, h), fy = py + 0.5;
+    // less light toward the base of each cloud, and the haze: the far clouds, and any low in the sky
+    for (let t = 0; t < NT; t++) {
+      const T = heaps[t], hy = (T.yb - fy) / T.tall;
+      FALL[t] = 0.36 + 0.64 * sstep(0, 0.62, hy);
+      const k = Math.min(0.92, Hp.far * T.far + Hp.haze * (1 - sstep(0.02, 0.4, a)) * (1 - 0.5 * sstep(0.1, 0.6, hy)));
+      for (let i = 0; i < 5; i++) {
+        const c = TONES[i];
+        CR[t * 5 + i] = Math.round(c[0] + (sky[0] - c[0]) * k);
+        CG[t * 5 + i] = Math.round(c[1] + (sky[1] - c[1]) * k);
+        CB[t * 5 + i] = Math.round(c[2] + (sky[2] - c[2]) * k);
+      }
+    }
+    // the brush down the grid to this row, where the row has cloud
+    let any = false;
+    for (let o = py * w, e = o + w; o < e && !any; o++) any = CV[o] > 0;
+    if (!any) continue;
+    const gj = py / gs, j0 = Math.floor(gj), tj = gj - j0;
+    jitRow(j0); jitRow(j0 + 1);
+    for (let i = 0, o0 = j0 * gw, o1 = o0 + gw; i < gw; i++) BR[i] = JIT[o0 + i] + (JIT[o1 + i] - JIT[o0 + i]) * tj;
+    for (let px = 0, o = py * w; px < w; px++, o++) {
+      const cv = CV[o];
+      if (cv <= 0) continue;
+      const s = ID[o];
+      if (s < 0) continue;
+      const H = domes[SH[s]], t = H.t, iR = RI[s], fx = px + 0.5;
+      let nx = (fx - SX[s]) * iR, ny = (fy - SY[s]) * iR, nz = 0;
+      const n2 = nx * nx + ny * ny;
+      if (n2 < 1) nz = Math.sqrt(1 - n2);
+      else { const k = 1 / Math.sqrt(n2); nx *= k; ny *= k; }
+      // and partly as part of its dome, a round top on a short foot, and of its whole cloud
+      let ex = (fx - H.x) * H.ia, ey = fy < H.yc ? (fy - H.yc) * H.ib : 0, ez = 0;
+      const e2 = ex * ex + ey * ey;
+      if (e2 < 1) ez = Math.sqrt(1 - e2);
+      else { const k = 1 / Math.sqrt(e2); ex *= k; ey *= k; }
+      let cx = (fx - CX[t]) * IW[t], cy = (fy - CY[t]) * IH[t], cz = 0;
+      const m2 = cx * cx + cy * cy;
+      if (m2 < 1) cz = Math.sqrt(1 - m2);
+      else { const k = 1 / Math.sqrt(m2); cx *= k; cy *= k; }
+      ex += (cx - ex) * M; ey += (cy - ey) * M; ez += (cz - ez) * M;
+      nx += (ex - nx) * B; ny += (ey - ny) * B; nz += (ez - nz) * B;
+      const kn = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+      nx *= kn; ny *= kn; nz *= kn;
+      let l = 0.5 + 0.5 * (nx * LX[t] + ny * LY[t] + nz * Lz);
+      // the brush
+      const gi = px / gs, i0 = gi | 0, br = BR[i0] + (BR[i0 + 1] - BR[i0]) * (gi - i0);
+      // in the shadow of a lump of this cloud that stands toward the sun, until the walk leaves
+      // it; its steps stretch and shrink with the brush, so the shadows' edges come out ragged
+      const z0 = ZB[o], f = 1 + 0.3 * br, mx = MX[t] * f, my = MY[t] * f, rch = RCH[t];
+      for (let i = 0; i < DS.length && DS[i] < rch; i++) {
+        const qx = Math.floor(fx + mx * DS[i]), qy = Math.floor(fy + my * DS[i]);
+        if (qx < 0 || qy < 0 || qx >= w || qy >= y1) break;
+        const q = qy * w + qx, tq = HI[q];
+        if (tq < 0) break;
+        if (tq === t && ZB[q] > z0 + ZS[i] * f) { l = Math.min(l, 0.5) * 0.62; break; }
+      }
+      l = l * FALL[t] + Hp.brush * br;
+      const c = t * 5 + (l < T0 ? 0 : l < T1 ? 1 : l < T2 ? 2 : l < T3 ? 3 : 4), p = o * 4;
+      P[p] = CR[c];
+      P[p + 1] = CG[c];
+      P[p + 2] = CB[c];
+      P[p + 3] = Math.min(1, cv) * 255;
     }
   }
   lg.putImageData(img, 0, 0);
