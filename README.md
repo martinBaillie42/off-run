@@ -33,11 +33,12 @@ The title screen lets you pick one of three original radio stations and switch m
 
 Tap **PEDALS (TEST)** on the title screen (or open the game with `?pedals=1`) to try analogue pedals on touch. GAS becomes a slider on the right and BRAKE a slider on the left. The higher your thumb sits on the track, the harder you press. GAS stays where you leave it when you lift your thumb (slide it to the bottom to close it); BRAKE springs back. Part throttle accelerates more gently and settles at a lower speed. You can brake with the gas open, and the brake works at full strength however much gas you're giving it. There's no turbo: instead the gas alone takes you up to what used to be turbo top speed. The car also accelerates about 60% quicker in this mode. The choice is remembered on that device. Tap the button again, or use `?pedals=0`, to turn it off. On iPhone the home-screen app keeps its settings separately from Safari, so switch it on from inside whichever one you play in.
 
-### iPhone tips
+### Phone tips
 
 - The game is landscape only. Holding the phone upright shows a rotate screen and pauses the race. On Android the first tap also goes full-screen and locks to landscape.
 - To check you're on the latest version, look at the small **BUILD** line at the bottom of the title screen (also in the pause menu). It shows the commit's short ID and time; compare it with the latest commit on `main`. The game checks for a new version whenever you're on the title or results screen and reloads onto it.
-- In Safari, tap **Share → Add to Home Screen** and launch from the icon to get full-screen play with no browser bars.
+- In Safari, tap **Share → Add to Home Screen** and launch from the icon to get full-screen play with no browser bars. The title screen says so under START.
+- In Chrome on Android, tap **INSTALL** under START to add the game to your home screen. The button shows up once Chrome offers to install the game, which can take a little while on a first visit, and stays away once it's installed.
 - The game works offline. Once you've opened it with a connection (from the home-screen icon, since that keeps its own storage apart from Safari), it keeps a copy on the phone and launches without network. Each new version is saved the next time you open it online.
 - Tilt steering asks for motion-sensor permission on your first tap. If that tap is START, the race waits until you allow it. You need to allow it to steer. Turn the phone like a wheel or tip it like a tray: it steers from how far the screen is tipped from level.
 

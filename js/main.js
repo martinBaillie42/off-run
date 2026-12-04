@@ -2791,9 +2791,35 @@ function bindUI() {
   document.addEventListener('pointerdown', keepAwake, { passive: true });
   // iOS can interrupt audio (calls, Siri); resume on next touch.
   document.addEventListener('touchend', () => { if (sound.ctx && sound.ctx.state !== 'running') sound.ctx.resume(); }, { passive: true });
+  // The plate under START that gets the game onto the home screen. Safari on iOS has no install
+  // prompt a page can open, so there it says where Add to Home Screen is.
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
   const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   $('a2hs').classList.toggle('hidden', !(iOS && !standalone));
+  // Chrome on Android hands the page its install prompt (beforeinstallprompt) only while the game
+  // isn't installed. Keep it for the INSTALL plate, in place of Chrome's own banner. Each event
+  // opens the prompt once, so the plate goes until Chrome sends another.
+  if (/Android/.test(navigator.userAgent)) {
+    let installPrompt = null;
+    const installBtn = $('installBtn');
+    addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      installPrompt = e;
+      installBtn.classList.remove('hidden');
+    });
+    addEventListener('appinstalled', () => {
+      installPrompt = null;
+      installBtn.classList.add('hidden');
+    });
+    on('installBtn', async () => {
+      const p = installPrompt;
+      installPrompt = null;
+      try {
+        if (p) await p.prompt();
+      } catch (e) { /* already used, or not allowed */ }
+      installBtn.classList.add('hidden');
+    });
+  }
   for (const s of STATIONS.keys()) document.querySelector(`[data-station="${s}"]`).textContent = STATIONS[s].name;
 }
 
