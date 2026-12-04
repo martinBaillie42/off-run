@@ -5,6 +5,7 @@
 - [ ] OFF-RUN logo and オフ・ラン kana (title screen)
 - [ ] Title, pause and results panels
 - [ ] Buttons: big button and chips
+- [ ] Add-to-home-screen tip under START (title screen, Safari on iOS only)
 - [ ] HUD: score, time, stage, lap
 - [ ] Speedometer, gear, rev bar
 - [ ] Turbo gauge (with ready flash)

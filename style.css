@@ -443,6 +443,40 @@ button { font-family: inherit; font-style: inherit; font-weight: inherit; touch-
 .chip.sel { color: var(--paper); background: var(--red); border-color: var(--ink); }
 .chip:active { transform: skewX(-14deg) translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
 
+/* Add-to-home-screen tip (Safari on iOS only), straight under START: an ink plate edged in the
+   turbo blue like the HUD's corner readouts, with Safari's share icon so the button is easy to find. */
+.a2hs {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 12px;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto 14px;
+  padding: 7px 22px 8px;
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--paper);
+  text-shadow: var(--outline);
+}
+.a2hs::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ink-a);
+  border-left: 4px solid var(--cool);
+  border-right: 4px solid var(--cool);
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: skewX(-14deg);
+}
+.a2hs-lbl { font-size: 11px; font-style: italic; font-weight: 800; letter-spacing: 3px; color: var(--amber); }
+.a2hs b { color: var(--cool); font-weight: 800; }
+.a2hs svg { width: 1em; height: 1.2em; vertical-align: -.2em; fill: none; stroke: var(--cool); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(1px 1px 0 var(--ink)); }
 .best { font-size: 16px; color: var(--amber); margin: 6px 0; text-shadow: var(--cel); letter-spacing: 3px; }
 .hint { font-size: 12px; font-weight: 600; color: rgba(246, 241, 231, .88); margin: 6px auto; max-width: 440px; text-shadow: 1px 1px 0 var(--ink), 0 0 6px var(--ink); font-style: normal; }
 .build { font-size: 10px; font-weight: 600; letter-spacing: 1px; color: rgba(246, 241, 231, .6); margin: 8px auto 0; text-shadow: 1px 1px 0 var(--ink); }
@@ -486,6 +520,7 @@ body.touch.portrait .rotate-lock { display: flex; }
   .row { margin: 4px 0 6px; gap: 8px; }
   .chip { padding: 5px 13px; font-size: 12px; }
   .hint { margin: 3px auto; font-size: 11px; }
+  .a2hs { margin-bottom: 8px; padding: 5px 18px 6px; font-size: 13px; }
   .hud-block.right { padding-right: 64px; }
   .val.big { font-size: 40px; }
   h2 { font-size: 34px; margin-bottom: 4px; }
