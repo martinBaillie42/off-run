@@ -32,6 +32,10 @@ async function checkForUpdate() {
     if (!res.ok) return;
     const { build } = await res.json();
     if (!build || build === BUILD) return;
+    // Fetch the new build's offline copy now. The browser would get round to it,
+    // but a resumed home-screen app may not check for a while. Harmless mid-race.
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration().catch(() => null);
+    if (reg) await reg.update().catch(() => {});
     if (state !== 'title' && state !== 'results') return; // never interrupt a race
     // Guard against a reload loop if the CDN briefly serves the old page.
     try {
@@ -41,6 +45,13 @@ async function checkForUpdate() {
     // A new URL sidesteps any cached copy of index.html.
     location.replace(`./?v=${encodeURIComponent(build)}`);
   } catch (e) { /* offline: keep running the current build */ }
+}
+
+// The service worker keeps a copy of the game on the device so the home-screen
+// app still launches with no network. Deployed builds only: in local dev it
+// would serve stale files.
+if ('serviceWorker' in navigator && !BUILD.startsWith('__')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* unsupported or blocked */ });
 }
 
 // ---------------------------------------------------------------------------

@@ -38,6 +38,7 @@ Tap **PEDALS (TEST)** on the title screen (or open the game with `?pedals=1`) to
 - The game is landscape only. Holding the phone upright shows a rotate screen and pauses the race. On Android the first tap also goes full-screen and locks to landscape.
 - To check you're on the latest version, look at the small **BUILD** line at the bottom of the title screen (also in the pause menu). It shows the commit's short ID and time; compare it with the latest commit on `main`. The game checks for a new version whenever you're on the title or results screen and reloads onto it.
 - In Safari, tap **Share → Add to Home Screen** and launch from the icon to get full-screen play with no browser bars.
+- The game works offline. Once you've opened it with a connection (from the home-screen icon, since that keeps its own storage apart from Safari), it keeps a copy on the phone and launches without network. Each new version is saved the next time you open it online.
 - Tilt steering asks for motion-sensor permission on your first tap. If that tap is START, the race waits until you allow it. You need to allow it to steer. Turn the phone like a wheel or tip it like a tray: it steers from how far the screen is tipped from level.
 
 ## Run locally
