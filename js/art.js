@@ -6319,21 +6319,22 @@ export function makeLayer(spec, seed, theme, near = false) {
 }
 
 // ---------------------------------------------------------------------------
-// Mountains, snowy peaks, hills, forest, mesas, dunes and islands, painted the way anime
-// backgrounds paint distant land instead of being filled and run through fxLayer. A layer is a
-// few ranges, one behind another, each a height map (across the layer, and back from its foot to
-// its crest) seen from the side: each column of the layer shows whatever the nearest range raises
+// Mountains, snowy peaks, hills, forest, mesas, dunes, islands and a volcano, painted the way anime
+// backgrounds paint distant land instead of being filled and run through fxLayer. A layer is a few
+// ranges, one behind another, each a height map (across the layer, and back from its foot to its
+// crest) seen from the side: each column of the layer shows whatever the nearest range raises
 // highest there. The slopes are lit by KEY in flat tones, from a deep tone and the road's cool
-// shade up to a tone warmed by the region's light, with a ragged line between them. Mountain
-// faces are ridged by spurs that fan out down the slopes, so the light falls on them in angular
-// shapes. Snowy peaks are higher and sharper, with snow above a ragged snowline: it runs on down
-// the gullies, the spurs between them stand bare, and it's white in the sun and takes the sky's
-// blue in the shade. Hills are covered in tree crowns, which break up the line between light and
-// shade; a forest is crowded with the spires of conifers, each lit by its own shape and darker at
-// its foot. Mesas, dunes and islands are shaped by helpers of their own (mesaRows, duneRows and
-// isleRows, below). A ridge against the sky or the land behind it catches a rim of light (or the
-// region's glowing edge), and the farther ranges and the foot of each sink into the haze of the
-// horizon. Everything repeats every LAYER_W, so the tiles join without a seam.
+// shade up to a tone warmed by the region's light, with a ragged line between them. Mountain faces
+// are ridged by spurs that fan out down the slopes, so the light falls on them in angular shapes.
+// Snowy peaks are higher and sharper, with snow above a ragged snowline: it runs on down the
+// gullies, the spurs between them stand bare, and it's white in the sun and takes the sky's blue in
+// the shade. Hills are covered in tree crowns, which break up the line between light and shade; a
+// forest is crowded with the spires of conifers, each lit by its own shape and darker at its foot.
+// Mesas, dunes, islands and the volcano are shaped by helpers of their own (mesaRows, duneRows,
+// isleRows and coneRows, below), and the volcano's plume of ash and the glow of its lava are
+// painted by ashPlume and lavaGlow. A ridge against the sky or the land behind it catches a rim of
+// light (or the region's glowing edge), and the farther ranges and the foot of each sink into the
+// haze of the horizon. Everything repeats every LAYER_W, so the tiles join without a seam.
 // ---------------------------------------------------------------------------
 
 // Each style's ranges, front first: rows of the height map and how deep they reach (units), how
@@ -6431,6 +6432,21 @@ const LAND = {
     crown: 8, solid: 0.6, tones: [0.3, 0.6, 0.88], stone: [0, 0.42, 0.72], mist: [0.14, 0.22], isles: true,
     sand: '#f4ecd2', rock: '#cfc6ad',
   },
+  // A volcano erupting (built by coneRows) out of a range of low ground, with low ridges in front of
+  // it and a hazy range of older, worn volcanoes behind, shaped like mountains. amp: how much the
+  // spurs ridge a range (less on the low ones); cone: which range the volcano rises from. The
+  // volcano (cone): how high its crater's rim stands (a fraction of LAYER_H), how far out its foot
+  // spreads and how wide its crater is (units), how many gullies run down it all the way round,
+  // and how deep they're cut (units).
+  volcano: {
+    ranges: [
+      { n: 56, depth: 160, top: 0.17, lo: 0.4, rises: 6, haze: 0, amp: 0.35 },
+      { n: 120, depth: 400, top: 0.15, lo: 0.4, rises: 4, haze: 0.1, amp: 0.3, cone: true },
+      { n: 60, depth: 160, top: 0.48, lo: 0.3, rises: 3, haze: 0.32 },
+    ],
+    spurs: 11, sharp: 0.6, tones: [0.32, 0.66, 0.9], mist: [0.3, 0.45],
+    cone: { top: 0.7, foot: 330, crater: 20, gullies: 26, cut: 14 },
+  },
 };
 // light for a layer drawn without its region
 const LAND_THEME = { sky: ['#5a6a8a', '#8a9ab8', '#c8d0e0'], rgb: { fog: [200, 206, 220], rim: [255, 236, 226] } };
@@ -6480,7 +6496,7 @@ function snowTones(c, theme) {
 const keyLight = (hx, hd) => (-KEY[0] * hx - KEY[1] + KEY[2] * hd) / Math.sqrt(hx * hx + 1 + hd * hd);
 
 function landLayer(spec, seed, theme = LAND_THEME, near = false) {
-  const STY = LAND[spec.style], peaks = spec.style === 'peaks', mtn = peaks || spec.style === 'mountains';
+  const STY = LAND[spec.style], peaks = spec.style === 'peaks', volc = !!STY.cone, mtn = peaks || volc || spec.style === 'mountains';
   const mesa = spec.style === 'mesa', flat = !!STY.flat, isles = !!STY.isles;
   const W = LAYER_W, H = LAYER_H;
   // a column of the height map for each pixel of the layer as shown (the near layer is shown at
@@ -6499,6 +6515,8 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
   const Lt = new Float32Array(NR * GX); // light on the slope, with a ragged edge
   const P = new Uint8Array(NR * GX); // which colour's tones: 0 the ground, then the crowns'
   const SN = peaks && new Float32Array(NR * GX); // peaks: how far above the snow's edge (units; below 0, bare rock)
+  // a volcano: the lava's heat (0 none, up to 1 white-hot), and how brightly its glow lights the land
+  const LV = volc && new Float32Array(NR * GX), LG = volc && new Float32Array(NR * GX);
   const rowRange = new Uint8Array(NR), rowFirst = new Uint8Array(NR);
 
   // Colours: the ground, the crowns of its own colour (as it is, a shade lighter and a shade
@@ -6512,9 +6530,11 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
     : [base, base, vary(0.012, 1.04, 1.1), vary(-0.01, 0.95, 0.9), ...(spec.crowns || []).map(hex)];
   const extra = cols.length - 4;
   // and on peaks, the snow's tones after the rest; on islands, the sand's and the rock's, and the
-  // dark of the notch the waves cut at the foot of the cliffs
+  // dark of the notch the waves cut at the foot of the cliffs; by a volcano, the lava's (crust, red,
+  // orange, yellow and white), and the land's in three bands of its glow
   const snowQ = cols.length * 12, sandQ = snowQ + (SN ? 12 : 0), rockQ = sandQ + 12, notchQ = rockQ + 12;
-  const PAL = new Float32Array(isles ? notchQ + 3 : sandQ);
+  const lavaQ = sandQ, glowQ = lavaQ + 15;
+  const PAL = new Float32Array(isles ? notchQ + 3 : volc ? glowQ + 36 : sandQ);
   cols.forEach((c, p) => landTones(c, theme, STY.warm).forEach((t, k) => PAL.set(t, p * 12 + k * 3)));
   if (SN) snowTones(hex(spec.snow || '#ffffff'), theme).forEach((t, k) => PAL.set(t, snowQ + k * 3));
   if (isles) {
@@ -6522,6 +6542,10 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
     const rt = landTones(hex(spec.rock || STY.rock), theme);
     rt.forEach((t, k) => PAL.set(t, rockQ + k * 3));
     PAL.set(mixRgb(rt[0], hex(CAR.ink), 0.4), notchQ);
+  }
+  if (volc) {
+    LAVA_C.forEach((c, b) => PAL.set(c, lavaQ + b * 3));
+    GLOW_C.forEach(([m, c], b) => PAL.subarray(0, 12).forEach((v, q) => (PAL[glowQ + b * 12 + q] = v + (c[q % 3] - v) * m)));
   }
 
   // The ragged edge between light and shade: noise about 14 pixels across as shown.
@@ -6534,9 +6558,9 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
   // the top of a cliff, how high it stands (units) and the light on its face.
   const MT = mesa && new Uint8Array(NR * GX), SI = mesa && new Uint16Array(NR * GX), sites = [];
   const IM = isles && new Uint8Array(NR * GX), CH = isles && new Float32Array(NR * GX), CL = isles && new Float32Array(NR * GX);
-  const C = { GX, cw, E, Lt, MT, SI, IM, CH, CL, sites, jitter, salt, crown, r: rng(salt), joint: (STY.joint || 0) * cw, slopes: STY.slopes };
+  const C = { GX, cw, E, Lt, MT, SI, IM, CH, CL, LV, LG, sites, jitter, salt, crown, r: rng(salt), joint: (STY.joint || 0) * cw, slopes: STY.slopes };
 
-  let row0 = 0;
+  let row0 = 0, vent = null;
   ranges.forEach((R, k) => {
     if (flat) {
       (mesa ? mesaRows : duneRows)(C, R, k, row0);
@@ -6585,7 +6609,7 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
 
       // the height map, from the foot (u = 0) to the crest (u = 1)
       ht = new Float32Array(n * GX);
-      const sp = STY.spurs, sp2 = Math.round(sp * 2.3), lam = W / sp, amp = 0.5 * lam * (1 - 0.2 * k);
+      const sp = STY.spurs, sp2 = Math.round(sp * 2.3), lam = W / sp, amp = 0.5 * lam * (1 - 0.2 * k) * (R.amp ?? 1);
       const snowH = SN && (spec.snowline ?? STY.snowline) * H;
       for (let j = 0; j < n; j++) {
         const u = (j + 0.5) / n;
@@ -6612,6 +6636,8 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
           for (let i = 0; i < GX; i++) ht[j * GX + i] = Math.max(0, crest[i] * env + kn * tnoise((i / GX) * 12, u * 2.2 + k * 5.3, 12, salt + 70));
         }
       }
+      // the volcano, risen out of this range, and its lava
+      if (R.cone) vent = coneRows(C, R, k, row0, ht, STY.cone);
       // Snow only runs on down from the snow above it (a gully can wander a little across the face
       // as it goes), so no patch of it lies alone below bare rock.
       if (SN)
@@ -6727,20 +6753,23 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
       }
   const tops = new Float32Array(PW), topK = new Uint8Array(PW);
   const own = mesa && new Int16Array(PW * PH).fill(-1); // mesas: which row each pixel shows
+  // a volcano: the lava's light, summed over blocks of 4 by 4 pixels, for its glow (lavaGlow)
+  const BW = PW >> 2, BH = Math.ceil(PH / 4), EM = volc && new Float32Array(BW * BH * 3);
   for (let px = 0; px < PW; px++) {
     const xg = (px + 0.5) / (S * cw), fl = Math.floor(xg), fx = xg - fl;
     const i0 = fl % GX, i1 = (i0 + 1) % GX, ip = fx < 0.5 ? i0 : i1;
     // mesas: the ragged line between the shale's beds, and which strip of varnish this column is in
     const rag = mesa ? 0.7 * tnoise((xg / GX) * 48, 0.5, 48, salt + 210) + 0.3 * tnoise((xg / GX) * 160, 0.5, 160, salt + 211) : 0, vx = Math.floor(((px + 0.5) / PW) * NV), xq = (xg / GX) * NQ;
-    let top = PH, yPrev = PH, lPrev = 0, sPrev = 0, vis = -1, visK = 0;
+    let top = PH, yPrev = PH, lPrev = 0, sPrev = 0, vPrev = 0, gPrev = 0, vis = -1, visK = 0;
     for (let row = 0; row < NR; row++) {
       const o = row * GX;
       // flat land isn't smoothed between columns, so its cliffs stay sharp
       const e = flat ? E[o + ip] : E[o + i0] + (E[o + i1] - E[o + i0]) * fx;
       const lc = Lt[o + i0] + (Lt[o + i1] - Lt[o + i0]) * fx;
       const sc = SN ? SN[o + i0] + (SN[o + i1] - SN[o + i0]) * fx : 0;
+      const vc = LV ? LV[o + i0] + (LV[o + i1] - LV[o + i0]) * fx : 0, gc = LV ? LG[o + i0] + (LG[o + i1] - LG[o + i0]) * fx : 0;
       const y = PH - e * S;
-      if (rowFirst[row]) { yPrev = PH; lPrev = lc; sPrev = sc; }
+      if (rowFirst[row]) { yPrev = PH; lPrev = lc; sPrev = sc; vPrev = vc; gPrev = gc; }
       else if (IM && IM[o - GX + ip] < 2) lPrev = lc; // the woods don't take the light of the sea or sand in front
       if (y < top) {
         const p0 = Math.max(0, Math.ceil(y - 0.5)), p1 = Math.min(PH, Math.ceil(top - 0.5));
@@ -6769,7 +6798,7 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
             }
           }
           for (let py = p0; py < p1; py++) {
-            let q, hy;
+            let q, hy, lb = -1; // lb: the lava's tone, if it shows here
             if (ch && (hy = (PH - py - 0.5) / S) < ch) {
               // the face takes the light of the column beside it here and there, so the line
               // between two faces is ragged; a stain is a tone darker
@@ -6779,8 +6808,18 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
             } else if (im === 1) q = sandQ + ts;
             else if (!flat) {
               const t = span < -1e-6 ? Math.min(1, Math.max(0, (py + 0.5 - yPrev) / span)) : 1;
-              const l = lPrev + (lc - lPrev) * t;
-              q = (SN && sPrev + (sc - sPrev) * t > 0 ? snowQ : pal) + (l < T0 ? 0 : l < T1 ? 3 : l < T2 ? 6 : 9);
+              const l = lPrev + (lc - lPrev) * t, tl = l < T0 ? 0 : l < T1 ? 3 : l < T2 ? 6 : 9;
+              if (LV) {
+                // the lava, in flat tones by its heat, or the land, in its glow
+                const v = vPrev + (vc - vPrev) * t;
+                if (v > LAVA_T[0]) {
+                  lb = v < LAVA_T[1] ? 0 : v < LAVA_T[2] ? 1 : v < LAVA_T[3] ? 2 : v < LAVA_T[4] ? 3 : 4;
+                  q = lavaQ + lb * 3;
+                } else {
+                  const gl = gPrev + (gc - gPrev) * t;
+                  q = (gl < GLOW_T[0] ? pal : gl < GLOW_T[1] ? glowQ : gl < GLOW_T[2] ? glowQ + 12 : glowQ + 24) + tl;
+                }
+              } else q = (SN && sPrev + (sc - sPrev) * t > 0 ? snowQ : pal) + tl;
             } else if (rock === 2) {
               // the cliff, with the caprock along its top and the varnish a tone darker; the line
               // between two faces wanders, the way the rock breaks
@@ -6793,12 +6832,17 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
               q = u > cap ? 24 + t2 : 12 + (t2 && u > cap - vs ? t2 - 3 : t2);
             } else if (rock === 1) q = (BAND[Math.floor((PH - py - 0.5) / S / band + rag) & 63] ? 36 : 0) + tf;
             else q = pal + tf;
-            const f = hz + (1 - hz) * mist[py], d = (py * PW + px) * 4;
+            // the lava shines through the haze more than the land does
+            const f = (lb < 0 ? 1 : 0.4) * (hz + (1 - hz) * mist[py]), d = (py * PW + px) * 4;
             D[d] = PAL[q] + (fog[0] - PAL[q]) * f;
             D[d + 1] = PAL[q + 1] + (fog[1] - PAL[q + 1]) * f;
             D[d + 2] = PAL[q + 2] + (fog[2] - PAL[q + 2]) * f;
             D[d + 3] = 255;
             if (own) own[py * PW + px] = row;
+            if (lb > 0) {
+              const m = LAVA_E[lb] / 16, b = ((py >> 2) * BW + (px >> 2)) * 3;
+              EM[b] += D[d] * m; EM[b + 1] += D[d + 1] * m; EM[b + 2] += D[d + 2] * m;
+            }
           }
           // a ridge in front of a farther range (or, on mountains, mesas and dunes, of land well
           // behind it, and an island in front of another) catches the light
@@ -6810,7 +6854,7 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
         }
         top = y;
       }
-      yPrev = y; lPrev = lc; sPrev = sc;
+      yPrev = y; lPrev = lc; sPrev = sc; vPrev = vc; gPrev = gc;
     }
     tops[px] = top; topK[px] = visK;
   }
@@ -6845,6 +6889,8 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
     }
   }
   g.putImageData(img, 0, 0);
+  // A volcano's plume of ash, behind the land.
+  if (vent) ashPlume(g, vent, S, salt, fog, haze[vent.k]);
   // The region's glowing edge along the crest, drawn on past both ends so the tiles join.
   if (spec.edge) {
     g.save();
@@ -6858,6 +6904,8 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
     g.stroke();
     g.restore();
   }
+  // and the lava's glow, over everything
+  if (vent) lavaGlow(g, EM, BW, BH, S, vent);
   return c;
 }
 
@@ -7161,82 +7209,284 @@ function isleRows(C, R, k, row0) {
   return { ht, vg };
 }
 
+// ---------------------------------------------------------------------------
+// A volcano, for landLayer: a stratovolcano erupting, risen out of a range of low ground. Its
+// flanks are concave, steep under the summit and spreading into a broad apron at its foot, and
+// gullies cut them all the way round, sharp at the bottom with broad ridges between, the way rain
+// and rockfall carve a cone of ash and lava. The back of the crater's rim stands higher than the
+// front, so the far wall, lit by the lava below, glows over the front rim, and the front rim is
+// breached where the lava pours out. The lava runs down from the breach, finding the gullies as it
+// goes and splitting in two, and from a vent lower down the flank: white and yellow from the
+// vents, cooling to orange and red, with dark crust on it, and spreading where the slope eases.
+// The land beside it is lit by its glow, and so is the plume of ash over the crater, from below.
+// ---------------------------------------------------------------------------
+
+// The lava's tones, from crust up to red, orange, yellow and white (the hottest three are the
+// colours of the glowing cracks in the lava rocks by the road), the heat at which each shows, and
+// how much each glows. GLOW_T: where the land turns from its own tones to the first band of the
+// lava's glow, the second, and the crater's walls' over the lava below; GLOW_C: how far each
+// band's tones go toward the colour of the glow.
+const LAVA_T = [0.08, 0.26, 0.45, 0.64, 0.84];
+const LAVA_C = [[72, 22, 22], [196, 46, 24], [255, 92, 32], [255, 182, 72], [255, 246, 190]];
+const LAVA_E = [0, 0.45, 0.7, 0.9, 1];
+const GLOW_T = [0.14, 0.34, 1];
+const GLOW_C = [[0.24, [255, 80, 36]], [0.46, [255, 96, 40]], [0.7, [255, 128, 56]]];
+
+// Builds the volcano into a range's height map (ht, its rows from the foot back), lays its lava
+// on it (C.LV) and the lava's glow on the land around (C.LG), and says where the crater is.
+function coneRows(C, R, k, row0, ht, CO) {
+  const { GX, cw, salt, LV, LG, jitter } = C, W = LAYER_W, n = R.n, dd = R.depth / n, r = rng(salt + 400);
+  const Hs = CO.top * LAYER_H, Rb = CO.foot, rc = CO.crater, NG = CO.gullies, NG2 = Math.round(NG * 2.3), NW = NG >> 2;
+  // across the layer, and back from the foot of the range, far enough that the whole front of the
+  // cone is in it, and the crater's far wall
+  const xc = W * (0.3 + 0.2 * r()), zc = R.depth - rc - 30;
+  // th: the angle round the crater, from the right, with -90° toward the road. The breach faces
+  // out toward the road, give or take 35°. The rim stands higher at the back, and dips at the breach.
+  const tb = -Math.PI / 2 + (r() - 0.5) * 1.2;
+  const rimH = (th) => {
+    const d = th - tb - TAU * Math.round((th - tb) / TAU);
+    return Hs * (1 + 0.025 * Math.sin(th)) - 7 * Math.exp(-((d / 0.22) ** 2));
+  };
+  for (let j = 0; j < n; j++) {
+    const z = (j + 0.5) * dd - zc;
+    if (Math.abs(z) >= Rb) continue;
+    for (let i = 0; i < GX; i++) {
+      let x = i * cw - xc;
+      x -= W * Math.round(x / W);
+      const s = Math.hypot(x, z);
+      if (s >= Rb) continue;
+      const th = Math.atan2(z, x), hr = rimH(th), o = j * GX + i;
+      let h;
+      if (s < rc) {
+        // the crater, its walls lit by the lava below
+        h = hr - 14 * (1 - (s / rc) ** 2);
+        LG[(row0 + j) * GX + i] = GLOW_T[2] + 0.1;
+      } else {
+        // concave flanks, cut by gullies from a little below the rim, deepest halfway down and
+        // fading out over the apron; they wander as they go, and more branch off lower down
+        const sr = s / Rb, env = sstep(0.1, 0.42, sr) * (1 - 0.65 * sstep(0.55, 1, sr));
+        h = hr * Math.pow((Rb - s) / (Rb - rc), 1.75);
+        if (env > 0) {
+          const a = th / TAU, w = 0.35 * tnoise(a * NW, sr * 1.4, NW, salt + 412);
+          const n1 = tnoise(a * NG + w, sr * 2.2, NG, salt + 410), n2 = tnoise(a * NG2 + 2.3 * w, sr * 4.4, NG2, salt + 411);
+          h = Math.max(0, h + CO.cut * env * (1.6 * Math.abs(n1) - 0.45 + (sr * (1.6 * Math.abs(n2) - 0.45)) / 1.4));
+        }
+      }
+      // the low ground around its foot, buried higher up
+      ht[o] = h + ht[o] * (1 - sstep(0, 0.45 * Hs, h));
+    }
+  }
+
+  // The lava: its heat laid along each flow, hottest down the middle.
+  const hAt = (x, z) => {
+    const fz = Math.min(n - 1.001, Math.max(0, z / dd - 0.5)), j0 = Math.floor(fz), az = fz - j0;
+    const fx = x / cw, f0 = Math.floor(fx), ax = fx - f0, i0 = ((f0 % GX) + GX) % GX, i1 = (i0 + 1) % GX, a = j0 * GX, b = a + GX;
+    const h0 = ht[a + i0] + (ht[a + i1] - ht[a + i0]) * ax, h1 = ht[b + i0] + (ht[b + i1] - ht[b + i0]) * ax;
+    return h0 + (h1 - h0) * az;
+  };
+  const splat = (x, z, w, v) => {
+    const j0 = Math.max(0, Math.ceil((z - w) / dd - 0.5)), j1 = Math.min(n - 1, Math.floor((z + w) / dd - 0.5));
+    for (let j = j0; j <= j1; j++) {
+      const dz = (j + 0.5) * dd - z, hw = Math.sqrt(Math.max(0, w * w - dz * dz));
+      for (let i = Math.ceil((x - hw) / cw); i <= Math.floor((x + hw) / cw); i++) {
+        const t = v * (1 - (0.75 * ((i * cw - x) ** 2 + dz * dz)) / (w * w)), o = (row0 + j) * GX + (((i % GX) + GX) % GX);
+        if (t > LV[o]) LV[o] = t;
+      }
+    }
+  };
+  // A flow from (x, z), setting out in direction (dx, dz): it keeps going the way it was, turning
+  // down the slope (by steer each step, once it's gone hold units), so it finds the gullies. It
+  // cools from heat v0 to v1 over its length (units), spreads where the slope eases and at its toe,
+  // and dark crust drifts on it in places. fork: how far down a branch splits off, how far it
+  // turns, and its length and heat at its toe; the branch spills over into the next gully before
+  // it turns down the slope, and then turns more slowly, so it spreads away from the flow.
+  const flow = (x, z, dx, dz, len, v0, v1, w0, fork, steer = 0.2, hold = 0) => {
+    const cs = salt + 420 + Math.round(x);
+    for (let d = 0; d <= len; d += 1.5) {
+      const p = d / len, gx = (hAt(x + 2, z) - hAt(x - 2, z)) / 4, gz = (hAt(x, z + 2) - hAt(x, z - 2)) / 4, gl = Math.hypot(gx, gz) + 1e-6;
+      const st = d < hold ? 0 : steer;
+      dx += (-gx / gl - dx) * st;
+      dz += (-gz / gl - dz) * st;
+      const dl = Math.hypot(dx, dz);
+      dx /= dl;
+      dz /= dl;
+      const wide = (1 + 1.3 * (1 - Math.min(1, gl / 0.8)) + 1.2 * sstep(0.8, 1, p)) * (1 + 0.2 * tnoise(d / 14, 0.5, 1 << 16, cs));
+      const crust = p > 0.15 && tnoise(d / 10, 1.5, 1 << 16, cs + 1) > 0.18 ? 0.55 : 1;
+      splat(x, z, w0 * wide, (v0 + (v1 - v0) * p) * crust);
+      if (fork && d < fork.at && d + 1.5 >= fork.at) {
+        const c = Math.cos(fork.turn), sn = Math.sin(fork.turn);
+        flow(x, z, dx * c - dz * sn, dx * sn + dz * c, fork.len, v0 + (v1 - v0) * p, fork.v1, w0 * 0.8, null, 0.05, 16);
+      }
+      x += dx * 1.5;
+      z += dz * 1.5;
+      if (z < dd || z > R.depth - dd) break;
+    }
+  };
+  // over the breach and down the flank, splitting partway down
+  const len = 0.75 * Rb;
+  flow(xc + rc * Math.cos(tb), zc + rc * Math.sin(tb), Math.cos(tb), Math.sin(tb), len, 1, 0.3, 2.6, {
+    at: len * (0.35 + 0.15 * r()), turn: (r() < 0.5 ? -1 : 1) * (0.55 + 0.3 * r()), len: len * 0.42, v1: 0.28,
+  });
+  // and from a vent lower down the flank, off to one side
+  const tv = tb + (r() < 0.5 ? -1 : 1) * (0.55 + 0.35 * r()), sv = Rb * (0.36 + 0.1 * r());
+  flow(xc + sv * Math.cos(tv), zc + sv * Math.sin(tv), Math.cos(tv), Math.sin(tv), 0.4 * Rb, 0.92, 0.3, 2.2, null);
+
+  // The land around the lava, lit by its glow: the heat of the lava spread out over the land
+  // around it, with a ragged edge.
+  const N = n * GX, A = new Float32Array(N), B = new Float32Array(N), rx = Math.max(1, Math.round(9 / cw)), rz = Math.max(1, Math.round(9 / dd));
+  for (let o = 0; o < N; o++) { const v = LV[row0 * GX + o]; A[o] = v > LAVA_T[1] ? v : 0; }
+  for (let pass = 0; pass < 2; pass++) {
+    for (let j = 0; j < n; j++) {
+      const a = j * GX;
+      let s = 0;
+      for (let i = -rx; i <= rx; i++) s += A[a + ((i + GX) % GX)];
+      for (let i = 0; i < GX; i++) {
+        B[a + i] = s / (2 * rx + 1);
+        s += A[a + ((i + rx + 1) % GX)] - A[a + ((i - rx + GX) % GX)];
+      }
+    }
+    for (let i = 0; i < GX; i++) {
+      let s = 0;
+      for (let j = -rz; j <= rz; j++) s += B[Math.max(0, Math.min(n - 1, j)) * GX + i];
+      for (let j = 0; j < n; j++) {
+        A[j * GX + i] = s / (2 * rz + 1);
+        s += B[Math.min(n - 1, j + rz + 1) * GX + i] - B[Math.max(0, j - rz) * GX + i];
+      }
+    }
+  }
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < GX; i++) {
+      const o = j * GX + i, og = (row0 + j) * GX + i;
+      if (A[o] > 0.01) LG[og] = Math.max(LG[og], 3.2 * A[o] + 0.8 * jitter(i * cw, j * dd, k + 7));
+    }
+  return { x: xc, h: Hs, k };
+}
+
+// The plume of ash from the crater, for landLayer: billows rising from it, bending over in the
+// wind and spreading as they drift off, in three flat tones the way anime paints smoke: lit from
+// below by the glow in the crater (orange over it, dull red farther off), a reddish grey a little
+// lighter than the night sky, and dark along the top. It's drawn behind the land, which hides its
+// foot in the crater, and it stays below the top of the layer.
+function ashPlume(g, vent, S, salt, fog, haze) {
+  const PW = g.canvas.width, PH = g.canvas.height, W = LAYER_W, [pc, pg] = canvas(PW, PH, true), r = rng(salt + 450), bills = [];
+  // The column rises from inside the crater, leaning over more and more as it goes; it comes in
+  // puffs, so it swells and narrows along its length.
+  const TOP = LAYER_H - 6, reach = 230, ph = r() * TAU;
+  for (let b = 0, NB = 30; b < NB; b++) {
+    const t = (b + 0.5 + 0.5 * (r() - 0.5)) / NB, puff = 1 + 0.28 * Math.sin(TAU * 2.6 * t + ph);
+    const rad = (3.5 + 12 * t ** 0.6) * puff * (0.8 + 0.4 * r());
+    const x = vent.x + reach * t ** 2.3, h = vent.h - 2 + 33 * (1 - (1 - t) ** 2.6);
+    // more billows across it as it spreads, scattered up and down it
+    for (let m = 0, nm = t < 0.2 ? 1 : 2; m < nm; m++) {
+      const rr = rad * (m ? 0.5 + 0.3 * r() : 1), y = h + (m ? (r() < 0.6 ? 1 : -1) * (0.4 + 0.3 * r()) * rad : (r() - 0.5) * 0.3 * rad);
+      bills.push([x + (r() - 0.5) * 0.8 * rad, Math.min(y, TOP - 1.24 * rr), rr, t]);
+    }
+  }
+  const fill = (c) => { const m = mixRgb(c, fog, haze); pg.fillStyle = `rgb(${m[0]},${m[1]},${m[2]})`; };
+  const disc = (x, h, rad) => {
+    for (const ox of [-W, 0, W]) {
+      if (x + ox + rad < 0 || x + ox - rad > W) continue;
+      pg.beginPath();
+      pg.arc((x + ox) * S, PH - h * S, rad * S, 0, TAU);
+      pg.fill();
+    }
+  };
+  // each tone over the last, a little higher and smaller, so the lit one shows along the bottom of
+  // the plume (more of it over the crater, where the glow is brightest) and the dark one along its
+  // top; the billows nearer the crater in front
+  const tones = [
+    [0, 1, (t) => (t < 0.3 ? mixRgb([255, 140, 70], [210, 64, 40], t / 0.3) : mixRgb([210, 64, 40], [104, 34, 36], (t - 0.3) / 0.7))],
+    [0.3, 0.94, (t) => mixRgb([40, 14, 20], [36, 14, 22], t)],
+    [0.18, 0.86, (t) => mixRgb([96, 38, 40], [76, 30, 38], t)],
+  ];
+  for (const [up, k, col] of tones)
+    for (let b = bills.length - 1; b >= 0; b--) {
+      const [x, h, rad, t] = bills[b], lift = up * (1 + 1.6 * Math.max(0, 1 - t / 0.25));
+      fill(col(t));
+      disc(x, h + lift * rad, k * rad);
+    }
+  // thinning as it drifts off
+  pg.globalCompositeOperation = 'destination-in';
+  const f = pg.createLinearGradient((vent.x + 0.3 * reach) * S, 0, (vent.x + reach) * S, 0);
+  f.addColorStop(0, '#000');
+  f.addColorStop(1, 'rgba(0,0,0,0)');
+  pg.fillStyle = f;
+  pg.fillRect(0, 0, PW, PH);
+  g.save();
+  g.globalCompositeOperation = 'destination-over';
+  g.drawImage(pc, 0, 0);
+  g.restore();
+}
+
+// The lava's glow, for landLayer: its light (EM, summed over blocks of 4 by 4 pixels of the
+// layer, BW by BH of them) blurred and added to the layer, and a wider glow over the crater,
+// lighting the foot of the plume.
+function lavaGlow(g, EM, BW, BH, S, vent) {
+  const PW = g.canvas.width, PH = g.canvas.height, rb = Math.max(1, Math.round(1.5 * S)), nb = 2 * rb + 1, tmp = new Float32Array(EM.length);
+  for (let pass = 0; pass < 3; pass++) {
+    // across, wrapping round, since the layer tiles
+    for (let y = 0; y < BH; y++)
+      for (let ch = 0; ch < 3; ch++) {
+        const a = y * BW;
+        let s = 0;
+        for (let x = -rb; x <= rb; x++) s += EM[(a + ((x + BW) % BW)) * 3 + ch];
+        for (let x = 0; x < BW; x++) {
+          tmp[(a + x) * 3 + ch] = s / nb;
+          s += EM[(a + ((x + rb + 1) % BW)) * 3 + ch] - EM[(a + ((x - rb + BW) % BW)) * 3 + ch];
+        }
+      }
+    // and down
+    for (let x = 0; x < BW; x++)
+      for (let ch = 0; ch < 3; ch++) {
+        let s = 0;
+        for (let y = -rb; y <= rb; y++) s += tmp[(Math.max(0, Math.min(BH - 1, y)) * BW + x) * 3 + ch];
+        for (let y = 0; y < BH; y++) {
+          EM[(y * BW + x) * 3 + ch] = s / nb;
+          s += tmp[(Math.min(BH - 1, y + rb + 1) * BW + x) * 3 + ch] - tmp[(Math.max(0, y - rb) * BW + x) * 3 + ch];
+        }
+      }
+  }
+  // As an image, a column wider at each side, wrapped round so the tiles join once it's scaled
+  // up: its colour is the light's, and its alpha how bright it is, fading out at the top.
+  const [bc, bg] = canvas(BW + 2, BH, true), im = bg.createImageData(BW + 2, BH), D = im.data;
+  for (let y = 0; y < BH; y++) {
+    const fade = Math.min(1, (y * 4) / (12 * S));
+    for (let x = 0; x < BW + 2; x++) {
+      const s = (y * BW + ((x + BW - 1) % BW)) * 3, d = (y * (BW + 2) + x) * 4;
+      const cr = EM[s] * 2.4, cg = EM[s + 1] * 2.4, cb = EM[s + 2] * 2.4, m = Math.max(cr, cg, cb);
+      if (m < 0.5) continue;
+      D[d] = (cr * 255) / m;
+      D[d + 1] = (cg * 255) / m;
+      D[d + 2] = (cb * 255) / m;
+      D[d + 3] = Math.min(255, m) * fade;
+    }
+  }
+  bg.putImageData(im, 0, 0);
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  g.drawImage(bc, -4, 0, (BW + 2) * 4, BH * 4);
+  // the glow over the crater (and a tile over each way, so the tiles join)
+  for (const ox of [-PW, 0, PW]) {
+    const cx = vent.x * S + ox, cy = PH - (vent.h + 6) * S, rr = 46 * S;
+    if (cx + rr < 0 || cx - rr > PW) continue;
+    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rr);
+    gr.addColorStop(0, 'rgba(255,96,36,0.3)');
+    gr.addColorStop(0.4, 'rgba(255,72,30,0.12)');
+    gr.addColorStop(1, 'rgba(255,60,30,0)');
+    g.fillStyle = gr;
+    g.fillRect(cx - rr, cy - rr, 2 * rr, 2 * rr);
+  }
+  g.restore();
+}
+
 function makeLayerRaw(spec, seed) {
   const W = LAYER_W, H = LAYER_H;
   const [c, g] = canvas(W, H);
   if (!spec) return c;
   const r = rng(seed);
   const col = spec.color;
-  const grad = g.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, shade(col, 1.08));
-  grad.addColorStop(1, shade(col, 0.72));
 
-  const periodic = (comps) => {
-    const ph = comps.map(() => r() * TAU);
-    return (x) => {
-      let v = 0, n = 0;
-      comps.forEach(([k, a], i) => {
-        v += a * Math.sin((TAU * k * x) / W + ph[i]);
-        n += a;
-      });
-      return 0.5 + (0.5 * v) / n;
-    };
-  };
-
-  const ridge = (fn, minH, maxH) => {
-    const pts = [];
-    for (let x = 0; x <= W; x += 4) pts.push([x, H - (minH + fn(x) * (maxH - minH)) * H]);
-    return pts;
-  };
-
-  const fillRidge = (pts) => {
-    g.beginPath();
-    g.moveTo(0, H);
-    for (const p of pts) g.lineTo(p[0], p[1]);
-    g.lineTo(W, H);
-    g.closePath();
-    g.fill();
-  };
-
-  const edge = (pts) => {
-    if (!spec.edge) return;
-    g.strokeStyle = spec.edge;
-    g.shadowColor = spec.edge;
-    g.shadowBlur = 8;
-    g.lineWidth = 2;
-    g.beginPath();
-    pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
-    g.stroke();
-    g.shadowBlur = 0;
-  };
-
-  g.fillStyle = grad;
   switch (spec.style) {
-    case 'volcano': {
-      const hills = periodic([[2, 1], [3, 0.6], [7, 0.3]]);
-      const fn = (x) => {
-        const d = Math.abs(x - W * 0.35) / (W * 0.22);
-        const cone = d < 1 ? 0.95 - d * 0.75 : 0;
-        const crater = Math.abs(x - W * 0.35) < 26 ? -0.04 : 0;
-        return Math.max(hills(x) * 0.4, Math.min(0.92, cone) + crater);
-      };
-      const pts = ridge(fn, 0.1, 0.95);
-      fillRidge(pts);
-      edge(pts);
-      const gl = g.createRadialGradient(W * 0.35, H * 0.12, 2, W * 0.35, H * 0.12, 70);
-      gl.addColorStop(0, 'rgba(255,140,40,0.9)');
-      gl.addColorStop(1, 'rgba(255,60,0,0)');
-      g.fillStyle = gl;
-      g.fillRect(W * 0.35 - 80, 0, 160, 120);
-      g.strokeStyle = '#ff6a1a';
-      g.lineWidth = 3;
-      g.beginPath();
-      g.moveTo(W * 0.35 - 6, H * 0.14);
-      g.lineTo(W * 0.35 - 30, H * 0.45);
-      g.lineTo(W * 0.35 - 22, H * 0.7);
-      g.stroke();
-      break;
-    }
     case 'city': {
       g.fillStyle = col;
       const lit = spec.lit || '#ffe9a8';

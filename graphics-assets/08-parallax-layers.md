@@ -61,6 +61,22 @@ In a headless browser at phone density, the layer took 75 to 120 ms, about half 
 
 Helpers: `isleSites` (a range's islands: their coasts and heights, and which stretches are cliff and which are beach) and `isleRows` (a range of islands in the height map, and what each point is: sea, sand, the top of a cliff or land), and `landLayer`, `landTones` and `LAND`, as above.
 
+### Volcano
+
+Volcano Road's volcano, erupting at night, painted the same way and lit, rimmed and hazed like the mountains.
+
+- **Ranges:** three. Low ridges stand in front, the volcano rises behind them out of a range of low ground, and far off is a hazy range of older, worn volcanoes, shaped like mountains. The spurs on the low ranges are gentler (`amp` in `LAND`).
+- **Cone:** a stratovolcano, its flanks concave, steep under the summit and spreading into a broad apron at its foot. Gullies cut it all the way round, sharp at the bottom with broad ridges between, the way rain and rockfall carve a cone of ash and lava. On the lit flank they show mostly as fine lines of rim light, so they're cut deep. `cone` in `LAND` sets how high the rim stands, how far out the foot spreads, how wide the crater is, and how many gullies there are and how deep they're cut.
+- **Crater:** the back of the rim stands higher than the front, so the far wall, lit by the lava below, glows over the front rim. The front rim is breached, facing the road, where the lava pours out.
+- **Lava:** it runs down from the breach, finding the gullies as it goes and splitting in two partway down, and from a vent lower down the flank, off to one side. It's painted in five flat tones by its heat: white and yellow at the vents, cooling to orange and red, and the dark of its crust, which drifts on it in patches. It spreads where the slope eases and at its toe. The white, yellow and orange are the colours of the glowing cracks in the lava rocks by the road.
+- **Glow:** the land beside the lava and the crater's walls are lit by its glow, in bands of flat tones that brighten toward it. A soft glow spreads from the lava over the land around it, and the lava shines through the haze more than the land does.
+- **Plume:** a plume of ash rises from inside the crater, bending over in the wind and spreading as it drifts off, until it thins away. It's in three flat tones, the way anime paints smoke: orange along the bottom from the glow in the crater (dull red farther off), a reddish grey a little lighter than the night sky, and dark along the top. A glow over the crater lights it from below. It stays below the top of the layer.
+- **Edge:** the region's glowing edge runs along the skyline, and the ridges' rims take its colour, as on the mountains.
+
+In a headless browser at phone density, the layer took about 100 to 200 ms, about as long as the old layer (75 to 220 ms).
+
+Helpers: `coneRows` (the volcano in a range's height map, its lava, and the glow on the land around the lava), `ashPlume` (the plume), `lavaGlow` (the lava's soft glow, and the glow over the crater), `LAVA_T`, `LAVA_C`, `LAVA_E`, `GLOW_T` and `GLOW_C` (the lava's tones and the glow's), and `landLayer`, `landTones` and `LAND`, as above.
+
 ### Styles
 
 - [x] Mountains (with optional glowing edge): three ranges, each higher than the one in front. Their peaks are sharpened, and their faces are ridged by spurs that fan out down the slopes, so the light falls on them in angular shapes.
@@ -84,7 +100,8 @@ Helpers: `isleSites` (a range's islands: their coasts and heights, and which str
   - **Snow Pass:** pale blue-grey rock, with snow down to a low snowline (`snowline: 0.26`)
   - **Aurora Night:** dark blue-green rock, the snow pale cyan in the moonlight (`snowline: 0.3`)
   - **Crystal Lake:** blue-violet rock, snowy from a little lower than Pine Ridge (`snowline: 0.34`)
-- [ ] Volcano (with lava edge)
+- [x] Volcano (with lava edge): a volcano erupting at night, risen out of low ground, with low ridges in front and a hazy range of older volcanoes behind. Gullies cut its flanks all the way round, and lava pours from a breach in the crater's rim and from a vent lower down, glowing on the land beside it and on the plume of ash over the crater.
+  - **Volcano Road:** dark red-brown rock, under the region's orange glowing edge
 - [x] Forest: two ranges of hills crowded with conifer spires, each lit by its own shape and darker at its foot.
   - **Pine Ridge:** dark green, at the foot of the peaks
   - **Aurora Night:** near-black, with a dim rim in the moonlight
