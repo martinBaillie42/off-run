@@ -219,10 +219,6 @@ export function fxSprite(src) {
   return animeSprite(src, (src.width / RES > 200 ? 2 : 1) * RES);
 }
 
-export function fxLayer(c) {
-  return animeSprite(c, RES);
-}
-
 export function fxSky(c, theme) {
   animeClouds(c, theme);
   return c;

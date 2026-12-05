@@ -1,7 +1,7 @@
 // Procedural art for Off-Run: themes, roadside sprites, cars and parallax layers.
 // Everything is drawn with canvas primitives at load time, so the game ships no image assets.
 
-import { fxTheme, fxSprite, fxLayer, fxSky, RES } from './style.js?v=__BUILD__';
+import { fxTheme, fxSprite, fxSky, RES } from './style.js?v=__BUILD__';
 
 const TAU = Math.PI * 2;
 
@@ -6313,28 +6313,28 @@ export const LAYER_W = 1024, LAYER_H = 220;
 
 // theme: the region it's for; near: it's the near layer, drawn about half the size of the far one.
 export function makeLayer(spec, seed, theme, near = false) {
+  if (spec?.style === 'city') return cityLayer(spec, seed, theme, near);
   if (spec && LAND[spec.style]) return landLayer(spec, seed, theme, near);
-  const c = makeLayerRaw(spec, seed);
-  return spec ? fxLayer(c) : c;
+  return canvas(LAYER_W, LAYER_H)[0];
 }
 
 // ---------------------------------------------------------------------------
 // Mountains, snowy peaks, hills, forest, mesas, dunes, islands and a volcano, painted the way anime
-// backgrounds paint distant land instead of being filled and run through fxLayer. A layer is a few
-// ranges, one behind another, each a height map (across the layer, and back from its foot to its
-// crest) seen from the side: each column of the layer shows whatever the nearest range raises
-// highest there. The slopes are lit by KEY in flat tones, from a deep tone and the road's cool
-// shade up to a tone warmed by the region's light, with a ragged line between them. Mountain faces
-// are ridged by spurs that fan out down the slopes, so the light falls on them in angular shapes.
-// Snowy peaks are higher and sharper, with snow above a ragged snowline: it runs on down the
-// gullies, the spurs between them stand bare, and it's white in the sun and takes the sky's blue in
-// the shade. Hills are covered in tree crowns, which break up the line between light and shade; a
-// forest is crowded with the spires of conifers, each lit by its own shape and darker at its foot.
-// Mesas, dunes, islands and the volcano are shaped by helpers of their own (mesaRows, duneRows,
-// isleRows and coneRows, below), and the volcano's plume of ash and the glow of its lava are
-// painted by ashPlume and lavaGlow. A ridge against the sky or the land behind it catches a rim of
-// light (or the region's glowing edge), and the farther ranges and the foot of each sink into the
-// haze of the horizon. Everything repeats every LAYER_W, so the tiles join without a seam.
+// backgrounds paint distant land. (The city's layers are painted by cityLayer, further on.) A layer
+// is a few ranges, one behind another, each a height map (across the layer, and back from its foot
+// to its crest) seen from the side: each column of the layer shows whatever the nearest range
+// raises highest there. The slopes are lit by KEY in flat tones, from a deep tone and the road's
+// cool shade up to a tone warmed by the region's light, with a ragged line between them. Mountain
+// faces are ridged by spurs that fan out down the slopes, so the light falls on them in angular
+// shapes. Snowy peaks are higher and sharper, with snow above a ragged snowline: it runs on down
+// the gullies, the spurs between them stand bare, and it's white in the sun and takes the sky's
+// blue in the shade. Hills are covered in tree crowns, which break up the line between light and
+// shade; a forest is crowded with the spires of conifers, each lit by its own shape and darker at
+// its foot. Mesas, dunes, islands and the volcano are shaped by helpers of their own (mesaRows,
+// duneRows, isleRows and coneRows, below), and the volcano's plume of ash and the glow of its lava
+// are painted by ashPlume and lavaGlow. A ridge against the sky or the land behind it catches a rim
+// of light (or the region's glowing edge), and the farther ranges and the foot of each sink into
+// the haze of the horizon. Everything repeats every LAYER_W, so the tiles join without a seam.
 // ---------------------------------------------------------------------------
 
 // Each style's ranges, front first: rows of the height map and how deep they reach (units), how
@@ -7418,11 +7418,11 @@ function ashPlume(g, vent, S, salt, fog, haze) {
   g.restore();
 }
 
-// The lava's glow, for landLayer: its light (EM, summed over blocks of 4 by 4 pixels of the
-// layer, BW by BH of them) blurred and added to the layer, and a wider glow over the crater,
-// lighting the foot of the plume.
-function lavaGlow(g, EM, BW, BH, S, vent) {
-  const PW = g.canvas.width, PH = g.canvas.height, rb = Math.max(1, Math.round(1.5 * S)), nb = 2 * rb + 1, tmp = new Float32Array(EM.length);
+// A layer's light (EM: red, green and blue summed over blocks of 4 by 4 pixels, BW by BH of
+// them) blurred by three passes of a box rb blocks either side and added to the layer, gain
+// times as bright: the bloom of the lava (lavaGlow) and of the city's lights (cityLayer).
+function emGlow(g, EM, BW, BH, S, rb, gain) {
+  const nb = 2 * rb + 1, tmp = new Float32Array(EM.length);
   for (let pass = 0; pass < 3; pass++) {
     // across, wrapping round, since the layer tiles
     for (let y = 0; y < BH; y++)
@@ -7453,7 +7453,7 @@ function lavaGlow(g, EM, BW, BH, S, vent) {
     const fade = Math.min(1, (y * 4) / (12 * S));
     for (let x = 0; x < BW + 2; x++) {
       const s = (y * BW + ((x + BW - 1) % BW)) * 3, d = (y * (BW + 2) + x) * 4;
-      const cr = EM[s] * 2.4, cg = EM[s + 1] * 2.4, cb = EM[s + 2] * 2.4, m = Math.max(cr, cg, cb);
+      const cr = EM[s] * gain, cg = EM[s + 1] * gain, cb = EM[s + 2] * gain, m = Math.max(cr, cg, cb);
       if (m < 0.5) continue;
       D[d] = (cr * 255) / m;
       D[d + 1] = (cg * 255) / m;
@@ -7465,6 +7465,17 @@ function lavaGlow(g, EM, BW, BH, S, vent) {
   g.save();
   g.globalCompositeOperation = 'lighter';
   g.drawImage(bc, -4, 0, (BW + 2) * 4, BH * 4);
+  g.restore();
+}
+
+// The lava's glow, for landLayer: its light (EM, summed over blocks of 4 by 4 pixels of the
+// layer, BW by BH of them) blurred and added to the layer, and a wider glow over the crater,
+// lighting the foot of the plume.
+function lavaGlow(g, EM, BW, BH, S, vent) {
+  const PW = g.canvas.width, PH = g.canvas.height;
+  emGlow(g, EM, BW, BH, S, Math.max(1, Math.round(1.5 * S)), 2.4);
+  g.save();
+  g.globalCompositeOperation = 'lighter';
   // the glow over the crater (and a tile over each way, so the tiles join)
   for (const ox of [-PW, 0, PW]) {
     const cx = vent.x * S + ox, cy = PH - (vent.h + 6) * S, rr = 46 * S;
@@ -7479,36 +7490,531 @@ function lavaGlow(g, EM, BW, BH, S, vent) {
   g.restore();
 }
 
-function makeLayerRaw(spec, seed) {
-  const W = LAYER_W, H = LAYER_H;
-  const [c, g] = canvas(W, H);
-  if (!spec) return c;
-  const r = rng(seed);
-  const col = spec.color;
+// ---------------------------------------------------------------------------
+// The city at night (Neon City's layers), painted the way anime backgrounds paint a skyline after
+// dark: rows of buildings one behind another, each square-on in flat tones of the region's colour,
+// the side face turned to the nearest vanishing point a step lighter if it faces KEY and a step
+// darker if not, the sky's glow along the tops and the city's pink down the right-hand edges.
+// Windows go floor by floor and bay by bay, dark glass or lit in the warm and cool lights of homes,
+// hotels and offices (an office lights a floor at a time, in runs of windows), with the shops along
+// the foot lit most of the way and here and there the region's neon. The taller towers step back
+// as they rise, and the roofs carry plant rooms, tanks and masts, signs in katakana, and the red
+// lights that mark tall buildings at night. Every light blooms (emGlow), and the farther rows and
+// the foot of each sink into the haze of the horizon. Everything repeats every LAYER_W, so the
+// tiles join without a seam.
+// ---------------------------------------------------------------------------
 
-  switch (spec.style) {
-    case 'city': {
-      g.fillStyle = col;
-      const lit = spec.lit || '#ffe9a8';
-      let x = 0;
-      while (x < W) {
-        const bw = 24 + Math.floor(r() * 50);
-        const bh = H * (0.25 + r() * 0.65);
-        const w = Math.min(bw, W - x);
-        g.fillStyle = col;
-        g.fillRect(x, H - bh, w, bh);
-        g.fillStyle = lit;
-        for (let wy = H - bh + 6; wy < H - 4; wy += 7)
-          for (let wx = x + 3; wx < x + w - 3; wx += 6) if (r() < 0.22) g.fillRect(wx, wy, 2, 3);
-        if (r() < 0.25) {
-          g.fillStyle = lit;
-          g.fillRect(x + w / 2, H - bh - 10, 1, 10);
-        }
-        x += w;
+// Kinds of building, in metres: floor, the height of a floor; wy, where its windows start and end
+// up it (fractions of the floor); bay, how far apart they are across, and wx, where in the bay a
+// window starts and ends; balcony, how much of a floor the parapet of a balcony hides; run, how
+// many windows an office lights together; lit, how many of its windows are lit, from a building
+// with few to one with most; lights, which lights (CITY_GLOW's) and how many of each. glass: a
+// curtain wall, dimly lit, and crowned with neon now and then.
+const CITY_KINDS = {
+  office: { floor: 4, wy: [0.3, 0.86], bay: 1.9, wx: [0.1, 1], run: 4, lit: [0.3, 0.75], lights: [[3, 6], [4, 2], [5, 1.5], [0, 1.2]] },
+  flats: { floor: 3, wy: [0.3, 0.8], bay: 3.6, wx: [0.18, 0.82], balcony: 0.26, lit: [0.28, 0.55], lights: [[0, 5], [1, 1], [2, 2.5], [8, 1.2], [3, 1], [7, 0.5], [6, 0.4]] },
+  hotel: { floor: 3.1, wy: [0.32, 0.78], bay: 2.4, wx: [0.24, 0.76], lit: [0.5, 0.8], lights: [[0, 5], [1, 1], [2, 3], [6, 0.5]] },
+  glass: { floor: 4.2, wy: [0.1, 1], bay: 1.6, wx: [0.14, 1], glass: true, lit: [0.12, 0.35], lights: [[5, 3], [3, 1]] },
+  old: { floor: 3.3, wy: [0.3, 0.76], bay: 2.8, wx: [0.24, 0.76], lit: [0.06, 0.2], lights: [[0, 2], [2, 1], [3, 1], [5, 1]] },
+};
+// The lights in the windows, from LIGHTS: warm, bright and through curtains; cool, bright and dim;
+// pink, violet and a television's blue; then the region's neon, and paler. How brightly each
+// blooms, and the lights of the shops along the foot.
+const CITY_GLOW = [0.5, 0.65, 0.35, 0.45, 0.6, 0.28, 0.6, 0.5, 0.45, 1.2, 1.5];
+const SHOP_LIGHTS = [[1, 3], [4, 2], [9, 1], [6, 1]];
+// Signs: the words (nothing that names a business), the colours of a neon sign's tubes (null: the
+// region's neon) and of a lit panel.
+const ROOF_WORDS = ['ホテル', 'カラオケ', 'ゲーム', 'ラーメン', 'モール', 'ドリーム'];
+const BLADE_WORDS = ['カラオケ', 'ホテル', 'ゲーム', 'ラーメン', 'スナック', 'バー'];
+const SIGN_TUBES = [null, null, '#ff3c5a', '#ffd84a', '#59ffb0', '#ffffff'];
+const SIGN_PANELS = ['#f6f2ff', '#ffe27a'];
+
+// Each layer's rows of buildings, back first: D, how far off the row is (units: it sets how far a
+// side face recedes); m, how many metres a unit is there; h, how tall its buildings stand (a
+// fraction of LAYER_H, from the lowest to the highest); w and gap, how wide they are and the gaps
+// between them (units); haze, as for LAND; kinds, how many of each kind of building. mist: as for
+// LAND. glow: how brightly the lights bloom (the far layer's windows are smaller and closer
+// together, so it takes less).
+const CITY = {
+  far: {
+    rows: [
+      { D: 1600, m: 1.45, h: [0.34, 0.95], w: [18, 40], gap: [0, 40], haze: 0.42, kinds: { glass: 4, office: 4, hotel: 1, flats: 1 } },
+      { D: 1200, m: 1.25, h: [0.2, 0.6], w: [16, 38], gap: [0, 16], haze: 0.22, kinds: { office: 4, flats: 3, hotel: 2, glass: 1 } },
+      { D: 900, m: 1.1, h: [0.1, 0.34], w: [14, 34], gap: [0, 5], haze: 0.07, kinds: { flats: 4, office: 3, hotel: 1, old: 2 } },
+    ],
+    mist: [0.5, 0.55],
+    glow: 1.4,
+  },
+  near: {
+    rows: [
+      { D: 600, m: 0.42, h: [0.32, 0.86], w: [34, 76], gap: [4, 44], haze: 0.12, kinds: { office: 4, flats: 3, hotel: 2, glass: 1 } },
+      { D: 480, m: 0.36, h: [0.16, 0.5], w: [30, 70], gap: [26, 96], haze: 0.03, kinds: { flats: 4, office: 2, hotel: 1, old: 2 } },
+    ],
+    mist: [0.4, 0.42],
+    glow: 1.7,
+  },
+};
+
+// How much of the stretch a..b (a < b) a row of windows w wide, every p from o, covers.
+const winPulse = (x, p, o, w) => {
+  const n = Math.floor((x - o) / p);
+  return n * w + Math.min(w, Math.max(0, x - o - n * p));
+};
+const winCover = (a, b, p, o, w) => (winPulse(b, p, o, w) - winPulse(a, p, o, w)) / (b - a);
+// How far the point (x, y) is from the stroke a..b.
+const segDist = (x, y, [ax, ay], [bx, by]) => {
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+  const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+  return Math.hypot(x - ax - t * dx, y - ay - t * dy);
+};
+
+function cityLayer(spec, seed, theme = LAND_THEME, near = false) {
+  const W = LAYER_W, H = LAYER_H, S = RES * (near ? 0.5 : 1);
+  const PW = Math.round(W * S), PH = Math.round(H * S);
+  const u1 = RES / S; // units in a pixel of the screen, for the fine lines
+  const salt = Math.imul(seed, 7919) + 303, r = rng(salt);
+  const CF = CITY[near ? 'near' : 'far'], wet = theme.rain ? 0.14 : 0;
+  const rows = CF.rows.map((R) => ({ ...R, haze: R.haze + wet }));
+  const fog = theme.rgb.fog, rimC = theme.rgb.rim, base = hex(spec.color), neon = hex(spec.lit || '#ffffff');
+  const pick = (list) => {
+    let t = r() * list.reduce((a, e) => a + e[1], 0);
+    for (const e of list) if ((t -= e[1]) < 0) return e[0];
+    return list[list.length - 1][0];
+  };
+  const range = ([a, b]) => a + (b - a) * r();
+  const cop = 0.6 * u1; // the coping along a roof
+
+  // Lay each row out from a random start, round the layer and back to it: buildings and the gaps
+  // between them, stretched a little to fit. Each building's side faces recede to the vanishing
+  // point nearest it: one at VP and one every W / 2 on.
+  const VP = r() * (W / 2), blds = [];
+  rows.forEach((R, k) => {
+    const list = [];
+    let x = 0;
+    while (x < W) {
+      const kn = pick(Object.entries(R.kinds)), w = range(R.w) * (kn === 'hotel' ? 0.65 : 1);
+      const gap = R.gap[0] + (R.gap[1] - R.gap[0]) * Math.pow(r(), 1.6);
+      list.push([kn, w, gap]);
+      x += w + gap;
+    }
+    const [, lw, lg] = list[list.length - 1];
+    if (list.length > 1 && x - W > (lw + lg) / 2) { list.pop(); x -= lw + lg; }
+    const fit = W / x;
+    let bx = r() * W;
+    for (const [kn, w, gap] of list) {
+      blds.push(building(k, R, kn, bx, bx + w * fit));
+      bx += (w + gap) * fit;
+    }
+  });
+
+  function building(k, R, kn, x0, x1) {
+    const K = CITY_KINDS[kn], m = R.m, fl = K.floor / m, bay = K.bay / m, w = x1 - x0;
+    const wx0 = K.wx[0], ww = (K.wx[1] - wx0) * bay;
+    // How tall: the towers stand together in districts, a few across the layer, and now and then
+    // one stands out at the back.
+    const xm = (x0 + x1) / 2, xw = ((xm % W) + W) % W;
+    const dn = 0.5 + 0.8 * tnoise((xw / W) * 3, k * 7.31, 3, salt + 11 + k);
+    let t = Math.max(0, Math.min(1, 0.12 + dn * (0.35 + 0.75 * r())));
+    if (k === 0 && r() < 0.06) t = 1;
+    const nFl = Math.max(3, Math.round(((R.h[0] + (R.h[1] - R.h[0]) * t) * H) / fl));
+    const par = range([0.8, 1.6]) / m, h = nFl * fl + par;
+    // the windows across, as many as fit inside a border, and centred
+    const nCol = Math.max(1, Math.floor((w - (2 * range([0.8, 2])) / m - ww) / bay) + 1);
+    const colO = xm - ((nCol - 1) * bay + ww) / 2 - wx0 * bay, edge = colO + wx0 * bay - x0;
+    // Tall ones step back as they rise, once or twice, to a narrower tier over the middle or flush
+    // with one side, and some tops are cut on a slant (sl: how steeply, from the high corner sx).
+    const tiers = [{ x0, x1, ia: 0, ib: nCol, base: 0, top: h, sl: 0, sx: 0 }];
+    if (h > 0.45 * H && r() < 0.6) {
+      for (const f of r() < 0.4 ? [range([0.55, 0.7]), range([0.8, 0.9])] : [range([0.7, 0.88])]) {
+        const lo = tiers[tiers.length - 1], nc = lo.ib - lo.ia, nt = Math.max(2, Math.round(nc * range([0.55, 0.85])));
+        if (nt >= nc) break;
+        const al = r(), ia = lo.ia + (al < 0.4 ? Math.round((nc - nt) / 2) : al < 0.7 ? 0 : nc - nt);
+        lo.top = Math.round(nFl * f) * fl + par;
+        const tx0 = colO + ia * bay + wx0 * bay - edge;
+        tiers.push({ x0: tx0, x1: tx0 + (nt - 1) * bay + ww + 2 * edge, ia, ib: ia + nt, base: lo.top, top: h, sl: 0, sx: 0 });
       }
-      break;
+    }
+    const T = tiers[tiers.length - 1], tw = T.x1 - T.x0;
+    if ((kn === 'glass' || kn === 'office') && h > 0.45 * H && r() < 0.2) {
+      T.sl = Math.min(range([0.15, 0.4]), (0.6 * (T.top - T.base)) / tw);
+      T.sx = r() < 0.5 ? T.x0 : T.x1;
+    }
+    const topAt = (x) => T.top - T.sl * Math.abs(x - T.sx);
+
+    // Its tones: the region's colour, a little different from one building to the next.
+    const [hh, ss, ll] = rgb2hsl(base);
+    let face = hsl2rgb([hh + (r() - 0.5) * 0.05, Math.min(1, ss * range([0.7, 1.15])), Math.min(0.85, ll * range([0.9, 1.5]))]);
+    if (kn === 'old') face = face.map((v) => v * 0.88);
+    const lit = mixRgb(face, [190, 178, 236], 0.16), sky = mixRgb(lit, [184, 118, 220], 0.36);
+    const tn = { face, lit, sky, shade: coolRgb(face.map((v) => v * 0.76), 0.6), bal: mixRgb(face, [190, 178, 236], 0.12), glass: mixRgb(face.map((v) => v * 0.7), [24, 26, 66], 0.45) };
+    // a curtain wall: the mullions catch the sky, and the glass between is deep blue
+    if (K.glass) {
+      tn.glass = mixRgb(face, [30, 38, 92], 0.5);
+      tn.face = mixRgb(face, sky, 0.2);
+    }
+
+    // Which windows are lit, and by what (CITY_GLOW's order; -1, dark): the shops along the foot
+    // most of the way, an office a floor at a time, in runs of windows, and anything else window
+    // by window. Some curtain walls are crowned with neon, in a band or in fins.
+    const litP = range(K.lit), tab = new Int8Array(nFl * nCol).fill(-1);
+    for (let j = 0; j < nFl; j++) {
+      if (j === 0 && r() < 0.6) {
+        const q = pick(SHOP_LIGHTS);
+        for (let i = 0; i < nCol; i++) if (r() < 0.8) tab[i] = q;
+      } else if (K.run) {
+        const on = r() < litP, q = pick(K.lights);
+        for (let i0 = -Math.floor(r() * K.run); i0 < nCol; i0 += K.run)
+          if (r() < (on ? 0.86 : 0.05)) for (let i = Math.max(0, i0); i < Math.min(nCol, i0 + K.run); i++) tab[j * nCol + i] = q;
+      } else for (let i = 0; i < nCol; i++) if (r() < litP) tab[j * nCol + i] = pick(K.lights);
+    }
+    if (K.glass && r() < 0.45) {
+      const fins = r() < 0.5, q = r() < 0.5 ? 9 : 10;
+      for (let j = Math.max(0, nFl - (fins ? 3 : 1 + Math.floor(r() * 2))); j < nFl; j++)
+        for (let i = T.ia; i < T.ib; i++) if (!fins || (i - T.ia) % 2 === 0) tab[j * nCol + i] = q;
+    }
+
+    // The side face: how deep the building is, and its windows, lit floor by floor as the front is.
+    const vp = VP + Math.round((xm - VP) / (W / 2)) * (W / 2), sd = xm < vp ? 1 : -1;
+    const depth = w * range([0.6, 1.2]);
+    const nSide = Math.max(1, Math.floor((depth - 2 * edge - ww) / bay) + 1);
+    const sO = (depth - ((nSide - 1) * bay + ww)) / 2 - wx0 * bay;
+    const sTab = new Int8Array(nFl * nSide).fill(-1);
+    for (let j = 0; j < nFl; j++) for (let i = 0; i < nSide; i++) sTab[j * nSide + i] = tab[j * nCol + ((i * 5 + j * 3) % nCol)];
+
+    // On the roof: a plant room and tanks, a mast, a sign on legs.
+    const roof = [], signs = [], blades = [], leds = [], bc = [];
+    if (!T.sl) {
+      if (r() < 0.6) {
+        const pw = tw * range([0.25, 0.55]), p0 = T.x0 + (tw - pw) * r();
+        roof.push([p0, h - 0.5, p0 + pw, h + range([2.5, 5.5]) / m, 0.86]);
+      }
+      if (r() < 0.4)
+        for (let n = r() < 0.5 ? 2 : 1; n > 0; n--) {
+          const kw = range([1.8, 3.6]) / m, k0 = T.x0 + (tw - kw) * r();
+          roof.push([k0, h - 0.5, k0 + kw, h + range([2, 3.5]) / m, 0.7]);
+        }
+    }
+    let mast = null;
+    if (r() < (h > 0.45 * H ? 0.3 : 0.15)) {
+      const mx = T.x0 + tw * range([0.3, 0.7]);
+      mast = { x: mx, top: topAt(mx) + range([8, h > 0.45 * H ? 36 : 16]) / m, w: Math.max(0.5 / m, 0.5 * u1) };
+    }
+    const hm = h * m;
+    const signOf = (word, down, x0s, y0s, sw, sh) => {
+      const KS = kanaStrokes(word, down), s = Math.min((sw * 0.8) / KS.w, (sh * (down ? 0.86 : 0.7)) / KS.h);
+      const neonS = r() < 0.6, tube = SIGN_TUBES[Math.floor(r() * SIGN_TUBES.length)];
+      return {
+        x0: x0s, x1: x0s + sw, y0: y0s, y1: y0s + sh, K: KS, s, tx: x0s + (sw - KS.w * s) / 2, ty: y0s + (sh + KS.h * s) / 2,
+        hw: Math.max(0.075 * s, 0.4 * u1), neon: neonS,
+        panel: neonS ? face.map((v) => v * 0.5) : hex(SIGN_PANELS[Math.floor(r() * SIGN_PANELS.length)]),
+        ink: neonS ? (tube ? hex(tube) : neon) : hex(CAR.ink),
+      };
+    };
+    if (!T.sl && hm > 20 && hm < 120 && tw * m > 12 && r() < 0.25) {
+      const word = ROOF_WORDS[Math.floor(r() * ROOF_WORDS.length)], sh = range([5, 8]) / m, leg = range([1.2, 2.6]) / m;
+      const sw = Math.min(tw * 0.96, kanaStrokes(word, false).w * sh * 0.7 + sh * 0.5), sx0 = T.x0 + (tw - sw) * range([0.2, 0.8]);
+      const sg = signOf(word, false, sx0, h + leg, sw, sh);
+      sg.legs = [sx0 + sw * 0.15, sx0 + sw * 0.85].map((lx) => [lx, h - 0.5, h + leg + 0.2]);
+      signs.push(sg);
+    }
+    // the near layer's blade signs down the fronts
+    if (near && nFl > 4 && r() < 0.35) {
+      const word = BLADE_WORDS[Math.floor(r() * BLADE_WORDS.length)], bw = range([2.4, 3.2]) / m;
+      const bh = Math.min(range([7, 12]) / m, h * 0.6), left = r() < 0.5, ins = range([0.3, 1.2]) / m;
+      blades.push(signOf(word, true, left ? x0 + ins : x1 - ins - bw, fl * (1 + Math.floor(r() * 2)) + 0.3 / m, bw, bh));
+    }
+    // neon down the corners of some curtain walls
+    if (K.glass && r() < 0.35) {
+      const len = range([0.5, 1]);
+      for (const Tq of tiers) {
+        const y0 = Tq === tiers[0] ? Tq.top * (1 - len) : Tq.base;
+        for (const x of [Tq.x0 + 0.5 * u1, Tq.x1 - 0.5 * u1]) leds.push([x, y0, Tq === T ? topAt(x) : Tq.top]);
+      }
+    }
+    // The red lights of a building 60 m tall or more: at the corners of its top (or one, on a
+    // narrow top) and on top of a mast; on one of 150 m or more, every 45 m or less down it too.
+    if (hm >= 60) {
+      if (tw > 6 * u1) bc.push([T.x0 + 0.6 * u1, topAt(T.x0)], [T.x1 - 0.6 * u1, topAt(T.x1)]);
+      else bc.push([(T.x0 + T.x1) / 2, T.top]);
+      if (hm >= 150) {
+        const n = Math.ceil(hm / 45);
+        for (let q = 1; q < n && h * (1 - q / n) * m >= 40; q++) {
+          const y = h * (1 - q / n), Ty = tiers.reduce((a, Tq) => (Tq.base <= y ? Tq : a), tiers[0]);
+          bc.push([Ty.x0 + 0.6 * u1, y], [Ty.x1 - 0.6 * u1, y]);
+        }
+      }
+    }
+    if (mast && mast.top * m >= 60) bc.push([mast.x, mast.top]);
+    return { k, K, fl, bay, ww, nFl, nCol, colO, h, tiers, tn, tab, sd, vp, depth, D: R.D, nSide, sO, sTab, roof, mast, signs, blades, leds, bc };
+  }
+
+  // The canvas, and how much of each building's row shows over each pixel (OWN, for the rim light:
+  // the row's number from 1, the nearest highest, or 0 for none).
+  const [c, g] = canvas(PW, PH, true);
+  const img = g.createImageData(PW, PH), D = img.data, OWN = new Uint8Array(PW * PH);
+  // the lights, summed over blocks of 4 by 4 pixels, for the bloom (emGlow)
+  const BW = PW >> 2, BH = Math.ceil(PH / 4), EM = new Float32Array(BW * BH * 3);
+  // The haze: each row's, thickening down to the foot of the layer. The lights shine through it,
+  // taking half as much: LP is the window lights, in the haze at each height of each row.
+  const mist = new Float32Array(PH), mistH = CF.mist[0] * PH, mistA = CF.mist[1] + wet;
+  for (let y = 0; y < PH; y++) { const t = Math.max(0, (y + 0.5 - (PH - mistH)) / mistH); mist[y] = mistA * t * t; }
+  const FH = rows.map((R) => Float32Array.from(mist, (v) => R.haze + (1 - R.haze) * v));
+  const PALC = [LIGHTS.warm[0], LIGHTS.warm[1], LIGHTS.warm[2], LIGHTS.cool[0], LIGHTS.cool[1], LIGHTS.cool[2], LIGHTS.pink[0], LIGHTS.violet[0], LIGHTS.tv[0]].map(hex).concat([neon, mixRgb(neon, WHITE, 0.5)]);
+  const NP = PALC.length * 3;
+  const LP = FH.map((fh) => {
+    const a = new Float32Array(PH * NP);
+    for (let py = 0; py < PH; py++) PALC.forEach((cl, q) => { for (let ch = 0; ch < 3; ch++) a[py * NP + q * 3 + ch] = cl[ch] + (fog[ch] - cl[ch]) * fh[py] * 0.5; });
+    return a;
+  });
+
+  // Lay a colour over pixel (px, py) with coverage a, for row own (0: leave OWN be), glowing e.
+  const put = (px, py, cr, cg, cb, a, own, e) => {
+    const i = py * PW + px, d = i * 4;
+    if (a >= 0.996) {
+      D[d] = cr; D[d + 1] = cg; D[d + 2] = cb; D[d + 3] = 255;
+    } else {
+      const da = D[d + 3] / 255, oa = a + da * (1 - a), ka = a / oa, kd = 1 - ka;
+      D[d] = cr * ka + D[d] * kd; D[d + 1] = cg * ka + D[d + 1] * kd; D[d + 2] = cb * ka + D[d + 2] * kd; D[d + 3] = oa * 255;
+    }
+    if (own && a > 0.5) OWN[i] = own;
+    if (e > 0) {
+      const b = ((py >> 2) * BW + (px >> 2)) * 3;
+      e *= a / 16;
+      EM[b] += cr * e; EM[b + 1] += cg * e; EM[b + 2] += cb * e;
+    }
+  };
+
+  // A box (units), in colour col, in the haze of row k (hz times as thick), with a coping in kc
+  // along its top, glowing e.
+  function box(ox, x0, y0, x1, y1, col, k, own, kc, e = 0, hz = 1) {
+    const px0 = Math.max(0, Math.floor((x0 + ox) * S)), px1 = Math.min(PW, Math.ceil((x1 + ox) * S));
+    const py0 = Math.max(0, Math.floor(PH - y1 * S)), py1 = Math.min(PH, Math.ceil(PH - y0 * S));
+    for (let py = py0; py < py1; py++) {
+      const yt = (PH - py) / S, yb = yt - 1 / S, ay = Math.min(1, (Math.min(yt, y1) - Math.max(yb, y0)) * S);
+      if (ay <= 0) continue;
+      const f = FH[k][py] * hz;
+      let cr = col[0] + (fog[0] - col[0]) * f, cg = col[1] + (fog[1] - col[1]) * f, cb = col[2] + (fog[2] - col[2]) * f;
+      const ck = kc ? (Math.min(yt, y1) - Math.max(yb, y1 - cop)) * S : 0;
+      if (ck > 0) {
+        cr += (kc[0] + (fog[0] - kc[0]) * f - cr) * ck; cg += (kc[1] + (fog[1] - kc[1]) * f - cg) * ck; cb += (kc[2] + (fog[2] - kc[2]) * f - cb) * ck;
+      }
+      for (let px = px0; px < px1; px++) {
+        const ax = Math.min(1, (Math.min((px + 1) / S - ox, x1) - Math.max(px / S - ox, x0)) * S);
+        if (ax > 0) put(px, py, cr, cg, cb, ax * ay, own, e);
+      }
     }
   }
+
+  // A building's front, a tier at a time: the face, its windows (and on flats the balconies'
+  // parapets), and the coping along the top. A column at a time, first: how much of each pixel the
+  // tier covers across (AX), which window it's in (IX) and how much of it that window covers (CX),
+  // and how high the top is there (TP).
+  const AX = new Float32Array(PW), CX = new Float32Array(PW), IX = new Int16Array(PW), TP = new Float32Array(PW);
+  function front(B, T, ox) {
+    const px0 = Math.max(0, Math.floor((T.x0 + ox) * S)), px1 = Math.min(PW, Math.ceil((T.x1 + ox) * S));
+    if (px0 >= px1) return;
+    const { K, k, fl, bay, nCol, nFl, tab, tn } = B, own = k + 1, wo = B.colO + K.wx[0] * bay;
+    let tmax = 0;
+    for (let px = px0; px < px1; px++) {
+      const xa = px / S - ox, xb = xa + 1 / S, xm = (xa + xb) / 2, i = Math.floor((xm - B.colO) / bay);
+      AX[px] = Math.max(0, Math.min(xb, T.x1) - Math.max(xa, T.x0)) * S;
+      IX[px] = i >= T.ia && i < T.ib ? i : -1;
+      CX[px] = IX[px] < 0 ? 0 : winCover(xa, xb, bay, wo, B.ww);
+      TP[px] = T.top - T.sl * Math.abs(xm - T.sx);
+      if (TP[px] > tmax) tmax = TP[px];
+    }
+    const wy0 = K.wy[0] * fl, wh = (K.wy[1] - K.wy[0]) * fl, bal = K.balcony ? K.balcony * fl : 0;
+    const { face: fc, glass: gc, sky: kc, bal: bc } = tn, FHk = FH[k], LPk = LP[k];
+    // a tier reaches down behind the one below, so that no seam shows between them
+    const py0 = Math.max(0, Math.floor(PH - tmax * S)), py1 = Math.min(PH, Math.ceil(PH - Math.max(0, T.base - 1) * S));
+    for (let py = py0; py < py1; py++) {
+      const yt = (PH - py) / S, yb = yt - 1 / S, f = FHk[py], j = Math.floor((yt - 0.5 / S) / fl);
+      const cy = j < nFl ? winCover(yb, yt, fl, wy0, wh) : 0, cb = bal ? winCover(yb, yt, fl, 0, bal) : 0;
+      const fr = fc[0] + (fog[0] - fc[0]) * f, fg = fc[1] + (fog[1] - fc[1]) * f, fb = fc[2] + (fog[2] - fc[2]) * f;
+      const gr = gc[0] + (fog[0] - gc[0]) * f, gg = gc[1] + (fog[1] - gc[1]) * f, gb = gc[2] + (fog[2] - gc[2]) * f;
+      const kr = kc[0] + (fog[0] - kc[0]) * f, kg = kc[1] + (fog[1] - kc[1]) * f, kb = kc[2] + (fog[2] - kc[2]) * f;
+      const br = bc[0] + (fog[0] - bc[0]) * f, bg = bc[1] + (fog[1] - bc[1]) * f, bb = bc[2] + (fog[2] - bc[2]) * f;
+      const row = j * nCol, lp = py * NP;
+      for (let px = px0; px < px1; px++) {
+        const top = TP[px];
+        let a = (top - yb) * S;
+        if (a <= 0) continue;
+        a = (a > 1 ? 1 : a) * AX[px];
+        if (a < 0.004) continue;
+        let cr = fr, cg = fg, cl = fb, e = 0;
+        const cw = CX[px] * cy;
+        if (cw > 0) {
+          const q = tab[row + IX[px]];
+          if (q >= 0) {
+            const o = lp + q * 3;
+            cr += (LPk[o] - cr) * cw; cg += (LPk[o + 1] - cg) * cw; cl += (LPk[o + 2] - cl) * cw;
+            e = CITY_GLOW[q] * cw;
+          } else {
+            cr += (gr - cr) * cw; cg += (gg - cg) * cw; cl += (gb - cl) * cw;
+          }
+        }
+        if (cb > 0) {
+          cr += (br - cr) * cb; cg += (bg - cg) * cb; cl += (bb - cl) * cb;
+          e *= 1 - cb;
+        }
+        const ck = (Math.min(yt, top) - Math.max(yb, top - cop)) * S;
+        if (ck > 0) {
+          cr += (kr - cr) * ck; cg += (kg - cg) * ck; cl += (kb - cl) * ck;
+          e *= 1 - ck;
+        }
+        put(px, py, cr, cg, cl, a, own, e);
+      }
+    }
+  }
+
+  // A tier's side face, turned to the vanishing point nearest the building: it recedes from the
+  // corner, its top and floors falling towards the horizon, its windows closing up with depth. A
+  // face turned left is lit by KEY, one turned right is in shade. It reaches a pixel in behind the
+  // front, so no seam shows at the corner.
+  function side(B, T, ox) {
+    const sd = B.sd, xc = sd > 0 ? T.x1 : T.x0, dist = (B.vp - xc) * sd;
+    if (dist < 2) return;
+    const Dr = B.D, sw = (dist * B.depth) / (Dr + B.depth);
+    if (sw * S < 0.3) return;
+    const xl = sd > 0 ? xc - 1 / S : xc - sw, xr = sd > 0 ? xc + sw : xc + 1 / S;
+    const px0 = Math.max(0, Math.floor((xl + ox) * S)), px1 = Math.min(PW, Math.ceil((xr + ox) * S));
+    if (px0 >= px1) return;
+    const { K, k, fl, bay, nFl, nSide, sTab, tn } = B, own = k + 1, wo = B.sO + K.wx[0] * bay;
+    const tone = sd < 0 ? tn.lit : tn.shade, gl = sd < 0 ? mixRgb(tn.glass, tn.lit, 0.3) : tn.glass.map((v) => v * 0.8), kc = tn.sky;
+    const wy0 = K.wy[0] * fl, wh = (K.wy[1] - K.wy[0]) * fl, FHk = FH[k], LPk = LP[k];
+    const top0 = T.top - T.sl * Math.abs(xc - T.sx);
+    for (let px = px0; px < px1; px++) {
+      const xa = px / S - ox, xb = xa + 1 / S, ax = Math.min(1, (Math.min(xb, xr) - Math.max(xa, xl)) * S);
+      if (ax <= 0.004) continue;
+      // how far along the face from the corner the pixel's edges and middle are, and how deep
+      // into the building that is
+      const oA = Math.max(0, Math.min(sw, sd > 0 ? xa - xc : xc - xb)), oB = Math.max(0, Math.min(sw, sd > 0 ? xb - xc : xc - xa));
+      const om = (oA + oB) / 2, s = 1 - om / dist;
+      const tA = (Dr * oA) / (dist - oA), tB = (Dr * oB) / (dist - oB), i = Math.floor((Dr * om) / (dist - om) / bay - B.sO / bay);
+      const cx = i >= 0 && i < nSide && tB > tA ? winCover(tA, tB, bay, wo, B.ww) : 0;
+      const top = top0 * s, bot = Math.max(0, T.base - 1) * s;
+      const pyA = Math.max(0, Math.floor(PH - top * S)), pyB = Math.min(PH, Math.ceil(PH - bot * S));
+      for (let py = pyA; py < pyB; py++) {
+        const yt = (PH - py) / S, yb = yt - 1 / S, ay = Math.min(1, (Math.min(yt, top) - Math.max(yb, bot)) * S);
+        if (ay <= 0) continue;
+        const f = FHk[py], j = Math.floor((yt - 0.5 / S) / s / fl);
+        let cr = tone[0] + (fog[0] - tone[0]) * f, cg = tone[1] + (fog[1] - tone[1]) * f, cl = tone[2] + (fog[2] - tone[2]) * f, e = 0;
+        const cw = cx > 0 && j < nFl ? cx * winCover(yb / s, yt / s, fl, wy0, wh) : 0;
+        if (cw > 0) {
+          const q = sTab[j * nSide + i];
+          if (q >= 0) {
+            const o = py * NP + q * 3;
+            cr += (LPk[o] - cr) * cw; cg += (LPk[o + 1] - cg) * cw; cl += (LPk[o + 2] - cl) * cw;
+            e = CITY_GLOW[q] * cw * 0.8;
+          } else {
+            cr += (gl[0] + (fog[0] - gl[0]) * f - cr) * cw; cg += (gl[1] + (fog[1] - gl[1]) * f - cg) * cw; cl += (gl[2] + (fog[2] - gl[2]) * f - cl) * cw;
+          }
+        }
+        const ck = (Math.min(yt, top) - Math.max(yb, top - cop * s)) * S;
+        if (ck > 0) {
+          cr += (kc[0] + (fog[0] - kc[0]) * f - cr) * ck; cg += (kc[1] + (fog[1] - kc[1]) * f - cg) * ck; cl += (kc[2] + (fog[2] - kc[2]) * f - cl) * ck;
+          e *= 1 - ck;
+        }
+        put(px, py, cr, cg, cl, ax * ay, own, e);
+      }
+    }
+  }
+
+  // A sign: a panel, and a word on it in katakana (kanaStrokes), its strokes drawn by how far each
+  // pixel is from them. A neon sign is a dark panel with the word in glowing tubes; otherwise the
+  // panel is lit and the word dark on it. Legs, if it stands on a roof.
+  function sign(sg, ox, B) {
+    const k = B.k, own = k + 1;
+    for (const [lx, ly0, ly1] of sg.legs || []) box(ox, lx - 0.3 * u1, ly0, lx + 0.3 * u1, ly1, B.tn.shade, k, own, null);
+    const px0 = Math.max(0, Math.floor((sg.x0 + ox) * S)), px1 = Math.min(PW, Math.ceil((sg.x1 + ox) * S));
+    const py0 = Math.max(0, Math.floor(PH - sg.y1 * S)), py1 = Math.min(PH, Math.ceil(PH - sg.y0 * S));
+    const P = sg.panel, I = sg.ink;
+    for (let py = py0; py < py1; py++) {
+      const yt = (PH - py) / S, yb = yt - 1 / S, ay = Math.min(1, (Math.min(yt, sg.y1) - Math.max(yb, sg.y0)) * S);
+      if (ay <= 0) continue;
+      const f = FH[k][py], fp = sg.neon ? f : f * 0.5, fi = sg.neon ? f * 0.5 : f;
+      const pr = P[0] + (fog[0] - P[0]) * fp, pg = P[1] + (fog[1] - P[1]) * fp, pb = P[2] + (fog[2] - P[2]) * fp;
+      const ir = I[0] + (fog[0] - I[0]) * fi, ig = I[1] + (fog[1] - I[1]) * fi, ib = I[2] + (fog[2] - I[2]) * fi;
+      const v = (sg.ty - (yt - 0.5 / S)) / sg.s;
+      for (let px = px0; px < px1; px++) {
+        const xa = px / S - ox, ax = Math.min(1, (Math.min(xa + 1 / S, sg.x1) - Math.max(xa, sg.x0)) * S);
+        if (ax <= 0) continue;
+        const u = (xa + 0.5 / S - sg.tx) / sg.s;
+        let dm = 1e9;
+        for (const st of sg.K.strokes) for (let q = 1; q < st.length; q++) dm = Math.min(dm, segDist(u, v, st[q - 1], st[q]));
+        const cv = Math.max(0, Math.min(1, (sg.hw - dm * sg.s) * S + 0.5));
+        put(px, py, pr + (ir - pr) * cv, pg + (ig - pg) * cv, pb + (ib - pb) * cv, ax * ay, own, sg.neon ? 1.5 * cv : 0.7 * (1 - cv));
+      }
+    }
+  }
+
+  // A red light: a bright point, all but white at its middle, in a soft halo, through a little of
+  // the haze.
+  function beacon(ox, x, y, k) {
+    const rr = 0.8 * u1 * S, hr = rr * 3.4, cx = (x + ox) * S, cy = PH - y * S;
+    const px0 = Math.max(0, Math.floor(cx - hr)), px1 = Math.min(PW, Math.ceil(cx + hr));
+    const py0 = Math.max(0, Math.floor(cy - hr)), py1 = Math.min(PH, Math.ceil(cy + hr));
+    for (let py = py0; py < py1; py++) {
+      const f = FH[k][py] * 0.3, cr = 255 + (fog[0] - 255) * f, cg = 64 + (fog[1] - 64) * f, cb = 52 + (fog[2] - 52) * f;
+      for (let px = px0; px < px1; px++) {
+        const d = Math.hypot(px + 0.5 - cx, py + 0.5 - cy);
+        if (d >= hr) continue;
+        const core = Math.max(0, Math.min(1, rr - d + 0.5)), a = core + 0.35 * (1 - d / hr) ** 2 * (1 - core);
+        const wt = Math.max(0, 1 - d / (rr * 0.7)) * 0.6;
+        put(px, py, cr + (255 - cr) * wt, cg + (214 - cg) * wt, cb + (196 - cb) * wt, a, 0, 3.5 * core);
+      }
+    }
+  }
+
+  // Paint the rows, the farthest first. Each building goes on at its place and a tile over each
+  // way, so the tiles join. In each row: the side faces and what's on the roofs, behind the
+  // fronts; the fronts, with their signs and neon; then the red lights.
+  const near1 = (B, ox) => B.tiers.some((T) => T.x1 + ox + 80 > 0 && T.x0 + ox - 80 < W);
+  rows.forEach((R, k) => {
+    const list = blds.filter((B) => B.k === k);
+    for (const ox of [-W, 0, W])
+      for (const B of list) {
+        if (!near1(B, ox)) continue;
+        for (const T of B.tiers) side(B, T, ox);
+        for (const [x0, y0, x1, y1, dk] of B.roof) box(ox, x0, y0, x1, y1, B.tn.face.map((v) => v * dk), k, k + 1, B.tn.sky);
+        if (B.mast) box(ox, B.mast.x - B.mast.w / 2, B.h - 0.5, B.mast.x + B.mast.w / 2, B.mast.top, B.tn.lit, k, k + 1, null);
+        for (const sg of B.signs) sign(sg, ox, B);
+      }
+    for (const ox of [-W, 0, W])
+      for (const B of list) {
+        if (!near1(B, ox)) continue;
+        for (let q = B.tiers.length - 1; q >= 0; q--) front(B, B.tiers[q], ox);
+        for (const sg of B.blades) sign(sg, ox, B);
+        for (const [x, y0, y1] of B.leds) box(ox, x - 0.4 * u1, y0, x + 0.4 * u1, y1, neon, k, 0, null, 1.6, 0.5);
+      }
+    for (const ox of [-W, 0, W]) for (const B of list) if (near1(B, ox)) for (const [x, y] of B.bc) beacon(ox, x, y, k);
+  });
+
+  // The rim light: the right-hand edge of whatever stands against the sky or a farther row catches
+  // the city's glow from behind, and its top a little of it.
+  const rimPx = Math.max(1, Math.round(S)), rimK = theme.rain ? 0.5 : 1;
+  for (let py = 0; py < PH; py++)
+    for (let px = 0; px < PW; px++) {
+      const i = py * PW + px, o = OWN[i];
+      if (!o) continue;
+      const right = OWN[py * PW + (px + 1) % PW] < o, up = py > 0 && OWN[i - PW] < o;
+      if (!right && !up) continue;
+      const f = FH[o - 1][py], rr = rimC[0] + (fog[0] - rimC[0]) * f, rg = rimC[1] + (fog[1] - rimC[1]) * f, rb = rimC[2] + (fog[2] - rimC[2]) * f;
+      if (right)
+        for (let w = 0, m = 0.5 * rimK; w <= rimPx; w++, m *= 0.45) {
+          const q = py * PW + ((px - w + PW) % PW), d = q * 4;
+          if (OWN[q] !== o) break;
+          D[d] += (rr - D[d]) * m; D[d + 1] += (rg - D[d + 1]) * m; D[d + 2] += (rb - D[d + 2]) * m;
+        }
+      if (up)
+        for (let w = 0, m = 0.25 * rimK; w <= rimPx && py + w < PH; w++, m *= 0.45) {
+          const q = i + w * PW, d = q * 4;
+          if (OWN[q] !== o) break;
+          D[d] += (rr - D[d]) * m; D[d + 1] += (rg - D[d + 1]) * m; D[d + 2] += (rb - D[d + 2]) * m;
+        }
+    }
+  g.putImageData(img, 0, 0);
+  emGlow(g, EM, BW, BH, S, Math.max(1, Math.round(1.25 * S)), CF.glow);
   return c;
 }
 
