@@ -33,6 +33,19 @@ In a headless browser at phone density, a layer took 15 to 135 ms, a little over
 
 Helpers: `mesaSites` (a range's mesas, buttes and spires), `mesaRows` and `duneRows` (a range of mesas or dunes in the height map), and `landLayer`, `landTones` and `LAND`, as above.
 
+### Snowy peaks and forest
+
+The high mountains and the conifer forests at their feet, painted the same way and lit, rimmed and hazed like the mountains.
+
+- **Peaks:** higher than the mountains, with sharper crests drawn up into their peaks and rougher ridgelines, and more spurs down their faces (`sharp`, `peak`, `rough` and `spurs` in `LAND`).
+- **Snow:** it lies above a ragged snowline and runs on down the gullies between the spurs, while the spurs stand bare. It only runs down from the snow above it, so no patch lies alone below bare rock. Each region can set its own snowline (`snowline`, a fraction of the layer's height; lower means more snow).
+- **Snow tones:** white in the sun, warmed a little by the region's light (at night, by the glow of its sky), and in the shade the blue of the sky overhead (`snowTones`).
+- **Forest:** two ranges of hills crowded with conifers. Each tree is a narrow spire lit by its own shape, and darker toward its foot, down in the shade of the trees around it (`spire`, `solid` and `shadow` in `LAND`). The points catch the rim light, dimly at night: a moon's rim on so many points would only scratch the dark (`rim`).
+
+In a headless browser at phone density, a peaks layer took 115 to 165 ms, about four fifths as long as the old layers, and a forest layer 45 to 70 ms, under half as long.
+
+Helpers: `snowTones` (the snow's tones), and `landLayer`, `landTones` and `LAND`, as above.
+
 ### Styles
 
 - [x] Mountains (with optional glowing edge): three ranges, each higher than the one in front. Their peaks are sharpened, and their faces are ridged by spurs that fan out down the slopes, so the light falls on them in angular shapes.
@@ -51,9 +64,16 @@ Helpers: `mesaSites` (a range's mesas, buttes and spires), `mesaRows` and `duneR
   - **Storm Coast:** dark slate woods, hazy in the rain
 - [x] Dunes: three ranges, each higher than the one in front, with lit windward slopes and slip faces in shade, divided by sharp crests that wander back from the road.
   - **Desert Dunes:** golden sand, in front of the mesas
-- [ ] Snowy peaks
+- [x] Snowy peaks: three ranges of sharp peaks, each higher than the one in front, with snow above a ragged snowline that runs on down the gullies between bare spurs. The snow is white in the sun and blue in the shade.
+  - **Pine Ridge:** blue rock under a clear sky, with snow on the upper slopes and down the gullies
+  - **Snow Pass:** pale blue-grey rock, with snow down to a low snowline (`snowline: 0.26`)
+  - **Aurora Night:** dark blue-green rock, the snow pale cyan in the moonlight (`snowline: 0.3`)
+  - **Crystal Lake:** blue-violet rock, snowy from a little lower than Pine Ridge (`snowline: 0.34`)
 - [ ] Volcano (with lava edge)
-- [ ] Forest
+- [x] Forest: two ranges of hills crowded with conifer spires, each lit by its own shape and darker at its foot.
+  - **Pine Ridge:** dark green, at the foot of the peaks
+  - **Aurora Night:** near-black, with a dim rim in the moonlight
+  - **Crystal Lake:** green, along the lake
 - [ ] City skyline with lit windows
 - [x] Mesas: mesas, buttes and spires on slopes of banded shale and talus, in three ranges. The nearest is low, with more spires, and the farthest is a hazy line of broad mesas. As a near layer, two ranges, lower and broken into more pieces.
   - **Desert Dunes:** rust red, behind the dunes. The region's colour for them is deeper than before (`#a65234`, was `#c96a3a`), so they stand out against the pale horizon.

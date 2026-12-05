@@ -67,7 +67,7 @@ export const THEMES = [
     grass: ['#b07a2e', '#a46f27'], road: ['#5e5458', '#575053'], verge: ['#8a6a48', '#836344'], lane: '#ffffff',
     objects: [['tree:#e8692c', 4], ['tree:#f2b33d', 4], ['tree:#b8322a', 2], ['bush', 1]], density: 0.7 },
   { name: 'SNOW PASS', sky: ['#7d9bc2', '#b9cde3', '#eef3fa'], sun: { c1: '#ffffff', c2: '#f3f7ff', r: 0.07 },
-    far: { style: 'peaks', color: '#8aa0bf', snow: '#ffffff' }, near: { style: 'hills', color: '#dfe8f2', cover: 0.22, conifer: true, crowns: ['#4d6b6e'] },
+    far: { style: 'peaks', color: '#8aa0bf', snow: '#ffffff', snowline: 0.26 }, near: { style: 'hills', color: '#dfe8f2', cover: 0.22, conifer: true, crowns: ['#4d6b6e'] },
     grass: ['#f4f8fc', '#e6eef6'], road: ['#59606b', '#525862'], verge: ['#c9d2dc', '#c1cad5'], lane: '#ffffff',
     objects: [['snowpine', 7], ['rock:snowy', 1]], density: 0.6, fog: '#eef3fa' },
   { name: 'VOLCANO ROAD', sky: ['#12030a', '#4a0a12', '#c2321c'], stars: 0.2,
@@ -79,7 +79,7 @@ export const THEMES = [
     grass: ['#c45a32', '#b8522c'], road: ['#6b5a55', '#63534f'], verge: ['#a2563a', '#9a5036'], lane: '#ffffff',
     objects: [['rock:redstone', 4], ['cactus', 2], ['bush', 1]], density: 0.45 },
   { name: 'AURORA NIGHT', sky: ['#020814', '#07203a', '#0f3b4a'], stars: 1, aurora: true, moon: true,
-    far: { style: 'peaks', color: '#0d2233', snow: '#9fd6e0' }, near: { style: 'forest', color: '#061a1c' },
+    far: { style: 'peaks', color: '#0d2233', snow: '#9fd6e0', snowline: 0.3 }, near: { style: 'forest', color: '#061a1c' },
     grass: ['#0d2a26', '#0b2420'], road: ['#2c3338', '#272d32'], verge: ['#3a4a4c', '#354446'], lane: '#bfffee',
     objects: [['snowpine', 5], ['pine', 3]], density: 0.7, fog: '#0f3b4a' },
   { name: 'CHERRY HILLS', sky: ['#ffb3c7', '#ffd6e0', '#fff0f3'], sun: { c1: '#ffffff', c2: '#fff0f5', r: 0.1 },
@@ -95,7 +95,7 @@ export const THEMES = [
     grass: ['#e2be55', '#d8b24a'], road: ['#62626a', '#5b5b63'], verge: ['#b39a62', '#ab935c'], lane: '#ffffff',
     objects: [['wheat', 5], ['tree:#5a9e3a', 1], ['windmill', 0.6]], density: 0.55 },
   { name: 'CRYSTAL LAKE', sky: ['#4a6fd6', '#9ab8f2', '#e1ecff'], sun: { c1: '#ffffff', c2: '#f0f6ff', r: 0.08 },
-    far: { style: 'peaks', color: '#6680b8', snow: '#ffffff' }, near: { style: 'forest', color: '#2a5a3c' },
+    far: { style: 'peaks', color: '#6680b8', snow: '#ffffff', snowline: 0.34 }, near: { style: 'forest', color: '#2a5a3c' },
     grass: ['#3f8f4a', '#378342'], water: { side: 1, c: ['#2f7fd0', '#2a73c0'] }, road: ['#5a5d66', '#53565f'],
     verge: ['#878a86', '#80837f'], lane: '#ffffff', objects: [['pine', 5], ['rock:mossy', 2]], density: 0.6 },
   { name: 'STORM COAST', sky: ['#2a2f3a', '#4b5566', '#8a95a6'], rain: true,
@@ -6319,18 +6319,21 @@ export function makeLayer(spec, seed, theme, near = false) {
 }
 
 // ---------------------------------------------------------------------------
-// Mountains, hills, mesas and dunes, painted the way anime backgrounds paint distant land instead
-// of being filled and run through fxLayer. A layer is a few ranges, one behind another, each a
-// height map (across the layer, and back from its foot to its crest) seen from the side: each
-// column of the layer shows whatever the nearest range raises highest there. The slopes are lit by
-// KEY in flat tones, from a deep tone and the road's cool shade up to a tone warmed by the region's
-// light, with a ragged line between them. Mountain faces are ridged by spurs that fan out down the
-// slopes, so the light falls on them in angular shapes; hills are covered in tree crowns, which
-// break up the line between light and shade; mesas and dunes are shaped and lit by helpers of
-// their own (mesaRows and duneRows, below). A ridge against the sky or the land behind it
-// catches a rim of light (or the region's glowing edge), and the farther ranges and the foot of
-// each sink into the haze of the horizon. Everything repeats every LAYER_W, so the tiles join
-// without a seam.
+// Mountains, snowy peaks, hills, forest, mesas and dunes, painted the way anime backgrounds paint
+// distant land instead of being filled and run through fxLayer. A layer is a few ranges, one
+// behind another, each a height map (across the layer, and back from its foot to its crest) seen
+// from the side: each column of the layer shows whatever the nearest range raises highest there.
+// The slopes are lit by KEY in flat tones, from a deep tone and the road's cool shade up to a tone
+// warmed by the region's light, with a ragged line between them. Mountain faces are ridged by
+// spurs that fan out down the slopes, so the light falls on them in angular shapes. Snowy peaks
+// are higher and sharper, with snow above a ragged snowline: it runs on down the gullies, the
+// spurs between them stand bare, and it's white in the sun and takes the sky's blue in the shade.
+// Hills are covered in tree crowns, which break up the line between light and shade; a forest is
+// crowded with the spires of conifers, each lit by its own shape and darker at its foot. Mesas
+// and dunes are shaped and lit by helpers of their own (mesaRows and duneRows, below). A ridge
+// against the sky or the land behind it catches a rim of light (or the region's glowing edge),
+// and the farther ranges and the foot of each sink into the haze of the horizon. Everything
+// repeats every LAYER_W, so the tiles join without a seam.
 // ---------------------------------------------------------------------------
 
 // Each style's ranges, front first: rows of the height map and how deep they reach (units), how
@@ -6355,6 +6358,30 @@ const LAND = {
       { n: 80, depth: 160, top: 0.5, lo: 0.36, rises: 3, haze: 0.12 },
     ],
     crown: 16, tones: [0.3, 0.6, 0.88], mist: [0.26, 0.3],
+  },
+  // Snowy peaks are higher mountains with sharper crests (sharp: how much of the broadest rises
+  // run to a point; peak: how much the crest is drawn up into its peaks), rougher (rough: how much
+  // each finer octave of the crest keeps), and with snow above a snowline (a fraction of LAYER_H;
+  // a region can set its own).
+  peaks: {
+    ranges: [
+      { n: 60, depth: 130, top: 0.5, lo: 0.34, rises: 5, haze: 0 },
+      { n: 60, depth: 150, top: 0.72, lo: 0.3, rises: 4, haze: 0.16 },
+      { n: 64, depth: 160, top: 0.95, lo: 0.26, rises: 3, haze: 0.26 },
+    ],
+    spurs: 15, sharp: 0.7, peak: 1.4, rough: 0.45, snowline: 0.38, tones: [0.32, 0.66, 0.9], mist: [0.32, 0.5],
+  },
+  // A forest is hills crowded with spires (spire: how tall a crown is, for its radius), each lit
+  // by its own shape (solid: how much the crowns' shape counts in the light; on hills only half)
+  // and darker down in the shade of the others (shadow: how much darker at its foot). rim: how
+  // strongly its edges catch the rim light, by day and by night (a dim moon on so many points
+  // would only scratch the dark).
+  forest: {
+    ranges: [
+      { n: 70, depth: 140, top: 0.2, lo: 0.3, rises: 4, haze: 0 },
+      { n: 80, depth: 160, top: 0.34, lo: 0.36, rises: 3, haze: 0.14 },
+    ],
+    crown: 11, spire: 2.6, solid: 1, shadow: 0.45, rim: [0.6, 0.25], tones: [0.3, 0.6, 0.88], mist: [0.24, 0.3],
   },
   // Mesas and dunes are lit from the shape of the land (mesaRows, duneRows), and each step between
   // rows is painted in one tone (flat). Mesas: sites, how many places across the layer for a mesa,
@@ -6419,11 +6446,23 @@ function landTones(b, theme, warm = 0) {
   return [deep, coolRgb(b, 0.85), b, lit];
 }
 
+// Flat tones for snow of colour c ([r, g, b]): deep, shade, face, lit. In the sun snow is all but
+// white, warmed by the region's light; out of it, it's lit by the sky overhead, so it takes the
+// sky's blue, deepest in the hollows.
+function snowTones(c, theme) {
+  const [h, s, l] = rgb2hsl(hex(theme.sky[0])), sky = hsl2rgb([h, Math.max(s, 0.55), Math.min(l, 0.56)]);
+  const light = theme.night ? hex(theme.sky[2]) : theme.sun ? mixRgb(hex(theme.sun.c2), WHITE, 0.3) : [240, 242, 248];
+  const lit = mixRgb(mixRgb(c, WHITE, 0.4), light, theme.night ? 0.12 : 0.3);
+  const deep = mixRgb(coolRgb(mixRgb(c, sky, 0.7), 0.5), hex(CAR.ink), 0.1);
+  return [deep, mixRgb(c, sky, 0.45), mixRgb(c, sky, 0.2), lit];
+}
+
 // How much of KEY falls on a slope rising hx across and hd back (x right, height up, depth away).
 const keyLight = (hx, hd) => (-KEY[0] * hx - KEY[1] + KEY[2] * hd) / Math.sqrt(hx * hx + 1 + hd * hd);
 
 function landLayer(spec, seed, theme = LAND_THEME, near = false) {
-  const STY = LAND[spec.style], mtn = spec.style === 'mountains', mesa = spec.style === 'mesa', flat = !!STY.flat;
+  const STY = LAND[spec.style], peaks = spec.style === 'peaks', mtn = peaks || spec.style === 'mountains';
+  const mesa = spec.style === 'mesa', flat = !!STY.flat;
   const W = LAYER_W, H = LAYER_H;
   // a column of the height map for each pixel of the layer as shown (the near layer is shown at
   // about half the size of the far one), and the canvas at the screen's resolution
@@ -6431,28 +6470,31 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
   const S = RES * (near ? 0.5 : 1);
   const PW = Math.round(W * S), PH = Math.round(H * S);
   const salt = Math.imul(seed, 7919) + 101;
-  // Hills as a far layer are farther off: smaller crowns, more haze. Rain thickens the haze.
-  const far = !near && spec.style === 'hills', wet = theme.rain ? 0.14 : 0;
+  // Hills and forest as a far layer are farther off: smaller crowns, more haze. Rain thickens the haze.
+  const far = !near && !!STY.crown, wet = theme.rain ? 0.14 : 0;
   const ranges = ((near && STY.near) || STY.ranges).map((R) => ({ ...R, n: far ? Math.round(R.n * 1.6) : R.n, haze: R.haze + (far ? 0.2 : 0) + wet }));
   const crown = STY.crown && STY.crown * (far ? 0.5 : 1);
   const NR = ranges.reduce((a, R) => a + R.n, 0);
   const E = new Float32Array(NR * GX); // height, in units
   const Lt = new Float32Array(NR * GX); // light on the slope, with a ragged edge
   const P = new Uint8Array(NR * GX); // which colour's tones: 0 the ground, then the crowns'
+  const SN = peaks && new Float32Array(NR * GX); // peaks: how far above the snow's edge (units; below 0, bare rock)
   const rowRange = new Uint8Array(NR), rowFirst = new Uint8Array(NR);
 
   // Colours: the ground, the crowns of its own colour (as it is, a shade lighter and a shade
   // darker), and any others the region mixes in (autumn leaves, blossom, dark conifers on snow).
   // cover: how much of the land is wooded; conifer: pointed crowns. Mesas have their own: the
   // shale (the ground), the sandstone of the cliffs, the caprock on top and the shale's paler beds.
-  const base = hex(spec.color), cover = spec.cover ?? 1;
+  const base = hex(spec.color), cover = spec.cover ?? 1, conifer = spec.conifer || !!STY.spire;
   const vary = (dh, ds, dl) => { const [h, s, l] = rgb2hsl(base); return hsl2rgb([h + dh, s * ds, Math.min(0.97, l * dl)]); };
   const cols = mesa
     ? [vary(-0.01, 1, 0.86), base, vary(0.01, 0.85, 1.14), vary(0.008, 0.82, 1.02)]
     : [base, base, vary(0.012, 1.04, 1.1), vary(-0.01, 0.95, 0.9), ...(spec.crowns || []).map(hex)];
   const extra = cols.length - 4;
-  const PAL = new Float32Array(cols.length * 12);
+  // and on peaks, the snow's tones after the rest
+  const PAL = new Float32Array((cols.length + (SN ? 1 : 0)) * 12), snowQ = cols.length * 12;
   cols.forEach((c, p) => landTones(c, theme, STY.warm).forEach((t, k) => PAL.set(t, p * 12 + k * 3)));
+  if (SN) snowTones(hex(spec.snow || '#ffffff'), theme).forEach((t, k) => PAL.set(t, snowQ + k * 3));
 
   // The ragged edge between light and shade: noise about 14 pixels across as shown.
   const pj = Math.round(W / (near ? 28 : 14)), pj2 = Math.round(pj * 2.5);
@@ -6476,18 +6518,20 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
     // The crest along the range: rises and dips, with finer bumps on top (and the mountains'
     // peaks sharpened), and the broad shape alone, which the spurs fan out from.
     const crest = new Float32Array(GX), slope = new Float32Array(GX), broad = new Float32Array(GX);
+    const sharp = mtn ? STY.sharp || 0.5 : 0, rough = STY.rough || 0.42, pk = STY.peak || 1;
+    const rise = (v) => hmax * (R.lo + (1 - R.lo) * Math.pow(Math.max(0, Math.min(1, 0.5 + 1.25 * v)), pk));
     for (let i = 0; i < GX; i++) {
       const X = i / GX;
       let v = 0, a = 1, sum = 0, vb = 0, sb = 1;
       for (let o = 0, p = R.rises; W / p >= (mtn ? 10 : 36); o++, p *= 2) {
         let z = tnoise(X * p, k * 7.3 + o * 3.1 + 0.37, p, salt + o);
-        if (mtn && o === 0) z = 0.5 * z + 0.5 * (0.42 - 1.5 * Math.abs(z));
+        if (o === 0 && sharp) z = (1 - sharp) * z + sharp * (0.42 - 1.5 * Math.abs(z));
         v += a * z; sum += a;
         if (o < 2) { vb = v; sb = sum; }
-        a *= o ? 0.42 : 0.55;
+        a *= o ? rough : 0.55;
       }
-      crest[i] = hmax * (R.lo + (1 - R.lo) * Math.max(0, Math.min(1, 0.5 + (1.25 * v) / sum)));
-      broad[i] = hmax * (R.lo + (1 - R.lo) * Math.max(0, Math.min(1, 0.5 + (1.25 * vb) / sb)));
+      crest[i] = rise(v / sum);
+      broad[i] = rise(vb / sb);
     }
     for (let i = 0; i < GX; i++) slope[i] = Math.max(-1.5, Math.min(1.5, (broad[(i + 1) % GX] - broad[(i + GX - 1) % GX]) / (2 * cw)));
     // smoothed, since the slope flips at a sharp peak and the spurs would tear apart there
@@ -6504,6 +6548,7 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
     // the height map, from the foot (u = 0) to the crest (u = 1)
     const ht = new Float32Array(n * GX);
     const sp = STY.spurs, sp2 = Math.round(sp * 2.3), lam = W / sp, amp = 0.5 * lam * (1 - 0.2 * k);
+    const snowH = SN && (spec.snowline ?? STY.snowline) * H;
     for (let j = 0; j < n; j++) {
       const u = (j + 0.5) / n;
       if (mtn) {
@@ -6516,6 +6561,12 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
           const n2 = tnoise(xf * sp2 + 2.3 * w, u * 3.2 + k * 5.3, sp2, salt + 61);
           const r = 0.45 - 1.6 * Math.abs(n1) + (0.45 - 1.6 * Math.abs(n2)) / 2.3;
           ht[j * GX + i] = Math.max(0, crest[i] * env + fade * amp * r);
+          // Snow lies above a ragged snowline. It runs on down the gullies, which drift full and
+          // hold it longest, and the spurs between them are blown bare, even high up.
+          if (SN) {
+            const a = crest[i] * env - snowH, rag = 9 * tnoise(xf * 24, u * 1.0 + k * 3.7, 24, salt + 300) + 3 * tnoise(xf * 64, u * 2.5 + k * 3.7, 64, salt + 301);
+            SN[(row0 + j) * GX + i] = (a > 0 ? 24 * Math.tanh(a / 24) : a) + rag - 110 * fade * r;
+          }
         }
       } else {
         // rounded hills with knolls on their slopes
@@ -6523,12 +6574,24 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
         for (let i = 0; i < GX; i++) ht[j * GX + i] = Math.max(0, crest[i] * env + kn * tnoise((i / GX) * 12, u * 2.2 + k * 5.3, 12, salt + 70));
       }
     }
-    // tree crowns, on a jittered grid: domes, or cones for conifers
-    let ground = ht;
+    // Snow only runs on down from the snow above it (a gully can wander a little across the face
+    // as it goes), so no patch of it lies alone below bare rock.
+    if (SN)
+      for (let j = n - 2, rr = Math.ceil(2 / cw); j >= 0; j--) {
+        const a = (row0 + j) * GX, b = a + GX;
+        for (let i = 0; i < GX; i++) {
+          let up = -1e9;
+          for (let d = -rr; d <= rr; d++) up = Math.max(up, SN[b + ((i + d + GX) % GX)]);
+          if (SN[a + i] > up) SN[a + i] = up;
+        }
+      }
+    // tree crowns, on a jittered grid: domes, or cones for conifers (and a forest's spires)
+    let ground = ht, fr = null;
     if (crown) {
       ground = ht.slice();
       const rc = crown, cs = rc * 1.25, ncx = Math.round(W / cs), csx = W / ncx, ncd = Math.ceil(R.depth / cs) + 1;
       const can = new Float32Array(n * GX);
+      fr = STY.shadow ? new Float32Array(n * GX) : null; // how far up its crown each point is
       const pc = Math.round(W / 64); // patches of the region's other colours
       const cph = (ihash(k, 0, salt + 93) & 255) / 256; // the grid's own offset, so its cells don't start at x = 0
       for (let cj = 0; cj < ncd; cj++)
@@ -6539,7 +6602,8 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
           // woods and colours come in patches
           const patch = tnoise((cx / W) * pc, (cd / W) * pc + k * 9.3, pc, salt + 92), r1 = (hh & 1023) / 1024, r2 = (h2 % 100) / 100;
           if (r1 >= cover + (cover < 1 ? 0.9 * patch : 0)) continue;
-          const rad = rc * (0.8 + (0.4 * ((hh >>> 26) & 63)) / 63), top = rad * (spec.conifer ? 1.7 : 0.8);
+          const rad = rc * (0.8 + (0.4 * ((hh >>> 26) & 63)) / 63);
+          const top = rad * (STY.spire ? STY.spire * (0.8 + (0.4 * ((h2 >>> 16) & 63)) / 63) : conifer ? 1.7 : 0.8);
           const tint = patch + 0.12 * (r2 - 0.5);
           const p = extra && (cover < 1 || r2 < 0.2 + 1.4 * patch) ? 4 + ((h2 >>> 8) % extra) : tint > 0.22 ? 2 : tint < -0.22 ? 3 : 1;
           const j0 = Math.max(0, Math.ceil((cd - rad) / dd - 0.5)), j1 = Math.min(n - 1, Math.floor((cd + rad) / dd - 0.5));
@@ -6549,9 +6613,12 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
             const hw = Math.sqrt(hw2);
             for (let i = Math.ceil((cx - hw) / cw); i <= Math.floor((cx + hw) / cw); i++) {
               const r2 = ((i * cw - cx) ** 2 + dz * dz) / (rad * rad);
-              const v = spec.conifer ? top * (1 - Math.sqrt(r2)) : top * Math.sqrt(Math.max(0, 1 - r2));
+              const v = conifer ? top * (1 - Math.sqrt(r2)) : top * Math.sqrt(Math.max(0, 1 - r2));
               const ic = ((i % GX) + GX) % GX, o = j * GX + ic;
-              if (v > can[o]) { can[o] = v; P[(row0 + j) * GX + ic] = p; }
+              if (v > can[o]) {
+                can[o] = v; P[(row0 + j) * GX + ic] = p;
+                if (fr) fr[o] = v / top;
+              }
             }
           }
         }
@@ -6559,8 +6626,9 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
     }
     // light: KEY on each slope, the cross-slope steepened a little so the spurs and flanks show;
     // on hills the crowns only half count, so they break up the line between light and shade
-    // without speckling the slopes
-    const kx = mtn ? 1.3 : 1.2;
+    // without speckling the slopes; in a forest, the lower a point is on its crown, the more the
+    // crowns around shade it
+    const kx = mtn ? 1.3 : 1.2, solid = STY.solid ?? 0.5;
     for (let j = 0; j < n; j++) {
       const ja = Math.max(0, j - 1), jb = Math.min(n - 1, j + 1), kd = 1 / ((jb - ja) * dd);
       for (let i = 0; i < GX; i++) {
@@ -6568,7 +6636,8 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
         let L = keyLight(((ht[ir] - ht[il]) / (2 * cw)) * kx, (ht[jb * GX + i] - ht[ja * GX + i]) * kd);
         if (crown) {
           const Lg = keyLight(((ground[ir] - ground[il]) / (2 * cw)) * kx, (ground[jb * GX + i] - ground[ja * GX + i]) * kd);
-          L = Lg + 0.5 * (L - Lg);
+          L = Lg + solid * (L - Lg);
+          if (fr) L -= STY.shadow * (1 - fr[o]) ** 1.5;
         }
         E[(row0 + j) * GX + i] = ht[o];
         Lt[(row0 + j) * GX + i] = L + (crown ? 0.5 : 1) * jitter(i * cw, j * dd, k);
@@ -6588,7 +6657,7 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
   const mistH = STY.mist[0] * PH, mistA = STY.mist[1] + (far ? 0.1 : 0) + wet;
   for (let y = 0; y < PH; y++) { const t = Math.max(0, (y + 0.5 - (PH - mistH)) / mistH); mist[y] = mistA * t * t; }
   const [T0, T1, T2] = STY.tones; // deep | shade | face | lit
-  const rimPx = Math.max(1, Math.round(S)), rimK = theme.rain ? 0.5 : 1;
+  const rimPx = Math.max(1, Math.round(S)), rk = STY.rim ?? 1, rimK = (theme.rain ? 0.5 : 1) * (Array.isArray(rk) ? rk[theme.night ? 1 : 0] : rk);
   const rim = (px, py0, k, a) => {
     for (let py = py0, w = 1; py < Math.min(PH, py0 + rimPx + 1); py++, w *= 0.45) {
       const d = (py * PW + px) * 4, f = haze[k] + (1 - haze[k]) * mist[py], m = a * w * rimK;
@@ -6617,14 +6686,15 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
     const i0 = fl % GX, i1 = (i0 + 1) % GX, ip = fx < 0.5 ? i0 : i1;
     // mesas: the ragged line between the shale's beds, and which strip of varnish this column is in
     const rag = mesa ? 0.7 * tnoise((xg / GX) * 48, 0.5, 48, salt + 210) + 0.3 * tnoise((xg / GX) * 160, 0.5, 160, salt + 211) : 0, vx = Math.floor(((px + 0.5) / PW) * NV), xq = (xg / GX) * NQ;
-    let top = PH, yPrev = PH, lPrev = 0, vis = -1, visK = 0;
+    let top = PH, yPrev = PH, lPrev = 0, sPrev = 0, vis = -1, visK = 0;
     for (let row = 0; row < NR; row++) {
       const o = row * GX;
       // flat land isn't smoothed between columns, so its cliffs stay sharp
       const e = flat ? E[o + ip] : E[o + i0] + (E[o + i1] - E[o + i0]) * fx;
       const lc = Lt[o + i0] + (Lt[o + i1] - Lt[o + i0]) * fx;
+      const sc = SN ? SN[o + i0] + (SN[o + i1] - SN[o + i0]) * fx : 0;
       const y = PH - e * S;
-      if (rowFirst[row]) { yPrev = PH; lPrev = lc; }
+      if (rowFirst[row]) { yPrev = PH; lPrev = lc; sPrev = sc; }
       if (y < top) {
         const p0 = Math.max(0, Math.ceil(y - 0.5)), p1 = Math.min(PH, Math.ceil(top - 0.5));
         if (p0 < p1) {
@@ -6645,7 +6715,7 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
             if (!flat) {
               const t = span < -1e-6 ? Math.min(1, Math.max(0, (py + 0.5 - yPrev) / span)) : 1;
               const l = lPrev + (lc - lPrev) * t;
-              q = pal + (l < T0 ? 0 : l < T1 ? 3 : l < T2 ? 6 : 9);
+              q = (SN && sPrev + (sc - sPrev) * t > 0 ? snowQ : pal) + (l < T0 ? 0 : l < T1 ? 3 : l < T2 ? 6 : 9);
             } else if (rock === 2) {
               // the cliff, with the caprock along its top and the varnish a tone darker; the line
               // between two faces wanders, the way the rock breaks
@@ -6675,7 +6745,7 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
         }
         top = y;
       }
-      yPrev = y; lPrev = lc;
+      yPrev = y; lPrev = lc; sPrev = sc;
     }
     tops[px] = top; topK[px] = visK;
   }
@@ -6966,36 +7036,6 @@ function makeLayerRaw(spec, seed) {
 
   g.fillStyle = grad;
   switch (spec.style) {
-    case 'dunes': {
-      const pts = ridge(periodic([[2, 1], [3, 0.6], [5, 0.3]]), 0.08, 0.42);
-      fillRidge(pts);
-      g.strokeStyle = shade(col, 1.25);
-      g.lineWidth = 2;
-      g.beginPath();
-      pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1] + 2) : g.moveTo(p[0], p[1] + 2)));
-      g.stroke();
-      break;
-    }
-    case 'peaks': {
-      const base = periodic([[3, 1], [5, 0.8], [7, 0.5], [11, 0.4], [17, 0.25], [29, 0.12]]);
-      const fn = (x) => Math.pow(base(x), 1.6);
-      const pts = ridge(fn, 0.15, 1.0);
-      fillRidge(pts);
-      g.save();
-      g.beginPath();
-      g.moveTo(0, H);
-      for (const p of pts) g.lineTo(p[0], p[1]);
-      g.lineTo(W, H);
-      g.clip();
-      g.fillStyle = spec.snow || '#fff';
-      g.beginPath();
-      g.moveTo(0, 0);
-      for (let x = 0; x <= W; x += 8) g.lineTo(x, H * 0.38 + Math.sin(x * 0.11) * 6 + Math.sin(x * 0.037) * 8);
-      g.lineTo(W, 0);
-      g.fill();
-      g.restore();
-      break;
-    }
     case 'volcano': {
       const hills = periodic([[2, 1], [3, 0.6], [7, 0.3]]);
       const fn = (x) => {
@@ -7021,21 +7061,6 @@ function makeLayerRaw(spec, seed) {
       g.stroke();
       break;
     }
-    case 'forest': {
-      const base = periodic([[1, 1], [2, 0.5], [4, 0.3]]);
-      g.beginPath();
-      g.moveTo(0, H);
-      for (let x = 0; x <= W; x += 8) {
-        const by = H - (0.1 + base(x) * 0.18) * H;
-        const th = 14 + ((x * 7919) % 23);
-        g.lineTo(x, by);
-        g.lineTo(x + 4, by - th);
-      }
-      g.lineTo(W, H);
-      g.closePath();
-      g.fill();
-      break;
-    }
     case 'city': {
       g.fillStyle = col;
       const lit = spec.lit || '#ffe9a8';
@@ -7054,27 +7079,6 @@ function makeLayerRaw(spec, seed) {
           g.fillRect(x + w / 2, H - bh - 10, 1, 10);
         }
         x += w;
-      }
-      break;
-    }
-    case 'mesa': {
-      const blocks = [];
-      for (let i = 0; i < 7; i++) blocks.push([r() * W, 60 + r() * 160, 0.3 + r() * 0.5]);
-      for (const [x0, w, h] of blocks) {
-        for (const off of [-W, 0, W]) {
-          const x = x0 + off, top = H - h * H;
-          g.fillStyle = grad;
-          g.beginPath();
-          g.moveTo(x - 18, H);
-          g.lineTo(x, top);
-          g.lineTo(x + w, top);
-          g.lineTo(x + w + 18, H);
-          g.fill();
-          g.fillStyle = shade(col, 1.2);
-          g.fillRect(x, top, w, 4);
-          g.fillStyle = shade(col, 0.85);
-          g.fillRect(x + 4, top + 24, w - 8, 3);
-        }
       }
       break;
     }
