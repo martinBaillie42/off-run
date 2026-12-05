@@ -23,7 +23,7 @@ The name in brackets is the function or file that draws the asset today.
 | 5 | [Course furniture sprites](graphics-assets/05-course-furniture.md): arches, signs, gantry | Done |
 | 6 | [Road surface](graphics-assets/06-road-surface.md): asphalt, markings, shoulders, barriers | Done |
 | 7 | [Skies](graphics-assets/07-skies.md): gradients, sun, moon, clouds | In progress: Sunset Coast and Desert Dunes done |
-| 8 | [Parallax background layers](graphics-assets/08-parallax-layers.md) | In progress: mountains, snowy peaks, hills, forest, mesas, dunes and islands done |
+| 8 | [Parallax background layers](graphics-assets/08-parallax-layers.md) | In progress: mountains, snowy peaks, hills, forest, mesas, dunes, islands and the volcano done |
 | 9 | [Regions](graphics-assets/09-regions.md): colour themes | Not started |
 | 10 | [Particles and effects](graphics-assets/10-particles-effects.md): dust, sparks, post-processing | Not started |
 | 11 | [UI and HUD](graphics-assets/11-ui-hud.md) | Not started |
