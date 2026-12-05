@@ -2,7 +2,7 @@
 
 [← Graphics assets](../GRAPHICS_ASSETS.md)
 
-Each region has a far layer and a near one (`far` and `near` in `THEMES`), tiled along the horizon behind the road (`drawBackground` in `js/main.js`). The near layer slides faster as the road turns and is drawn about half the far one's size. The styles not yet restyled are still filled with a gradient and run through `fxLayer`.
+Each region has a far layer and a near one (`far` and `near` in `THEMES`), tiled along the horizon behind the road (`drawBackground` in `js/main.js`). The near layer slides faster as the road turns and is drawn about half the far one's size.
 
 ### Mountains and hills
 
@@ -77,6 +77,26 @@ In a headless browser at phone density, the layer took about 100 to 200 ms, abou
 
 Helpers: `coneRows` (the volcano in a range's height map, its lava, and the glow on the land around the lava), `ashPlume` (the plume), `lavaGlow` (the lava's soft glow, and the glow over the crater), `LAVA_T`, `LAVA_C`, `LAVA_E`, `GLOW_T` and `GLOW_C` (the lava's tones and the glow's), and `landLayer`, `landTones` and `LAND`, as above.
 
+### City skyline
+
+Neon City's skyline at night, painted the way anime backgrounds paint a city after dark, to sit with the roadside buildings (see [Style references](style-references.md)). A layer is a few rows of buildings, one behind another: three in the far layer and two, nearer and bigger, in the near one.
+
+- **Buildings:** each stands square-on, in flat tones of the region's colour, a little different from one building to the next. There are five kinds: offices, flats, hotels, glass towers and older blocks. Each has its own floor height and spacing of windows, and its own share of lit windows and mix of lights (`CITY_KINDS`).
+- **Heights:** the towers stand together in districts, a few across the layer, and now and then one stands out at the back. Tall ones step back as they rise, once or twice, to a narrower tier over the middle or flush with one side, and some tops are cut on a slant.
+- **Side faces:** each building turns a side face to the nearest vanishing point (there's one every 512 units). Like the roadside sprites, a face turned left is lit and one turned right is in shade. Its top and floors fall toward the horizon, and its windows close up with depth.
+- **Windows:** floor by floor and bay by bay, each one lit or dark glass. The lights are the roadside buildings' warm and cool lights of homes, hotels and offices, with now and then a pink, violet or television blue (`LIGHTS`). An office lights a floor at a time, in runs of windows. Flats have the parapets of their balconies in a band along each floor. Many buildings have shops along the foot, lit most of the way.
+- **Glass towers:** a curtain wall of deep blue glass, dimly lit. Some are crowned with the region's neon, in a band or in fins, and some have neon down their corners.
+- **Roofs:** plant rooms, water tanks and masts, and here and there a sign on legs, its word in katakana (`kanaStrokes`). A sign is either neon tubes on a dark panel or a lit panel with dark letters. On the near layer, blade signs hang down some of the fronts.
+- **Red lights:** a building 60 m tall or more carries red aviation lights at the corners of its top, or one in the middle of a narrow top. The tallest, 150 m or more, carry them every 45 m or less down their sides too, and a mast that reaches 60 m has one on its tip.
+- **Glow:** every light blooms (`emGlow`, shared with the volcano's lava). The far layer's windows are smaller and closer together, so it blooms less (`glow` in `CITY`).
+- **Rim:** the right-hand edge of a building against the sky or a farther row catches the region's rim light, as the land does, and its top catches a little of it.
+- **Haze:** the farther rows, and the foot of each, sink into the haze of the horizon. The lights shine through it, taking half as much.
+- **Tiling and resolution:** as for the land: everything repeats every 1024 units, and the near layer is painted at half the far one's resolution.
+
+In a headless browser at phone density, a far layer took 115 to 130 ms and a near layer 30 to 45 ms. That's a little over half as long as the old layers on the whole: those took 150 to 180 ms and 110 to 120 ms.
+
+Helpers: `cityLayer` (paints a layer), `CITY` (each layer's rows), `CITY_KINDS` (the kinds of building), `CITY_GLOW` and `SHOP_LIGHTS` (the lights and how brightly they bloom), `ROOF_WORDS`, `BLADE_WORDS`, `SIGN_TUBES` and `SIGN_PANELS` (the signs), `winCover` (how much of a pixel a row of windows covers), `segDist` (a sign's strokes), and `emGlow` (the bloom).
+
 ### Styles
 
 - [x] Mountains (with optional glowing edge): three ranges, each higher than the one in front. Their peaks are sharpened, and their faces are ridged by spurs that fan out down the slopes, so the light falls on them in angular shapes.
@@ -106,7 +126,8 @@ Helpers: `coneRows` (the volcano in a range's height map, its lava, and the glow
   - **Pine Ridge:** dark green, at the foot of the peaks
   - **Aurora Night:** near-black, with a dim rim in the moonlight
   - **Crystal Lake:** green, along the lake
-- [ ] City skyline with lit windows
+- [x] City skyline with lit windows: rows of offices, flats, hotels, glass towers and older blocks, three in the far layer and two in the near one, each square-on with its side face turned to the nearest vanishing point. The windows are lit floor by floor, the towers step back as they rise, and the roofs carry plant rooms, masts, signs in katakana and red aviation lights. The lights bloom, and the farther rows sink into the glowing haze.
+  - **Neon City:** violet blocks, with cyan neon on the far towers and pink on the near ones, and blade signs down the near fronts
 - [x] Mesas: mesas, buttes and spires on slopes of banded shale and talus, in three ranges. The nearest is low, with more spires, and the farthest is a hazy line of broad mesas. As a near layer, two ranges, lower and broken into more pieces.
   - **Desert Dunes:** rust red, behind the dunes. The region's colour for them is deeper than before (`#a65234`, was `#c96a3a`), so they stand out against the pale horizon.
   - **Red Canyon:** red rock, far and near, under a blue sky
