@@ -59,7 +59,7 @@ export const THEMES = [
     grass: ['#1a1030', '#150c28'], road: ['#2a2638', '#25213a'], verge: ['#4a4558', '#454153'], paved: true, lane: '#ff7cf0',
     objects: [['building', 6], ['lamp', 3], ['billboard:night', 1]], density: 0.8, fog: '#3a0c50' },
   { name: 'PALM LAGOON', sky: ['#1fa2ff', '#7fd3ff', '#d9f6ff'], sun: { c1: '#ffffff', c2: '#fffbd1', r: 0.09 },
-    far: { style: 'islands', color: '#2f8f78' }, near: null,
+    far: { style: 'islands', color: '#3a8f52' }, near: null,
     grass: ['#f3e3b0', '#ead79f'], water: { side: -1, c: ['#1ccfd6', '#17bcc8'] }, road: ['#6c6a73', '#64626b'],
     verge: ['#e6d3a0', '#dfcb96'], lane: '#ffffff', objects: [['palm', 6], ['umbrella', 2], ['bush', 1]], density: 0.6 },
   { name: 'AUTUMN VALLEY', sky: ['#5a3f8f', '#e3885b', '#ffd29a'], sun: { c1: '#fff1c1', c2: '#ff9e5e', r: 0.15 },
@@ -6319,21 +6319,21 @@ export function makeLayer(spec, seed, theme, near = false) {
 }
 
 // ---------------------------------------------------------------------------
-// Mountains, snowy peaks, hills, forest, mesas and dunes, painted the way anime backgrounds paint
-// distant land instead of being filled and run through fxLayer. A layer is a few ranges, one
-// behind another, each a height map (across the layer, and back from its foot to its crest) seen
-// from the side: each column of the layer shows whatever the nearest range raises highest there.
-// The slopes are lit by KEY in flat tones, from a deep tone and the road's cool shade up to a tone
-// warmed by the region's light, with a ragged line between them. Mountain faces are ridged by
-// spurs that fan out down the slopes, so the light falls on them in angular shapes. Snowy peaks
-// are higher and sharper, with snow above a ragged snowline: it runs on down the gullies, the
-// spurs between them stand bare, and it's white in the sun and takes the sky's blue in the shade.
-// Hills are covered in tree crowns, which break up the line between light and shade; a forest is
-// crowded with the spires of conifers, each lit by its own shape and darker at its foot. Mesas
-// and dunes are shaped and lit by helpers of their own (mesaRows and duneRows, below). A ridge
-// against the sky or the land behind it catches a rim of light (or the region's glowing edge),
-// and the farther ranges and the foot of each sink into the haze of the horizon. Everything
-// repeats every LAYER_W, so the tiles join without a seam.
+// Mountains, snowy peaks, hills, forest, mesas, dunes and islands, painted the way anime
+// backgrounds paint distant land instead of being filled and run through fxLayer. A layer is a
+// few ranges, one behind another, each a height map (across the layer, and back from its foot to
+// its crest) seen from the side: each column of the layer shows whatever the nearest range raises
+// highest there. The slopes are lit by KEY in flat tones, from a deep tone and the road's cool
+// shade up to a tone warmed by the region's light, with a ragged line between them. Mountain
+// faces are ridged by spurs that fan out down the slopes, so the light falls on them in angular
+// shapes. Snowy peaks are higher and sharper, with snow above a ragged snowline: it runs on down
+// the gullies, the spurs between them stand bare, and it's white in the sun and takes the sky's
+// blue in the shade. Hills are covered in tree crowns, which break up the line between light and
+// shade; a forest is crowded with the spires of conifers, each lit by its own shape and darker at
+// its foot. Mesas, dunes and islands are shaped by helpers of their own (mesaRows, duneRows and
+// isleRows, below). A ridge against the sky or the land behind it catches a rim of light (or the
+// region's glowing edge), and the farther ranges and the foot of each sink into the haze of the
+// horizon. Everything repeats every LAYER_W, so the tiles join without a seam.
 // ---------------------------------------------------------------------------
 
 // Each style's ranges, front first: rows of the height map and how deep they reach (units), how
@@ -6412,6 +6412,25 @@ const LAND = {
     ],
     slopes: [0.42, 0.65], tones: [0.15, 0.62, 0.9], mist: [0.3, 0.35], flat: true, warm: 0.5,
   },
+  // Islands out on the sea (isles: shaped by isleRows). Each range is a row of places across the
+  // layer (sites), each holding an island or nothing (empty), and some islands have an islet off
+  // one end (pair). wide: how wide an island is, a fraction of its place; tall: how high it stands
+  // for its width (no higher than top); p: how steep its sides are (lower is steeper, with a
+  // rounder top), varied from island to island; lo: how low the saddles between its knolls dip (1:
+  // a single dome); rises: about how many knolls across the layer; sharp: how sharp the ridges
+  // between them are; cliff: how much of the coast is cliff rather than beach; cliffs and beach:
+  // how high the cliffs stand at most and how far the beaches reach in (units); crown: as for hills
+  // (0: no trees). stone: the cliffs' and beaches' tones, as for tones; sand and rock: their
+  // colours (a region can set its own).
+  islands: {
+    ranges: [
+      { n: 70, depth: 150, top: 0.26, haze: 0.06, sites: 4, empty: 0.35, pair: 0.4, wide: [0.12, 0.34], tall: 1, p: 0.55, lo: 0.75, rises: 14, cliff: 0.7, cliffs: 12, beach: 5 },
+      { n: 70, depth: 200, top: 0.4, haze: 0.22, sites: 3, empty: 0.25, pair: 0.3, wide: [0.35, 0.7], tall: 0.5, p: 0.9, lo: 0.5, rises: 6, cliff: 0.35, cliffs: 9, beach: 8 },
+      { n: 70, depth: 260, top: 0.5, haze: 0.45, sites: 1, empty: 0, pair: 0, wide: [0.3, 0.45], tall: 0.4, p: 1.4, lo: 0.3, rises: 5, sharp: 0.35, cliff: 0.3, cliffs: 6, beach: 6, crown: 0 },
+    ],
+    crown: 8, solid: 0.6, tones: [0.3, 0.6, 0.88], stone: [0, 0.42, 0.72], mist: [0.14, 0.22], isles: true,
+    sand: '#f4ecd2', rock: '#cfc6ad',
+  },
 };
 // light for a layer drawn without its region
 const LAND_THEME = { sky: ['#5a6a8a', '#8a9ab8', '#c8d0e0'], rgb: { fog: [200, 206, 220], rim: [255, 236, 226] } };
@@ -6462,7 +6481,7 @@ const keyLight = (hx, hd) => (-KEY[0] * hx - KEY[1] + KEY[2] * hd) / Math.sqrt(h
 
 function landLayer(spec, seed, theme = LAND_THEME, near = false) {
   const STY = LAND[spec.style], peaks = spec.style === 'peaks', mtn = peaks || spec.style === 'mountains';
-  const mesa = spec.style === 'mesa', flat = !!STY.flat;
+  const mesa = spec.style === 'mesa', flat = !!STY.flat, isles = !!STY.isles;
   const W = LAYER_W, H = LAYER_H;
   // a column of the height map for each pixel of the layer as shown (the near layer is shown at
   // about half the size of the far one), and the canvas at the screen's resolution
@@ -6470,8 +6489,9 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
   const S = RES * (near ? 0.5 : 1);
   const PW = Math.round(W * S), PH = Math.round(H * S);
   const salt = Math.imul(seed, 7919) + 101;
-  // Hills and forest as a far layer are farther off: smaller crowns, more haze. Rain thickens the haze.
-  const far = !near && !!STY.crown, wet = theme.rain ? 0.14 : 0;
+  // Hills and forest as a far layer are farther off: smaller crowns, more haze (islands are
+  // always far off, and sized for it). Rain thickens the haze.
+  const far = !near && !!STY.crown && !isles, wet = theme.rain ? 0.14 : 0;
   const ranges = ((near && STY.near) || STY.ranges).map((R) => ({ ...R, n: far ? Math.round(R.n * 1.6) : R.n, haze: R.haze + (far ? 0.2 : 0) + wet }));
   const crown = STY.crown && STY.crown * (far ? 0.5 : 1);
   const NR = ranges.reduce((a, R) => a + R.n, 0);
@@ -6491,10 +6511,18 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
     ? [vary(-0.01, 1, 0.86), base, vary(0.01, 0.85, 1.14), vary(0.008, 0.82, 1.02)]
     : [base, base, vary(0.012, 1.04, 1.1), vary(-0.01, 0.95, 0.9), ...(spec.crowns || []).map(hex)];
   const extra = cols.length - 4;
-  // and on peaks, the snow's tones after the rest
-  const PAL = new Float32Array((cols.length + (SN ? 1 : 0)) * 12), snowQ = cols.length * 12;
+  // and on peaks, the snow's tones after the rest; on islands, the sand's and the rock's, and the
+  // dark of the notch the waves cut at the foot of the cliffs
+  const snowQ = cols.length * 12, sandQ = snowQ + (SN ? 12 : 0), rockQ = sandQ + 12, notchQ = rockQ + 12;
+  const PAL = new Float32Array(isles ? notchQ + 3 : sandQ);
   cols.forEach((c, p) => landTones(c, theme, STY.warm).forEach((t, k) => PAL.set(t, p * 12 + k * 3)));
   if (SN) snowTones(hex(spec.snow || '#ffffff'), theme).forEach((t, k) => PAL.set(t, snowQ + k * 3));
+  if (isles) {
+    landTones(hex(spec.sand || STY.sand), theme).forEach((t, k) => PAL.set(t, sandQ + k * 3));
+    const rt = landTones(hex(spec.rock || STY.rock), theme);
+    rt.forEach((t, k) => PAL.set(t, rockQ + k * 3));
+    PAL.set(mixRgb(rt[0], hex(CAR.ink), 0.4), notchQ);
+  }
 
   // The ragged edge between light and shade: noise about 14 pixels across as shown.
   const pj = Math.round(W / (near ? 28 : 14)), pj2 = Math.round(pj * 2.5);
@@ -6502,8 +6530,11 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
     0.05 * tnoise((x / W) * pj, (d * pj) / W + k * 40.3, pj, salt + 80) + 0.025 * tnoise((x / W) * pj2, (d * pj2) / W + k * 40.3, pj2, salt + 81);
 
   // Mesas: what each point is (0 the desert floor, 1 talus, 2 cliff) and which mesa it belongs to.
+  // Islands: what each point is (0 the sea, 1 sand, 2 land at the top of a cliff, 3 land), and at
+  // the top of a cliff, how high it stands (units) and the light on its face.
   const MT = mesa && new Uint8Array(NR * GX), SI = mesa && new Uint16Array(NR * GX), sites = [];
-  const C = { GX, cw, E, Lt, MT, SI, sites, jitter, salt, r: rng(salt), joint: (STY.joint || 0) * cw, slopes: STY.slopes };
+  const IM = isles && new Uint8Array(NR * GX), CH = isles && new Float32Array(NR * GX), CL = isles && new Float32Array(NR * GX);
+  const C = { GX, cw, E, Lt, MT, SI, IM, CH, CL, sites, jitter, salt, crown, r: rng(salt), joint: (STY.joint || 0) * cw, slopes: STY.slopes };
 
   let row0 = 0;
   ranges.forEach((R, k) => {
@@ -6515,81 +6546,91 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
       return;
     }
     const n = R.n, dd = R.depth / n, hmax = R.top * H;
-    // The crest along the range: rises and dips, with finer bumps on top (and the mountains'
-    // peaks sharpened), and the broad shape alone, which the spurs fan out from.
-    const crest = new Float32Array(GX), slope = new Float32Array(GX), broad = new Float32Array(GX);
-    const sharp = mtn ? STY.sharp || 0.5 : 0, rough = STY.rough || 0.42, pk = STY.peak || 1;
-    const rise = (v) => hmax * (R.lo + (1 - R.lo) * Math.pow(Math.max(0, Math.min(1, 0.5 + 1.25 * v)), pk));
-    for (let i = 0; i < GX; i++) {
-      const X = i / GX;
-      let v = 0, a = 1, sum = 0, vb = 0, sb = 1;
-      for (let o = 0, p = R.rises; W / p >= (mtn ? 10 : 36); o++, p *= 2) {
-        let z = tnoise(X * p, k * 7.3 + o * 3.1 + 0.37, p, salt + o);
-        if (o === 0 && sharp) z = (1 - sharp) * z + sharp * (0.42 - 1.5 * Math.abs(z));
-        v += a * z; sum += a;
-        if (o < 2) { vb = v; sb = sum; }
-        a *= o ? rough : 0.55;
-      }
-      crest[i] = rise(v / sum);
-      broad[i] = rise(vb / sb);
-    }
-    for (let i = 0; i < GX; i++) slope[i] = Math.max(-1.5, Math.min(1.5, (broad[(i + 1) % GX] - broad[(i + GX - 1) % GX]) / (2 * cw)));
-    // smoothed, since the slope flips at a sharp peak and the spurs would tear apart there
-    for (let pass = 0, r = Math.round(20 / cw), tmp = new Float32Array(GX); pass < 2; pass++) {
-      let s = 0;
-      for (let i = -r; i <= r; i++) s += slope[(i + GX) % GX];
+    // the height map, from the foot of the range (j = 0) to its back: islands are shaped by
+    // isleRows, which also says what each point is and how far the woods have grown in from the coast
+    let ht, isl = null;
+    if (isles) {
+      isl = isleRows(C, R, k, row0);
+      ht = isl.ht;
+    } else {
+      // The crest along the range: rises and dips, with finer bumps on top (and the mountains'
+      // peaks sharpened), and the broad shape alone, which the spurs fan out from.
+      const crest = new Float32Array(GX), slope = new Float32Array(GX), broad = new Float32Array(GX);
+      const sharp = mtn ? STY.sharp || 0.5 : 0, rough = STY.rough || 0.42, pk = STY.peak || 1;
+      const rise = (v) => hmax * (R.lo + (1 - R.lo) * Math.pow(Math.max(0, Math.min(1, 0.5 + 1.25 * v)), pk));
       for (let i = 0; i < GX; i++) {
-        tmp[i] = s / (2 * r + 1);
-        s += slope[(i + r + 1) % GX] - slope[(i - r + GX) % GX];
+        const X = i / GX;
+        let v = 0, a = 1, sum = 0, vb = 0, sb = 1;
+        for (let o = 0, p = R.rises; W / p >= (mtn ? 10 : 36); o++, p *= 2) {
+          let z = tnoise(X * p, k * 7.3 + o * 3.1 + 0.37, p, salt + o);
+          if (o === 0 && sharp) z = (1 - sharp) * z + sharp * (0.42 - 1.5 * Math.abs(z));
+          v += a * z; sum += a;
+          if (o < 2) { vb = v; sb = sum; }
+          a *= o ? rough : 0.55;
+        }
+        crest[i] = rise(v / sum);
+        broad[i] = rise(vb / sb);
       }
-      slope.set(tmp);
-    }
-
-    // the height map, from the foot (u = 0) to the crest (u = 1)
-    const ht = new Float32Array(n * GX);
-    const sp = STY.spurs, sp2 = Math.round(sp * 2.3), lam = W / sp, amp = 0.5 * lam * (1 - 0.2 * k);
-    const snowH = SN && (spec.snowline ?? STY.snowline) * H;
-    for (let j = 0; j < n; j++) {
-      const u = (j + 0.5) / n;
-      if (mtn) {
-        // concave faces, ridged by spurs that fan out down the slopes from the peaks
-        const env = Math.pow(u, 1.6), fade = Math.sqrt(u) * (1 - 0.55 * u * u);
+      for (let i = 0; i < GX; i++) slope[i] = Math.max(-1.5, Math.min(1.5, (broad[(i + 1) % GX] - broad[(i + GX - 1) % GX]) / (2 * cw)));
+      // smoothed, since the slope flips at a sharp peak and the spurs would tear apart there
+      for (let pass = 0, r = Math.round(20 / cw), tmp = new Float32Array(GX); pass < 2; pass++) {
+        let s = 0;
+        for (let i = -r; i <= r; i++) s += slope[(i + GX) % GX];
         for (let i = 0; i < GX; i++) {
-          const xf = (i * cw + 60 * slope[i] * (1 - u)) / W;
-          const w = 0.3 * tnoise(xf * (sp >> 1), u * 1.3 + k * 5.3, sp >> 1, salt + 50);
-          const n1 = tnoise(xf * sp + w, u * 1.6 + k * 5.3, sp, salt + 60);
-          const n2 = tnoise(xf * sp2 + 2.3 * w, u * 3.2 + k * 5.3, sp2, salt + 61);
-          const r = 0.45 - 1.6 * Math.abs(n1) + (0.45 - 1.6 * Math.abs(n2)) / 2.3;
-          ht[j * GX + i] = Math.max(0, crest[i] * env + fade * amp * r);
-          // Snow lies above a ragged snowline. It runs on down the gullies, which drift full and
-          // hold it longest, and the spurs between them are blown bare, even high up.
-          if (SN) {
-            const a = crest[i] * env - snowH, rag = 9 * tnoise(xf * 24, u * 1.0 + k * 3.7, 24, salt + 300) + 3 * tnoise(xf * 64, u * 2.5 + k * 3.7, 64, salt + 301);
-            SN[(row0 + j) * GX + i] = (a > 0 ? 24 * Math.tanh(a / 24) : a) + rag - 110 * fade * r;
+          tmp[i] = s / (2 * r + 1);
+          s += slope[(i + r + 1) % GX] - slope[(i - r + GX) % GX];
+        }
+        slope.set(tmp);
+      }
+
+      // the height map, from the foot (u = 0) to the crest (u = 1)
+      ht = new Float32Array(n * GX);
+      const sp = STY.spurs, sp2 = Math.round(sp * 2.3), lam = W / sp, amp = 0.5 * lam * (1 - 0.2 * k);
+      const snowH = SN && (spec.snowline ?? STY.snowline) * H;
+      for (let j = 0; j < n; j++) {
+        const u = (j + 0.5) / n;
+        if (mtn) {
+          // concave faces, ridged by spurs that fan out down the slopes from the peaks
+          const env = Math.pow(u, 1.6), fade = Math.sqrt(u) * (1 - 0.55 * u * u);
+          for (let i = 0; i < GX; i++) {
+            const xf = (i * cw + 60 * slope[i] * (1 - u)) / W;
+            const w = 0.3 * tnoise(xf * (sp >> 1), u * 1.3 + k * 5.3, sp >> 1, salt + 50);
+            const n1 = tnoise(xf * sp + w, u * 1.6 + k * 5.3, sp, salt + 60);
+            const n2 = tnoise(xf * sp2 + 2.3 * w, u * 3.2 + k * 5.3, sp2, salt + 61);
+            const r = 0.45 - 1.6 * Math.abs(n1) + (0.45 - 1.6 * Math.abs(n2)) / 2.3;
+            ht[j * GX + i] = Math.max(0, crest[i] * env + fade * amp * r);
+            // Snow lies above a ragged snowline. It runs on down the gullies, which drift full and
+            // hold it longest, and the spurs between them are blown bare, even high up.
+            if (SN) {
+              const a = crest[i] * env - snowH, rag = 9 * tnoise(xf * 24, u * 1.0 + k * 3.7, 24, salt + 300) + 3 * tnoise(xf * 64, u * 2.5 + k * 3.7, 64, salt + 301);
+              SN[(row0 + j) * GX + i] = (a > 0 ? 24 * Math.tanh(a / 24) : a) + rag - 110 * fade * r;
+            }
+          }
+        } else {
+          // rounded hills with knolls on their slopes
+          const env = u * u * (3 - 2 * u), kn = hmax * 0.1 * Math.sin(Math.PI * u);
+          for (let i = 0; i < GX; i++) ht[j * GX + i] = Math.max(0, crest[i] * env + kn * tnoise((i / GX) * 12, u * 2.2 + k * 5.3, 12, salt + 70));
+        }
+      }
+      // Snow only runs on down from the snow above it (a gully can wander a little across the face
+      // as it goes), so no patch of it lies alone below bare rock.
+      if (SN)
+        for (let j = n - 2, rr = Math.ceil(2 / cw); j >= 0; j--) {
+          const a = (row0 + j) * GX, b = a + GX;
+          for (let i = 0; i < GX; i++) {
+            let up = -1e9;
+            for (let d = -rr; d <= rr; d++) up = Math.max(up, SN[b + ((i + d + GX) % GX)]);
+            if (SN[a + i] > up) SN[a + i] = up;
           }
         }
-      } else {
-        // rounded hills with knolls on their slopes
-        const env = u * u * (3 - 2 * u), kn = hmax * 0.1 * Math.sin(Math.PI * u);
-        for (let i = 0; i < GX; i++) ht[j * GX + i] = Math.max(0, crest[i] * env + kn * tnoise((i / GX) * 12, u * 2.2 + k * 5.3, 12, salt + 70));
-      }
     }
-    // Snow only runs on down from the snow above it (a gully can wander a little across the face
-    // as it goes), so no patch of it lies alone below bare rock.
-    if (SN)
-      for (let j = n - 2, rr = Math.ceil(2 / cw); j >= 0; j--) {
-        const a = (row0 + j) * GX, b = a + GX;
-        for (let i = 0; i < GX; i++) {
-          let up = -1e9;
-          for (let d = -rr; d <= rr; d++) up = Math.max(up, SN[b + ((i + d + GX) % GX)]);
-          if (SN[a + i] > up) SN[a + i] = up;
-        }
-      }
-    // tree crowns, on a jittered grid: domes, or cones for conifers (and a forest's spires)
+    // tree crowns, on a jittered grid: domes, or cones for conifers (and a forest's spires); on
+    // islands, only on the land, and lower toward the beaches and the edges of the cliffs
+    const rc = R.crown ?? crown;
     let ground = ht, fr = null;
-    if (crown) {
+    if (rc) {
       ground = ht.slice();
-      const rc = crown, cs = rc * 1.25, ncx = Math.round(W / cs), csx = W / ncx, ncd = Math.ceil(R.depth / cs) + 1;
+      const cs = rc * 1.25, ncx = Math.round(W / cs), csx = W / ncx, ncd = Math.ceil(R.depth / cs) + 1;
       const can = new Float32Array(n * GX);
       fr = STY.shadow ? new Float32Array(n * GX) : null; // how far up its crown each point is
       const pc = Math.round(W / 64); // patches of the region's other colours
@@ -6602,6 +6643,7 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
           // woods and colours come in patches
           const patch = tnoise((cx / W) * pc, (cd / W) * pc + k * 9.3, pc, salt + 92), r1 = (hh & 1023) / 1024, r2 = (h2 % 100) / 100;
           if (r1 >= cover + (cover < 1 ? 0.9 * patch : 0)) continue;
+          if (isl && isl.vg[Math.min(n - 1, Math.floor(cd / dd)) * GX + ((Math.round(cx / cw) % GX) + GX) % GX] < 0.3) continue;
           const rad = rc * (0.8 + (0.4 * ((hh >>> 26) & 63)) / 63);
           const top = rad * (STY.spire ? STY.spire * (0.8 + (0.4 * ((h2 >>> 16) & 63)) / 63) : conifer ? 1.7 : 0.8);
           const tint = patch + 0.12 * (r2 - 0.5);
@@ -6613,8 +6655,8 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
             const hw = Math.sqrt(hw2);
             for (let i = Math.ceil((cx - hw) / cw); i <= Math.floor((cx + hw) / cw); i++) {
               const r2 = ((i * cw - cx) ** 2 + dz * dz) / (rad * rad);
-              const v = conifer ? top * (1 - Math.sqrt(r2)) : top * Math.sqrt(Math.max(0, 1 - r2));
               const ic = ((i % GX) + GX) % GX, o = j * GX + ic;
+              const v = (conifer ? top * (1 - Math.sqrt(r2)) : top * Math.sqrt(Math.max(0, 1 - r2))) * (isl ? isl.vg[o] : 1);
               if (v > can[o]) {
                 can[o] = v; P[(row0 + j) * GX + ic] = p;
                 if (fr) fr[o] = v / top;
@@ -6633,14 +6675,15 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
       const ja = Math.max(0, j - 1), jb = Math.min(n - 1, j + 1), kd = 1 / ((jb - ja) * dd);
       for (let i = 0; i < GX; i++) {
         const o = j * GX + i, il = j * GX + (i + GX - 1) % GX, ir = j * GX + (i + 1) % GX;
+        if (isl && !ht[o] && !ht[il] && !ht[ir]) continue; // islands: nothing shows the light of open sea
         let L = keyLight(((ht[ir] - ht[il]) / (2 * cw)) * kx, (ht[jb * GX + i] - ht[ja * GX + i]) * kd);
-        if (crown) {
+        if (rc) {
           const Lg = keyLight(((ground[ir] - ground[il]) / (2 * cw)) * kx, (ground[jb * GX + i] - ground[ja * GX + i]) * kd);
           L = Lg + solid * (L - Lg);
           if (fr) L -= STY.shadow * (1 - fr[o]) ** 1.5;
         }
         E[(row0 + j) * GX + i] = ht[o];
-        Lt[(row0 + j) * GX + i] = L + (crown ? 0.5 : 1) * jitter(i * cw, j * dd, k);
+        Lt[(row0 + j) * GX + i] = L + (rc ? 0.5 : 1) * jitter(i * cw, j * dd, k);
       }
       rowRange[row0 + j] = k;
     }
@@ -6657,6 +6700,7 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
   const mistH = STY.mist[0] * PH, mistA = STY.mist[1] + (far ? 0.1 : 0) + wet;
   for (let y = 0; y < PH; y++) { const t = Math.max(0, (y + 0.5 - (PH - mistH)) / mistH); mist[y] = mistA * t * t; }
   const [T0, T1, T2] = STY.tones; // deep | shade | face | lit
+  const [S0, S1, S2] = STY.stone || STY.tones; // the same, for an island's cliffs and beaches
   const rimPx = Math.max(1, Math.round(S)), rk = STY.rim ?? 1, rimK = (theme.rain ? 0.5 : 1) * (Array.isArray(rk) ? rk[theme.night ? 1 : 0] : rk);
   const rim = (px, py0, k, a) => {
     for (let py = py0, w = 1; py < Math.min(PH, py0 + rimPx + 1); py++, w *= 0.45) {
@@ -6668,12 +6712,14 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
   // across the layer that each carry a streak of varnish down the cliffs, or none, and the noise
   // that makes the line between two faces of a cliff ragged (NQ cells across the layer).
   const BAND = new Uint8Array(64), band = 2.6 * cw, NV = Math.round(W / (1.4 * cw)), cap = STY.cap, NQ = Math.round(W / 6);
+  const ND = Math.round(W / 10); // islands: the woods hanging over the cliffs, in noise about 10 units across
   const toneOf = (l) => (l < T0 ? 0 : l < T1 ? 3 : l < T2 ? 6 : 9);
   for (let i = 0, v = 0; i < 64; v ^= 1) for (let m = 1 + Math.floor(C.r() * (v ? 2 : 4)); m > 0 && i < 64; m--) BAND[i++] = v;
   // how far down from the caprock each strip's varnish runs, in each range: the streaks come in
-  // clusters, where the rain pours over the rim
-  const VS = mesa && new Float32Array(NV * ranges.length);
-  if (mesa)
+  // clusters, where the rain pours over the rim (and so do the stains down an island's cliffs,
+  // where it runs off the woods)
+  const VS = (mesa || isles) && new Float32Array(NV * ranges.length);
+  if (VS)
     for (let k = 0; k < ranges.length; k++)
       for (let v = 0; v < NV; v++) {
         const hv = ihash(v, k, salt + 200), pv = 0.04 + 0.6 * Math.max(0, tnoise((v / NV) * 40, k * 5.7, 40, salt + 201));
@@ -6695,12 +6741,24 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
       const sc = SN ? SN[o + i0] + (SN[o + i1] - SN[o + i0]) * fx : 0;
       const y = PH - e * S;
       if (rowFirst[row]) { yPrev = PH; lPrev = lc; sPrev = sc; }
+      else if (IM && IM[o - GX + ip] < 2) lPrev = lc; // the woods don't take the light of the sea or sand in front
       if (y < top) {
         const p0 = Math.max(0, Math.ceil(y - 0.5)), p1 = Math.min(PH, Math.ceil(top - 0.5));
         if (p0 < p1) {
-          const k = rowRange[row], hz = haze[k], pal = P[o + ip] * 12, span = y - yPrev;
-          // flat: the whole step in one tone, from the nearest column
-          const lf = Lt[o + ip], tf = lf < T0 ? 0 : lf < T1 ? 3 : lf < T2 ? 6 : 9;
+          // islands: what the nearest column is (or the other, where the nearest is sea)
+          const iq = IM && !IM[o + ip] ? (ip === i0 ? i1 : i0) : ip, im = IM ? IM[o + iq] : 3;
+          const k = rowRange[row], hz = haze[k], pal = P[o + iq] * 12, span = y - yPrev;
+          // flat: the whole step in one tone, from the nearest column (and so are an island's
+          // beaches, and the face of a cliff up to its top, lit by the way it looks out to sea;
+          // the notch the waves cut at its foot is in deep shadow)
+          const lf = Lt[o + iq], tf = lf < T0 ? 0 : lf < T1 ? 3 : lf < T2 ? 6 : 9;
+          const ts = lf < S0 ? 0 : lf < S1 ? 3 : lf < S2 ? 6 : 9;
+          // an island's cliff: how high it stands, how much of its face shows under the woods
+          // hanging down over its top (more in some places than others), how high the notch at its
+          // foot is, and how far down from the woods a stain runs
+          const cH = im === 2 ? CH[o + iq] : 0, notch = Math.min(3, 0.3 * cH);
+          const ch = cH && cH * (1 - Math.min(0.7, Math.max(0, 0.1 + 0.6 * tnoise((xg / GX) * ND, k * 3.3 + 0.5, ND, salt + 230) + 0.5 * tnoise((xg / GX) * ND * 3, k * 3.3 + 0.5, ND * 3, salt + 231))));
+          const cs = cH && ch - VS[k * NV + vx] * cH;
           const rock = mesa ? MT[o + ip] : 0, sid = rock && SI[o + ip], st = rock && sites[sid];
           let vs = 0, rg = false; // how far down from the caprock the varnish streaks this cliff; whether another face is near
           if (rock === 2) {
@@ -6711,8 +6769,15 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
             }
           }
           for (let py = p0; py < p1; py++) {
-            let q;
-            if (!flat) {
+            let q, hy;
+            if (ch && (hy = (PH - py - 0.5) / S) < ch) {
+              // the face takes the light of the column beside it here and there, so the line
+              // between two faces is ragged; a stain is a tone darker
+              const dq = Math.round(2.2 * tnoise(xq, hy * 0.25, NQ, salt + 220)), qn = o + ((iq + dq + GX) % GX);
+              const cf = CL[dq && IM[qn] === 2 ? qn : o + iq], tc = cf < S0 ? 0 : cf < S1 ? 3 : cf < S2 ? 6 : 9;
+              q = hy < notch ? notchQ : rockQ + (tc && hy > cs ? tc - 3 : tc);
+            } else if (im === 1) q = sandQ + ts;
+            else if (!flat) {
               const t = span < -1e-6 ? Math.min(1, Math.max(0, (py + 0.5 - yPrev) / span)) : 1;
               const l = lPrev + (lc - lPrev) * t;
               q = (SN && sPrev + (sc - sPrev) * t > 0 ? snowQ : pal) + (l < T0 ? 0 : l < T1 ? 3 : l < T2 ? 6 : 9);
@@ -6736,8 +6801,8 @@ function landLayer(spec, seed, theme = LAND_THEME, near = false) {
             if (own) own[py * PW + px] = row;
           }
           // a ridge in front of a farther range (or, on mountains, mesas and dunes, of land well
-          // behind it) catches the light
-          if (vis >= 0 && (k !== visK || ((mtn || flat) && row - vis > 3))) {
+          // behind it, and an island in front of another) catches the light
+          if (vis >= 0 && (k !== visK || ((mtn || flat) && row - vis > 3) || (isles && row - vis > 14))) {
             const sl = (E[vis * GX + i1] - E[vis * GX + i0]) / cw;
             rim(px, p1, visK, spec.edge ? 0.35 : Math.max(0, Math.min(0.6, 0.2 - 1.4 * sl)));
           }
@@ -6985,6 +7050,117 @@ function duneRows(C, R, k, row0) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Islands, for landLayer: islands out on the sea, the way they stand off the coasts of Okinawa
+// and the Yaeyamas. In front are small, steep islets like those in Kabira Bay, wooded to the
+// top; behind them, larger islands of low hills; far off, one long, high island in the haze. A
+// coast is a cliff of pale limestone, undercut by the waves in a dark notch at the waterline, or
+// a beach of white sand with the woods starting behind it. The sea between the islands is left
+// empty, so the sky shows through down to the horizon.
+// ---------------------------------------------------------------------------
+
+// The islands of a range, one per site at most, some with an islet off one end: each a footprint
+// (an ellipse, with headlands and bays and a ragged edge), how high it stands (a little higher
+// toward one end: lean), which stretches of its coast are cliff and which are beach, and how
+// high the cliffs stand along it.
+function isleSites(C, R, k) {
+  const { r, salt } = C, W = LAYER_W, hmax = R.top * LAYER_H, sw = W / R.sites, off = r() * sw, out = [];
+  // a and b: half its width and depth (units); top: how high it stands
+  const add = (cx, cd, a, b, top) => {
+    const ks = salt + 500 + 8 * (32 * k + out.length), lob = 0.04 + 0.08 * r(), nl = 2 + Math.floor(3 * r()), f1 = r() * TAU, f2 = r() * TAU;
+    // how far out the coast lies each way, for the ellipse
+    const coast = (t) => 1 + lob * (0.6 * Math.sin(nl * t + f1) + 0.4 * Math.sin((2 * nl + 1) * t + f2)) + 0.05 * tnoise((t / TAU + 1) * 24, 0.5, 24, ks);
+    // how much of a cliff the coast is each way (0: a beach): R.cliff of the way round, in one or
+    // two stretches, tapering down into the beaches
+    const m = 1 + Math.floor(2 * r()), f3 = r() * TAU, edge = Math.cos(Math.PI * R.cliff);
+    const cliffK = (t) => {
+      const v = Math.max(0, Math.min(1, 0.5 + 5 * (Math.sin(m * t + f3) - edge)));
+      return v * v * (3 - 2 * v);
+    };
+    // how high the cliffs stand each way: lower in some places than others
+    const hc = Math.min(R.cliffs, top * (0.2 + 0.1 * r())), f4 = r() * TAU, lean = 0.5 * (r() - 0.5);
+    const cliffH = (t) => hc * (0.8 + 0.15 * Math.sin(2 * t + f4) + 0.5 * tnoise((t / TAU + 1) * 20, 1.5, 20, ks + 1));
+    out.push({ cx, cd, a, b, coast, cliffK, cliffH, hc, lean, wb: R.beach, hb: 2.6, T: top - hc, p: R.p * (0.7 + 0.6 * r()), lo: R.lo, rmax: 1.05 + lob, reach: a * (1.05 + lob) });
+  };
+  for (let s = 0; s < R.sites; s++) {
+    const r1 = r(), r2 = r(), r3 = r(), r4 = r(), r5 = r(), r6 = r(), r7 = r();
+    if (r1 < R.empty) continue;
+    const a = 0.5 * sw * (R.wide[0] + (R.wide[1] - R.wide[0]) * r2), b = Math.min(0.4 * R.depth, a * (0.45 + 0.4 * r3));
+    const top = Math.min(hmax * (0.8 + 0.2 * r4), a * R.tall * (0.8 + 0.4 * r4));
+    const cx = off + (s + 0.5) * sw + (r5 - 0.5) * Math.max(0, sw - 2 * a) * 0.8, cd = 1.1 * b + r6 * Math.max(0, R.depth - 2.2 * b);
+    add(cx, cd, a, b, top);
+    if (r7 < R.pair) {
+      const as = a * (0.22 + 0.18 * r()), bs = as * (0.6 + 0.4 * r()), side = r() < 0.5 ? -1 : 1, gap = a * (0.05 + 0.3 * r());
+      add(cx + side * (a + gap + as), Math.max(1.1 * bs, Math.min(R.depth - 1.1 * bs, cd + (r() - 0.5) * b)), as, bs, Math.min(top * (0.45 + 0.3 * r()), as * R.tall * 1.1));
+    }
+  }
+  return out;
+}
+
+// A range of islands into the height map, and what each point is (C.IM). Inside its coast an
+// island rises from the top of its cliffs, or from the back of its beach, in a dome (steep-sided
+// on the islets), with knolls and saddles across it. Along a cliff, the land at its top keeps how
+// high the cliff stands and the light on its face (C.CH and C.CL), for every row that might show
+// the face (more of them where the coast runs back from the road). Returns the heights, and how
+// far the woods have grown in from the coast at each point (vg, 0 to 1).
+function isleRows(C, R, k, row0) {
+  const { GX, cw, IM, CH, CL, jitter, salt } = C, W = LAYER_W, n = R.n, dd = R.depth / n;
+  const list = isleSites(C, R, k), ht = new Float32Array(n * GX), vg = new Float32Array(n * GX);
+  // the knolls and saddles (0 to 1), noise across the land and back from the road, so the ridges
+  // between them wander; far off, the ridges are sharpened
+  const relief = (x, z) => {
+    let v = 0, a = 1, sum = 0;
+    for (let o = 0, p = R.rises; o < 3; o++, p *= 2) {
+      let t = tnoise((x / W) * p, (z / W) * p + k * 7.3 + o * 3.1, p, salt + 400 + o);
+      if (o === 0 && R.sharp) t = (1 - R.sharp) * t + R.sharp * (0.42 - 1.5 * Math.abs(t));
+      v += a * t; sum += a; a *= 0.45;
+    }
+    return Math.max(0, Math.min(1, 0.5 + 1.25 * (v / sum)));
+  };
+  const grow = Math.max(2, 0.6 * (R.crown ?? C.crown ?? 0)), zone = 1.5 * dd, near = [], ndx = [];
+  for (let i = 0; i < GX; i++) {
+    const x = i * cw;
+    near.length = ndx.length = 0;
+    for (const s of list) {
+      let dx = x - s.cx;
+      dx -= W * Math.round(dx / W);
+      if (Math.abs(dx) < s.reach) { near.push(s); ndx.push(dx); }
+    }
+    for (let j = 0; j < n; j++) {
+      const z = (j + 0.5) * dd, o = j * GX + i, og = (row0 + j) * GX + i;
+      let h = 0, mt = 0, hcl = 0, din = 0, best = null, bt = 0, rl = -1;
+      for (let q = 0; q < near.length; q++) {
+        const s = near[q], u = ndx[q] / s.a, v = (z - s.cd) / s.b, r0 = Math.hypot(u, v);
+        if (r0 >= s.rmax) continue;
+        const t = Math.atan2(v, u), rc = s.coast(t);
+        if (r0 >= rc) continue;
+        // how far in from the coast (units), and how high the cliff stands and how far the beach reaches in here
+        const ru = Math.hypot(s.a * Math.cos(t), s.b * Math.sin(t)), dco = (rc - r0) * ru;
+        const kc = s.cliffK(t), wb = s.wb * (1 - kc), c = kc && s.cliffH(t) * kc;
+        const rho = r0 / Math.max(1e-3, rc - wb / ru), dome = rho < 1 ? Math.pow(1 - rho * rho, s.p) : 0;
+        if (rl < 0) rl = s.lo < 1 ? relief(x, z) : 1;
+        const hh = c + s.hb * (1 - kc) * Math.pow(Math.min(1, dco / Math.max(wb, 1e-3)), 0.8) + s.T * dome * (1 + s.lean * u) * (s.lo + (1 - s.lo) * rl);
+        if (hh > h) { h = hh; best = s; bt = t; hcl = c; din = dco - wb; mt = din < 0 ? 1 : 3; }
+      }
+      ht[o] = h;
+      if (mt === 3) {
+        vg[o] = Math.min(1, din / grow);
+        // the top of a cliff that stands high enough: its face is lit by the way it looks out to
+        // sea (it rises inward, steeply)
+        if (hcl > 1.2 && din < zone) {
+          mt = 2;
+          const s = best, e = 0.01, rc = s.coast(bt), d = (s.coast(bt + e) - s.coast(bt - e)) / (2 * e), ct = Math.cos(bt), st = Math.sin(bt);
+          const fx = (ct + (d * st) / rc) / s.a, fz = (st - (d * ct) / rc) / s.b, fl = Math.hypot(fx, fz) || 1;
+          CH[og] = hcl;
+          CL[og] = keyLight((-fx / fl) * MESA_G * MESA_KX, (-fz / fl) * MESA_G) + 0.2 * jitter(x, z, k);
+        }
+      }
+      IM[og] = mt;
+    }
+  }
+  return { ht, vg };
+}
+
 function makeLayerRaw(spec, seed) {
   const W = LAYER_W, H = LAYER_H;
   const [c, g] = canvas(W, H);
@@ -7080,18 +7256,6 @@ function makeLayerRaw(spec, seed) {
         }
         x += w;
       }
-      break;
-    }
-    case 'islands': {
-      const fn = periodic([[3, 1], [5, 0.7], [9, 0.3]]);
-      g.beginPath();
-      g.moveTo(0, H);
-      for (let x = 0; x <= W; x += 4) {
-        const v = Math.max(0, fn(x) - 0.62) * 2.2;
-        g.lineTo(x, H - v * H * 0.5);
-      }
-      g.lineTo(W, H);
-      g.fill();
       break;
     }
   }

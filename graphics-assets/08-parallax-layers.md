@@ -46,6 +46,21 @@ In a headless browser at phone density, a peaks layer took 115 to 165 ms, about 
 
 Helpers: `snowTones` (the snow's tones), and `landLayer`, `landTones` and `LAND`, as above.
 
+### Islands
+
+Islands out on a tropical sea, like those off Okinawa and the Yaeyamas, painted the same way and lit, rimmed and hazed like the mountains.
+
+- **Islands:** three ranges. In front are small, steep islets wooded to the top, like those in Kabira Bay, some with a smaller islet off one end. Behind them are larger islands of low hills, and far off is one long, high island in the haze. Each island stands a little higher toward one end, with knolls and saddles across it, and the far island's ridges are sharper.
+- **Sea:** much of each range is open sea, so the sky shows through between the islands down to the horizon.
+- **Coasts:** each coast is partly beach and partly cliff, and more of it is cliff on the islets. A beach is white sand, with the woods starting behind it. A cliff is pale limestone, higher in some places than others, with a dark notch cut by the waves at its foot. The woods hang down over its top, further in some places than others. The line between two faces of a cliff is ragged, and stains run down from the woods.
+- **Woods:** round tree crowns cover the land, as on the hills, and grow lower toward the beaches and the edges of the cliffs. The far island has none: it's too hazy to show them.
+- **Sand and rock:** pale colours of their own, lit in tones of their own (`sand`, `rock` and `stone` in `LAND`).
+- **Rim:** an island in front of another catches the rim light along its edge.
+
+In a headless browser at phone density, the layer took 75 to 120 ms, about half as long again as the old layer (45 to 80 ms).
+
+Helpers: `isleSites` (a range's islands: their coasts and heights, and which stretches are cliff and which are beach) and `isleRows` (a range of islands in the height map, and what each point is: sea, sand, the top of a cliff or land), and `landLayer`, `landTones` and `LAND`, as above.
+
 ### Styles
 
 - [x] Mountains (with optional glowing edge): three ranges, each higher than the one in front. Their peaks are sharpened, and their faces are ridged by spurs that fan out down the slopes, so the light falls on them in angular shapes.
@@ -78,4 +93,5 @@ Helpers: `snowTones` (the snow's tones), and `landLayer`, `landTones` and `LAND`
 - [x] Mesas: mesas, buttes and spires on slopes of banded shale and talus, in three ranges. The nearest is low, with more spires, and the farthest is a hazy line of broad mesas. As a near layer, two ranges, lower and broken into more pieces.
   - **Desert Dunes:** rust red, behind the dunes. The region's colour for them is deeper than before (`#a65234`, was `#c96a3a`), so they stand out against the pale horizon.
   - **Red Canyon:** red rock, far and near, under a blue sky
-- [ ] Islands
+- [x] Islands: three ranges of islands with open sea between them: steep wooded islets in front, islands of low hills behind, and one long, high island far off. Each coast is partly white beach and partly pale limestone cliff, with a dark notch at the waterline.
+  - **Palm Lagoon:** green woods, white sand and pale rock under a clear sky (it has no near layer). The region's colour for them is greener than before (`#3a8f52`, was the teal `#2f8f78`), so the woods turn yellow-green in the sun.
