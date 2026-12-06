@@ -54,7 +54,7 @@ export const THEMES = [
     far: { style: 'peaks', color: '#5a7fa8', snow: '#eef6ff' }, near: { style: 'forest', color: '#2f5d3a' },
     grass: ['#4f9a3f', '#468d37'], road: ['#5c5f66', '#55585f'], verge: ['#8e8a7e', '#878377'], lane: '#ffffff',
     objects: [['pine', 7], ['rock:mossy', 1], ['bush', 2]], density: 0.7 },
-  { name: 'NEON CITY', sky: ['#05010f', '#1d0638', '#5a0f6b'], stars: 0.6, moon: true,
+  { name: 'NEON CITY', sky: ['#05010f', '#1d0638', '#5a0f6b'], stars: 0.6, moon: true, skyStyle: 'city',
     far: { style: 'city', color: '#1c0f3a', lit: '#5af2ff' }, near: { style: 'city', color: '#120826', lit: '#ff4fd8' },
     grass: ['#1a1030', '#150c28'], road: ['#2a2638', '#25213a'], verge: ['#4a4558', '#454153'], paved: true, lane: '#ff7cf0',
     objects: [['building', 6], ['lamp', 3], ['billboard:night', 1]], density: 0.8, fog: '#3a0c50' },
@@ -8126,18 +8126,29 @@ export function drawSky(theme, w, h) {
 // over the range, their bases hidden behind the peaks and their round tops brilliant white,
 // shaded in the sky's blue (skyHeaps, with the cool palette). The sky overhead is left clear.
 //
+// The city, over Neon City: a clear night over a great city. The gradient runs from the deep
+// indigo overhead (a night sky is never painted black) through the region's purples to the glow
+// of the city's light along the horizon. The full moon stands high on the right in a pale glow,
+// washing out the stars near it, and only a few stars show through the city's light, the
+// brightest up on the left. The clouds are a deck like the sunset's, lit from below by the city:
+// violet bodies, their undersides lit pink low down, rose, then mauve overhead, and the moon
+// silvering the edges turned to it.
+//
 // Each style: grad, the gradient's stops top to bottom ([where, as a fraction of the sky's
 // height; colour, a recipe for skyStops]); sun, where its centre is (fractions of the width
 // across, the middle if not given, and of the height from the top) and its radius (a fraction of
-// the height, but at most that fraction of the width); disc, how far the sun turns from its first
+// the height, but at most that fraction of the width); moon, the same for a full moon in its
+// place, with its colours: c1 where it's lit, c2 toward its lower edge and sea its seas; disc, how far the sun turns from its first
 // colour to its second toward the bottom (all the way if not given); bloom, how far the bloom
 // around it reaches (radii); glare, how strongly a white glare blurs its edge; stripes, the first
 // gap through the sun (a fraction of the radius from its centre, up negative), the step between
 // gaps, the first gap's width and how much wider each is than the last; glow, its colour's
 // strength by the sun and its reach across and up (fractions of the height); deck, the clouds
-// (see skyClouds); cirrus, the streaks: from how far up the sky (a fraction of the height above
-// the horizon), how much of the sky they cover and how strong they are; stars, how many to 10,000
-// square units of the darkest part of the sky; heaps, the cumulus (see skyHeaps).
+// (see skyClouds); cirrus, the streaks, if any: from how far up the sky (a fraction of the height
+// above the horizon), how much of the sky they cover and how strong they are; stars, how many to
+// 10,000 square units of the darkest part of the sky; star, where the brightest is (fractions of
+// the width across and the height down; the evening star's place, up to the side of the sun, if
+// not given); heaps, the cumulus (see skyHeaps).
 const SKIES = {
   sunset: {
     grad: [[0, 's0'], [0.16, 's01'], [0.31, 's1'], [0.43, 'magenta'], [0.54, 'coral'], [0.68, 's2'], [1, 's2']],
@@ -8162,7 +8173,18 @@ const SKIES = {
     glow: { k: 0.75, rx: 0.8, ry: 0.7 },
     heaps: { seed: 23, palette: 'cool', narrow: 0.8, rows: [0.27, 0.31], tall: [1.2, 1.6], wide: [1.2, 1.7], gap: [1.4, 2.4], fall: [0.5, 0.9], cap: 0.5, half: [0.4, 0.5], lump: 0.17, clear: 4.2, front: 0.4, soft: 0.6, mass: 0.5, reach: 0.4, tones: [0.2, 0.36, 0.52, 0.82], brush: 0.05, far: 0.35, haze: 0.5 },
   },
+  city: {
+    grad: [[0, 'ink'], [0.4, 's1'], [0.62, 's12'], [0.8, 's2'], [0.93, 'dome'], [1, 'domeHot']],
+    moon: { x: 0.78, y: 0.22, r: 0.065, rw: 0.05, c1: '#fffaf0', c2: '#dcd6fa', sea: '#c4bee4' },
+    glow: { k: 0.3, rx: 0.65, ry: 0.55 },
+    deck: { from: 0.3, top: 0.86, f: 1.6, stretch: 3.2, warp: 0.45, oct: 5, cover: 0, bank: 0.3, hole: 1.1, reach: 0.14, steps: 5, absorb: 2.4, lit: 0.5, rim: 0.9, brush: 0.14, below: true, silver: [2.5, 7, 3], haze: [0.2, 0.42, 0.7] },
+    stars: 5, star: [0.18, 0.09],
+  },
 };
+
+// A city's light on the sky and the clouds: sodium's orange, the white of LEDs and the region's
+// pink neon together.
+const DOME = [255, 128, 150];
 
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -8172,13 +8194,16 @@ function skyStops(theme) {
   const [s0, s1, s2] = theme.sky.map(hex);
   const S = SKIES[theme.skyStyle];
   if (!S) return [[0, s0], [0.55, s1], [1, s2]];
-  const c2 = hex(theme.sun.c2);
+  const c2 = theme.sun ? hex(theme.sun.c2) : s2;
   const named = {
     s0, s1, s2, s01: mixRgb(s0, s1, 0.45), magenta: mixRgb(s1, c2, 0.55), coral: mixRgb(c2, s2, 0.55),
     // the desert's: the sky overhead deepened toward burnt orange, and the haze of dust low down
     ember: mixRgb(s0, [150, 40, 10], 0.18), amber: mixRgb(s0, s1, 0.5), dust: mixRgb(s1, s2, 0.55),
     // the alpine's: the sky overhead deepened toward ultramarine, and the pale band low down
     zenith: mixRgb(s0, [22, 48, 140], 0.35), pale: mixRgb(s1, s2, 0.5),
+    // the city's: the sky overhead deepened toward indigo (a night sky is never painted black),
+    // and the city's light glowing on the sky along the horizon
+    ink: mixRgb(s0, [22, 20, 74], 0.5), s12: mixRgb(s1, s2, 0.5), dome: mixRgb(s2, DOME, 0.35), domeHot: mixRgb(s2, DOME, 0.5),
   };
   return S.grad.map(([t, k]) => [t, named[k]]);
 }
@@ -8194,7 +8219,7 @@ function skyAt(stops, y, h) {
 
 // Where the sun is in a painted sky w by h, and its radius.
 function sunPlace(theme, w, h) {
-  const S = SKIES[theme.skyStyle].sun;
+  const S = SKIES[theme.skyStyle].sun || SKIES[theme.skyStyle].moon;
   return { x: S.x === undefined ? w / 2 : w * S.x, y: h * S.y, r: Math.min(h * S.r, w * S.rw) };
 }
 
@@ -8212,12 +8237,21 @@ export function skyBase(g, theme, w, h, x0 = 0, y0 = 0, x1 = w) {
   // the glow around the sun, widest along the horizon: gold by the sun, through the sun's pink
   // to nothing
   const { x, y } = sunPlace(theme, w, h), G = S.glow, rx = G.rx * h, ry = G.ry * h;
-  const c1 = hex(theme.sun.c1), c2 = hex(theme.sun.c2), s2 = hex(theme.sky[2]);
   const gl = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-  gl.addColorStop(0, rgbaCss(mixRgb(c1, s2, 0.3), G.k));
-  gl.addColorStop(0.22, rgbaCss(mixRgb(c1, s2, 0.62), G.k * 0.7));
-  gl.addColorStop(0.5, rgbaCss(mixRgb(s2, c2, 0.45), G.k * 0.32));
-  gl.addColorStop(1, rgbaCss(c2, 0));
+  if (S.moon) {
+    // the moon's: its pale lavender by it, through the blue of moonlight to nothing
+    const m2 = hex(S.moon.c2), s1 = hex(theme.sky[1]), blue = [120, 112, 226];
+    gl.addColorStop(0, rgbaCss(m2, G.k));
+    gl.addColorStop(0.16, rgbaCss(mixRgb(m2, blue, 0.5), G.k * 0.55));
+    gl.addColorStop(0.5, rgbaCss(mixRgb(blue, s1, 0.3), G.k * 0.2));
+    gl.addColorStop(1, rgbaCss(blue, 0));
+  } else {
+    const c1 = hex(theme.sun.c1), c2 = hex(theme.sun.c2), s2 = hex(theme.sky[2]);
+    gl.addColorStop(0, rgbaCss(mixRgb(c1, s2, 0.3), G.k));
+    gl.addColorStop(0.22, rgbaCss(mixRgb(c1, s2, 0.62), G.k * 0.7));
+    gl.addColorStop(0.5, rgbaCss(mixRgb(s2, c2, 0.45), G.k * 0.32));
+    gl.addColorStop(1, rgbaCss(c2, 0));
+  }
   g.save();
   g.translate(x, y);
   g.scale(rx, ry);
@@ -8234,14 +8268,16 @@ function paintSky(theme, w, h) {
   skyBase(g, theme, w, h);
   const sun = sunPlace(theme, w, h);
   if (S.stars) skyStars(g, S, w, h, sun);
-  sunDisc(g, theme, S, sun);
+  if (S.moon) moonDisc(g, S, sun);
+  else sunDisc(g, theme, S, sun);
   if (S.deck) c.clouds = skyClouds(g, theme, S, w, h, sun);
   if (S.heaps) c.clouds = skyHeaps(g, theme, S, w, h, sun);
   return c;
 }
 
 // The first stars, overhead where the sky is darkest and fading toward the glow, and the evening
-// star, brightest of them, up to the side of the sun (Venus is never far from it).
+// star, brightest of them, up to the side of the sun (Venus is never far from it). Under a moon,
+// the stars near it are washed out, and the brightest is where the style puts it.
 function skyStars(g, S, w, h, sun) {
   const u = RES, band = h * 0.3, r = rng(31);
   const n = Math.round((S.stars * (w / u) * (band / u)) / 10000);
@@ -8249,13 +8285,15 @@ function skyStars(g, S, w, h, sun) {
   g.fillStyle = '#fff6f0';
   for (let i = 0; i < n; i++) {
     const y = band * r() * r(), x = r() * w, big = r() < 0.2;
-    g.globalAlpha = (0.45 + 0.55 * r()) * (1 - y / band) ** 1.5;
+    const a = (0.45 + 0.55 * r()) * (1 - y / band) ** 1.5;
+    // a moon washes out the stars near it
+    g.globalAlpha = S.moon ? a * sstep(3, 7, Math.hypot(x - sun.x, y - sun.y) / sun.r) : a;
     g.beginPath();
     g.arc(x, y, u * (big ? 0.85 : 0.55), 0, TAU);
     g.fill();
   }
-  // the evening star, with a glint
-  const vx = sun.x + Math.min(0.78 * h, 0.4 * w), vy = h * 0.12, vr = 3.4 * u;
+  // the evening star, with a glint, or a style's brightest star where it puts it
+  const vx = S.star ? w * S.star[0] : sun.x + Math.min(0.78 * h, 0.4 * w), vy = S.star ? h * S.star[1] : h * 0.12, vr = 3.4 * u;
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'lighter';
   const gl = g.createRadialGradient(vx, vy, 0, vx, vy, vr * 1.6);
@@ -8324,6 +8362,66 @@ function sunDisc(g, theme, S, sun) {
   }
 }
 
+// The moon's seas, as they look from Japan (where they make a rabbit pounding rice): where each is
+// on the disc and how far it reaches across and down (fractions of the radius), and its tilt.
+const MOON_SEAS = [
+  [-0.6, 0.02, 0.26, 0.5, 0.15], [-0.28, -0.38, 0.3, 0.25, 0], [-0.05, -0.72, 0.42, 0.07, 0.1], [0.2, -0.36, 0.16, 0.15, 0],
+  [0.33, -0.06, 0.2, 0.17, 0.3], [0.68, -0.28, 0.11, 0.09, 0], [0.56, 0.18, 0.13, 0.2, -0.2], [0.33, 0.3, 0.09, 0.09, 0],
+  [-0.18, 0.4, 0.2, 0.15, 0], [-0.44, 0.44, 0.1, 0.1, 0], [0.02, -0.16, 0.13, 0.08, 0], [-0.26, -0.02, 0.13, 0.11, 0],
+];
+
+// The full moon: a bloom around it, then the disc, a warm white lit from the upper left turning
+// lavender toward its lower edge, with its seas in one flat tone, their edges ragged, and a soft
+// glare over its edge.
+function moonDisc(g, S, sun) {
+  const M = S.moon, { x, y, r } = sun, B = S.bloom || 2.6, rr = rng(43);
+  const c1 = hex(M.c1), c2 = hex(M.c2), sea = hex(M.sea);
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  const bl = g.createRadialGradient(x, y, r * 0.9, x, y, r * B);
+  bl.addColorStop(0, rgbaCss(mixRgb(c1, c2, 0.5), 0.5));
+  bl.addColorStop(0.3, rgbaCss(c2, 0.16));
+  bl.addColorStop(1, rgbaCss(c2, 0));
+  g.fillStyle = bl;
+  g.fillRect(x - r * B, y - r * B, r * 2 * B, r * 2 * B);
+  g.restore();
+  const o = 2, D = Math.ceil(2 * r + 2 * o), mx = o + r, my = o + r;
+  const [mc, mg] = canvas(D, D, true);
+  const gr = mg.createLinearGradient(mx - r * 0.5, my - r, mx + r * 0.5, my + r);
+  gr.addColorStop(0, rgbCss(mixRgb(c1, WHITE, 0.5)));
+  gr.addColorStop(0.45, rgbCss(c1));
+  gr.addColorStop(1, rgbCss(c2));
+  mg.fillStyle = gr;
+  mg.beginPath();
+  mg.arc(mx, my, r, 0, TAU);
+  mg.fill();
+  mg.globalCompositeOperation = 'source-atop';
+  mg.fillStyle = rgbaCss(sea, 0.75);
+  for (const [sx, sy, ax, ay, tilt] of MOON_SEAS) {
+    mg.save();
+    mg.translate(mx + sx * r, my + sy * r);
+    mg.rotate(tilt);
+    mg.beginPath();
+    for (let k = 0; k < 14; k++) {
+      const t = (k / 14) * TAU, f = 0.86 + 0.28 * rr();
+      mg[k ? 'lineTo' : 'moveTo'](Math.cos(t) * ax * r * f, Math.sin(t) * ay * r * f);
+    }
+    mg.closePath();
+    mg.fill();
+    mg.restore();
+  }
+  g.drawImage(mc, x - r - o, y - r - o);
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  const gl = g.createRadialGradient(x, y, r * 0.7, x, y, r * 1.45);
+  gl.addColorStop(0, rgbaCss(WHITE, 0));
+  gl.addColorStop(0.35, rgbaCss(mixRgb(c1, c2, 0.4), 0.32));
+  gl.addColorStop(1, rgbaCss(c2, 0));
+  g.fillStyle = gl;
+  g.fillRect(x - r * 1.45, y - r * 1.45, r * 2.9, r * 2.9);
+  g.restore();
+}
+
 // The cloud deck and the cirrus, painted pixel by pixel onto a layer laid over the sky. The deck
 // is noise on a plane seen in perspective: each row of the sky shows the plane at a distance that
 // grows toward the horizon, so the clouds are broad overhead and flatter and closer together
@@ -8335,8 +8433,13 @@ function sunDisc(g, theme, S, sun) {
 // between it and the sun: a march of steps toward the sun, reaching that fraction of the height
 // overhead and less lower down, absorbing by absorb. It's cut into flat tones, the body, the lit
 // underside (above lit) and the rim (above rim), their borders made ragged by brush as a
-// background painter's brush leaves them. The cirrus is the same kind of noise stretched far
-// wider, in patches.
+// background painter's brush leaves them. haze: from and to what height (fractions of the height
+// above the horizon) the clouds sink into the sky behind them, and how far at the most (the
+// sunset's, level with the sun, if not given). below: lit from below by a city's light instead,
+// so the march goes straight down and the light's colour goes by the height; silver, the moon's
+// light on the edges turned to it: whole within the first many of its radii, gone by the second,
+// and at most the third wide (units), with a moonlit band inside it. The cirrus is the same kind
+// of noise stretched far wider, in patches.
 function skyClouds(g, theme, S, w, h, sun) {
   const y1 = Math.min(h, Math.ceil(h * (1 - S.deck.from)));
   if (y1 <= 0) return;
@@ -8371,7 +8474,7 @@ function cloudGrid(S, w, h, y1, sun) {
     let oct = 0, norm = 0;
     while (oct < D.oct && vpx / (1 << oct) >= 2.5 * u) norm += 0.5 ** oct++;
     const rest = oct > 2 ? (NMAX * (norm - 1.5)) / norm : 0; // the most the octaves after two can add
-    const hy = (y - sy) * hky, cirA = sstep(C.from, C.from + 0.1, a) * (1 - sstep(0.92, 1, a));
+    const hy = (y - sy) * hky, cirA = C ? sstep(C.from, C.from + 0.1, a) * (1 - sstep(0.92, 1, a)) : 0;
     const base = D.cover - 0.9 * (1 - prof);
     const deck = oct > 0 && base + D.bank * NMAX + NMAX >= OUT;
     if (!deck && !(cirA > 0)) {
@@ -8417,7 +8520,8 @@ function cloudGrid(S, w, h, y1, sun) {
   return { ux, gw, gh, den, lit, jit, cir };
 }
 
-// The light on the deck: how much cloud lies between each point of the grid and the sun.
+// The light on the deck: how much cloud lies between each point of the grid and the sun, or for
+// a city's light, the city below it.
 function cloudLight(D, h, sun, { ux, gw, gh, den, lit }) {
   const u = RES, A0 = DECK_NEAR, OUT = DECK_CLEAR, { x: sx, y: sy } = sun;
   const at = (qx, qy) => {
@@ -8431,7 +8535,8 @@ function cloudLight(D, h, sun, { ux, gw, gh, den, lit }) {
     for (let i = 0; i < gw; i++) {
       const o = j * gw + i;
       if (den[o] <= OUT) continue;
-      const dx = sx - i * ux, dy = sy - y, k = step / (Math.sqrt(dx * dx + dy * dy) || 1);
+      // toward the sun, or for a city's light, straight down
+      const dx = D.below ? 0 : sx - i * ux, dy = D.below ? 1 : sy - y, k = step / (Math.sqrt(dx * dx + dy * dy) || 1);
       const sxk = (dx * k) / ux, syk = (dy * k) / u; // a step, in cells
       let tau = Math.max(0, den[o]) * 0.6;
       for (let s = 1; s <= D.steps; s++) {
@@ -8445,19 +8550,41 @@ function cloudLight(D, h, sun, { ux, gw, gh, den, lit }) {
 
 // Paints the deck and the cirrus from the grid onto a layer laid over the sky. The light's colour
 // goes with the distance from the sun: gold by it, orange, then the sun's pink far off. The body
-// is the sky's colour at its height deepened toward the far mountains' violet.
+// is the sky's colour at its height deepened toward the far mountains' violet. A city's light
+// goes with the height instead, and its clouds' bodies are a bluer violet; the moon silvers the
+// edges turned to it, brightest and widest near it.
 function paintClouds(g, theme, S, w, h, sun, y1, { ux, gw, gh, den, lit, jit, cir }) {
-  const D = S.deck, C = S.cirrus, u = RES, N = gw * gh, { x: sx, y: sy } = sun;
+  const D = S.deck, C = S.cirrus, u = RES, N = gw * gh, { x: sx, y: sy, r: sr } = sun, below = !!D.below;
   const stops = skyStops(theme);
-  const c1 = hex(theme.sun.c1), c2 = hex(theme.sun.c2), s2 = hex(theme.sky[2]);
-  const body = theme.far ? hex(theme.far.color) : mixRgb(hex(theme.sky[0]), hex(theme.sky[1]), 0.6);
-  const cream = mixRgb(c1, WHITE, 0.3), gold = mixRgb(c1, s2, 0.45), orange = mixRgb(s2, c2, 0.25), pink = mixRgb(c2, s2, 0.2);
-  const LN = 256, LUT = new Float32Array(LN * 3), lk = (LN - 1) / (2 * h);
-  for (let k = 0; k < LN; k++) {
-    const dist = (2 * k) / (LN - 1);
-    LUT.set(dist < 0.5 ? mixRgb(gold, orange, sstep(0.15, 0.5, dist)) : mixRgb(orange, pink, sstep(0.5, 1.3, dist)), k * 3);
+  const s2 = hex(theme.sky[2]);
+  let body = theme.far ? hex(theme.far.color) : mixRgb(hex(theme.sky[0]), hex(theme.sky[1]), 0.6);
+  // a city's clouds: a bluer violet, lighter than the dark sky overhead and darker than its glow
+  if (below) body = mixRgb(body, [110, 90, 190], 0.35);
+  // cream: the rim's colour (under a moon, its silver); glow: the pale edge of a city's light,
+  // where it's brightest
+  const LN = 256, LUT = new Float32Array(LN * 3);
+  let cream, glow = WHITE, lk;
+  if (below) {
+    // a city's light, by the height: hot low down, rose, then mauve overhead
+    const hot = mixRgb(DOME, s2, 0.12), rose = mixRgb(DOME, s2, 0.42), mauve = mixRgb(s2, [150, 120, 230], 0.35);
+    lk = LN - 1;
+    for (let k = 0; k < LN; k++) {
+      const a = k / (LN - 1);
+      LUT.set(a < 0.4 ? mixRgb(hot, rose, sstep(0.1, 0.4, a)) : mixRgb(rose, mauve, sstep(0.4, 0.9, a)), k * 3);
+    }
+    cream = mixRgb(hex(S.moon.c2), WHITE, 0.4);
+    glow = mixRgb(DOME, WHITE, 0.55);
+  } else {
+    const c1 = hex(theme.sun.c1), c2 = hex(theme.sun.c2);
+    const gold = mixRgb(c1, s2, 0.45), orange = mixRgb(s2, c2, 0.25), pink = mixRgb(c2, s2, 0.2);
+    cream = mixRgb(c1, WHITE, 0.3);
+    lk = (LN - 1) / (2 * h);
+    for (let k = 0; k < LN; k++) {
+      const dist = (2 * k) / (LN - 1);
+      LUT.set(dist < 0.5 ? mixRgb(gold, orange, sstep(0.15, 0.5, dist)) : mixRgb(orange, pink, sstep(0.5, 1.3, dist)), k * 3);
+    }
   }
-  const [cr, cg, cb] = cream;
+  const [cr, cg, cb] = cream, [Gr, Gg, Gb] = glow;
   const [lc, lg] = canvas(w, y1, true);
   const img = lg.createImageData(w, y1), P = img.data;
   // the cells with cloud or cirrus at any corner, which are all that need painting
@@ -8471,9 +8598,11 @@ function paintClouds(g, theme, S, w, h, sun, y1, { ux, gw, gh, den, lit, jit, ci
     const a = (h - py - 0.5) / h;
     const [kr, kg, kb] = skyAt(stops, py + 0.5, h);
     const [dr, dg, db] = coolRgb(mixRgb([kr, kg, kb], body, 0.62), 0.3);
-    // low clouds, level with the sun, are darker and sink into the glow
-    const lite = 0.6 + 0.4 * sstep(0.4, 0.78, a), haze = 0.85 * (1 - sstep(0.4, 0.62, a));
-    const ddy = (py - sy) * 1.3;
+    // low clouds, level with the sun, are darker and sink into the glow; a city's light keeps them
+    // lit, and sinks them into it lower down
+    const lite = below ? 1 : 0.6 + 0.4 * sstep(0.4, 0.78, a);
+    const haze = D.haze ? D.haze[2] * (1 - sstep(D.haze[0], D.haze[1], a)) : 0.85 * (1 - sstep(0.4, 0.62, a));
+    const ddy = (py - sy) * (below ? 1 : 1.3), ri = below ? Math.round(Math.max(0, Math.min(1, a)) * lk) * 3 : 0;
     for (let i0 = 0, o = j0 * gw; i0 * ux < w; i0++, o++) {
       if (!act[o]) continue;
       const d00 = den[o], d10 = den[o + 1], d01 = den[o + gw], d11 = den[o + gw + 1];
@@ -8483,8 +8612,8 @@ function paintClouds(g, theme, S, w, h, sun, y1, { ux, gw, gh, den, lit, jit, ci
       for (let qx = i0 * ux, qe = Math.min(w, qx + ux); qx < qe; qx++) {
         const tx = (qx + 0.5) / ux - i0;
         const ddx = qx - sx, dpx = Math.sqrt(ddx * ddx + ddy * ddy);
-        const li = Math.min(LN - 1, (dpx * lk) | 0) * 3, Lr = LUT[li], Lg = LUT[li + 1], Lb = LUT[li + 2];
-        const near = 1 - sstep(0.2, 0.7, dpx / h);
+        const li = below ? ri : Math.min(LN - 1, (dpx * lk) | 0) * 3, Lr = LUT[li], Lg = LUT[li + 1], Lb = LUT[li + 2];
+        const near = below ? 1 - sstep(D.silver[0], D.silver[1], dpx / sr) : 1 - sstep(0.2, 0.7, dpx / h);
         // the cirrus, under the deck
         let ea = 0, er = 0, eg = 0, eb = 0;
         if (streak) {
@@ -8506,8 +8635,19 @@ function paintClouds(g, theme, S, w, h, sun, y1, { ux, gw, gh, den, lit, jit, ci
           if (ca > 0) {
             const lTop = lit[o] + (lit[o + 1] - lit[o]) * tx, lBot = lit[o + gw] + (lit[o + gw + 1] - lit[o + gw]) * tx;
             const jTop = jit[o] + (jit[o + 1] - jit[o]) * tx, jBot = jit[o + gw] + (jit[o + gw + 1] - jit[o + gw]) * tx;
-            const l = (lTop + (lBot - lTop) * ty) * lite + D.brush * (jTop + (jBot - jTop) * ty);
-            if (l > D.rim - 0.06 * near) { r = Lr + (cr - Lr) * 0.6; gg = Lg + (cg - Lg) * 0.6; b = Lb + (cb - Lb) * 0.6; }
+            const jj = jTop + (jBot - jTop) * ty, l = (lTop + (lBot - lTop) * ty) * lite + D.brush * jj;
+            if (below) {
+              // the moon's silver along the edges turned to it, widest nearest it, then the city's
+              // light from below
+              const gl = Math.sqrt(gx * gx + gy * gy) + 1e-4, face = (gx * ddx + gy * ddy) / (gl * (dpx || 1));
+              const sw = near > 0 && face > 0 ? D.silver[2] * u * near * Math.sqrt(face) : 0;
+              const e = sw > 0 ? d / gl + u * jj : 1e9, ms = 0.55 + 0.45 * near;
+              if (e < sw) { r = dr + (cr - dr) * ms; gg = dg + (cg - dg) * ms; b = db + (cb - db) * ms; }
+              else if (l > D.rim) { r = Lr + (Gr - Lr) * 0.5; gg = Lg + (Gg - Lg) * 0.5; b = Lb + (Gb - Lb) * 0.5; }
+              else if (l > D.lit) { r = Lr; gg = Lg; b = Lb; }
+              else if (e < 2.5 * sw) { r = dr + (cr - dr) * 0.28; gg = dg + (cg - dg) * 0.28; b = db + (cb - db) * 0.28; }
+              else { r = dr; gg = dg; b = db; }
+            } else if (l > D.rim - 0.06 * near) { r = Lr + (cr - Lr) * 0.6; gg = Lg + (cg - Lg) * 0.6; b = Lb + (cb - Lb) * 0.6; }
             else if (l > D.lit) { r = Lr; gg = Lg; b = Lb; }
             else { r = dr; gg = dg; b = db; }
             if (haze > 0) {
