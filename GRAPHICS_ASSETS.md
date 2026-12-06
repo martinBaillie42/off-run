@@ -2,7 +2,7 @@
 
 Every graphic Off-Run uses, grouped by type. Nearly all of them are drawn in code at load time (`js/art.js`, finished by the cel-shading pass in `js/style.js`) or every frame (`js/main.js`). The only image files are the app icons.
 
-Each group has its own file in `graphics-assets/`. Open only the ones you need.
+Each group has its own file in `graphics-assets/`. Open only the ones you need, and in a long one only the section you need. Skies go one step further: each finished sky style has its own file in `graphics-assets/skies/`.
 
 **Tracking:** in a group's file, tick a box when that asset is done: change `- [ ]` to `- [x]`. GitHub renders these as checkboxes, and in an issue or PR description you can click them. When a group's status changes, update it in the table below too.
 
@@ -10,7 +10,9 @@ The name in brackets is the function or file that draws the asset today.
 
 ## Style references
 
-[Style references](graphics-assets/style-references.md): the target look (the MF Ghost anime), the in-game assets that already set it, and the sources used. Read it before restyling anything, and add any new reference you use to it.
+[Style references](graphics-assets/style-references.md): the target look (the MF Ghost anime) and the in-game assets that already set it. Read it before restyling anything.
+
+[Style sources](graphics-assets/style-sources.md): the sources behind the look, with notes. It's long, so don't read it whole: search it to check a fact, and append any new reference you use to the end.
 
 ## Asset groups
 
