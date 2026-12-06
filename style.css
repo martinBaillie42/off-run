@@ -422,6 +422,7 @@ button { font-family: inherit; font-style: inherit; font-weight: inherit; touch-
   border-radius: 0;
   transform: skewX(-14deg);
   box-shadow: inset 0 -5px 0 rgba(30, 22, 40, .18), 5px 5px 0 var(--ink);
+  white-space: nowrap;
   animation: pulse 1.4s steps(2) infinite;
 }
 .big-btn:active { transform: skewX(-14deg) translate(3px, 3px); box-shadow: inset 0 -5px 0 rgba(30, 22, 40, .18), 2px 2px 0 var(--ink); }
@@ -498,10 +499,96 @@ button.a2hs { border: 0; background: none; line-height: inherit; }
 .build { font-size: 10px; font-weight: 600; letter-spacing: 1px; color: rgba(246, 241, 231, .6); margin: 8px auto 0; text-shadow: 1px 1px 0 var(--ink); }
 .res-score { font-size: 42px; letter-spacing: 4px; color: var(--paper); text-shadow: var(--outline), 4px 4px 0 var(--ink); }
 
-.map { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 10px 0; }
-.map-row { display: flex; gap: 9px; }
-.map-node { width: 24px; height: 13px; background: var(--c); opacity: .3; border: 2px solid var(--ink); transform: skewX(-14deg); }
-.map-node.on { opacity: 1; border-color: var(--paper); box-shadow: 2px 2px 0 var(--ink); }
+/* Route map: the stage pyramid. Each stage is a slanted plate painted with its region's sky over
+   a strip of its ground, named in the HUD's outlined lettering. --cw is the column width and --rh
+   the row height; the roads between stages are an SVG drawn to the same grid. */
+.map {
+  --cw: 104px; --rh: 48px; --nw: 96px; --nh: 26px;
+  display: flex; justify-content: center; gap: 6px;
+  width: max-content; max-width: 100%;
+  margin: 10px auto; padding: 12px 22px 12px 10px;
+  background: var(--ink-a);
+  border-left: 4px solid var(--amber);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.map-lbls { display: flex; flex-direction: column; }
+.map-lbl { height: var(--rh); line-height: var(--nh); width: 22px; font-size: 13px; color: var(--amber); text-shadow: var(--outline); text-align: right; }
+.map-tree { position: relative; width: calc(var(--rows) * var(--cw)); height: calc(var(--rows) * var(--rh) - var(--rh) + var(--nh)); }
+.map-tree svg { position: absolute; left: 0; top: calc(var(--nh) / 2 - var(--rh) / 2); width: 100%; height: calc(var(--rows) * var(--rh)); overflow: visible; }
+.map-tree line { vector-effect: non-scaling-stroke; stroke-linecap: round; stroke: rgba(246, 241, 231, .18); stroke-width: 3; }
+.map-tree line.reach { stroke: rgba(246, 241, 231, .6); stroke-dasharray: 5 4; }
+.map-tree line.next { stroke: var(--amber); stroke-width: 4; stroke-dasharray: 7 4; }
+.map-tree line.took { stroke: var(--paper); stroke-width: 5; }
+.map-node {
+  position: absolute;
+  width: var(--nw); height: var(--nh);
+  margin-left: calc(var(--nw) / -2);
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, var(--s0), var(--s1) 40%, var(--s2) 68%, var(--g) 68%);
+  border: 2px solid var(--ink);
+  transform: skewX(-14deg);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.map-node span {
+  font-size: 10px; line-height: 1; letter-spacing: .5px; white-space: nowrap;
+  color: var(--paper); text-shadow: var(--outline), 1px 1px 2px var(--ink);
+  transform: skewX(14deg);
+}
+.map-node.off { filter: grayscale(.85) brightness(.6); opacity: .5; }
+.map-node.done { border-color: var(--paper); }
+.map-node.next { border-color: var(--amber); }
+.map-node.cur { border: 3px solid var(--amber); box-shadow: 3px 3px 0 var(--ink), 0 0 0 2px var(--ink), 0 0 12px var(--amber); z-index: 1; }
+.map-node.cur::after {
+  content: "YOU"; position: absolute; top: -9px; right: -8px;
+  padding: 0 4px; font-size: 8px; line-height: 12px; letter-spacing: 1px;
+  color: var(--ink); background: var(--amber); border: 1px solid var(--ink);
+}
+/* Pause and results: the map beside the menu, since the game is landscape only. */
+.pause-body, .res-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 26px; }
+.res-side { flex: 1; min-width: 240px; max-width: 320px; }
+.res-body .times { margin: 0 0 8px; }
+.res-side .big-btn { padding-left: 34px; padding-right: 34px; }
+#pause .panel, #results .panel { max-width: 900px; }
+
+/* Mini map, top left under the score: the stage you're on and where its fork leads. A button:
+   tapping it pauses on the full map. */
+#minimap {
+  pointer-events: auto;
+  position: absolute;
+  top: calc(var(--sat) + 72px);
+  left: calc(var(--sal) + 14px);
+  width: 150px;
+  padding: 5px 8px 7px 10px;
+  text-align: left;
+  color: var(--paper);
+  background: var(--ink-a);
+  border: 0;
+  border-left: 4px solid var(--amber);
+  box-shadow: 3px 3px 0 var(--ink);
+  font-size: 9px;
+  touch-action: manipulation;
+}
+#minimap:active { background: rgba(255, 75, 43, .6); }
+.mm-lbl { display: flex; justify-content: space-between; font-size: 9px; letter-spacing: 2px; color: var(--amber); text-shadow: var(--outline); margin-bottom: 3px; }
+.mm-lbl i { font-style: inherit; padding: 0 3px; letter-spacing: 1px; color: var(--ink); background: var(--amber); text-shadow: none; }
+.mm-node {
+  position: relative;
+  display: flex; align-items: center; gap: 4px;
+  height: 17px; padding: 0 5px;
+  background: linear-gradient(180deg, var(--s0), var(--s1) 40%, var(--s2) 68%, var(--g) 68%);
+  border: 2px solid var(--ink);
+  white-space: nowrap; overflow: hidden;
+}
+.mm-node span { font-size: 9px; letter-spacing: .3px; text-shadow: var(--outline), 1px 1px 2px var(--ink); }
+.mm-node b { font-size: 8px; padding: 0 2px; color: var(--ink); background: var(--paper); text-shadow: none; }
+.mm-node.cur { border-color: var(--amber); }
+.mm-next { position: relative; margin: 3px 0 0 9px; padding-left: 7px; display: flex; flex-direction: column; gap: 3px; border-left: 2px solid rgba(246, 241, 231, .5); }
+.mm-next .mm-node::before { content: none; }
+.mm-node.goal { justify-content: center; background: repeating-conic-gradient(var(--paper) 0 25%, var(--ink) 0 50%) 0 0 / 8px 8px; }
+.mm-node.goal span { padding: 0 4px; background: var(--red); }
+.mm-node.sel { border-color: var(--amber); box-shadow: 0 0 6px var(--amber); }
+.mm-node.took { border-color: var(--paper); }
+.mm-node.off { filter: grayscale(.85) brightness(.6); opacity: .5; }
 
 .times { font-size: 13px; max-width: 380px; margin: 0 auto 8px; text-shadow: 1px 1px 0 var(--ink); }
 .times div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px solid rgba(246, 241, 231, .18); }
@@ -541,10 +628,13 @@ body.touch.portrait .rotate-lock { display: flex; }
   .hud-block.right { padding-right: 64px; }
   .val.big { font-size: 40px; }
   h2 { font-size: 34px; margin-bottom: 4px; }
-  .map { margin: 4px 0; }
+  .map { --cw: 92px; --rh: 38px; --nw: 86px; --nh: 22px; margin: 4px auto; padding: 8px 16px 8px 6px; }
+  .map-node span { font-size: 9px; letter-spacing: 0; }
+  .pause-body .map { margin: 4px 0; }
+  .pause-menu .big-btn { padding: 7px 34px; }
+  #minimap { top: calc(var(--sat) + 64px); }
   .res-score { font-size: 28px; }
-  .res-body { display: flex; align-items: center; justify-content: center; gap: 22px; }
-  .res-body .times { flex: 1; margin: 0; }
+  .res-body .times { margin: 0 0 6px; }
   .best { margin: 2px 0; font-size: 14px; }
   #title::before, #title::after, #results::before, #results::after { height: 3vh; }
 }
