@@ -20,7 +20,7 @@ A sunset arcade road racer that runs in the browser. It uses plain HTML, CSS and
 
 | | Keyboard / gamepad | iPhone (touch) |
 |---|---|---|
-| Steer | ← → / A D / stick | **Tilt** the phone (the only touch steering) |
+| Steer | ← → / A D / stick | **Tilt** the phone, or ◀ ▶ buttons (bottom left) |
 | Gas | ↑ / W / Space / A button or RT | GAS button (round, bottom right, above BRAKE) |
 | Brake | ↓ / S / B button or LT | BRAKE button (round, bottom-right corner) |
 | Pause | P / Esc | ❚❚ button |
@@ -28,7 +28,7 @@ A sunset arcade road racer that runs in the browser. It uses plain HTML, CSS and
 
 GAS and BRAKE are on/off: hold to press, let go to release. You can hold both at once, and the brake always wins at full strength. Each touch presses the nearest button within reach, so a slightly missed thumb still counts.
 
-The title screen lets you pick one of three original radio stations and switch music and sound effects.
+The title screen lets you pick one of three original radio stations and switch music and sound effects. On touch it also has **STEER: TILT / BUTTONS**, which picks tilt steering or round ◀ ▶ buttons in the bottom-left corner (hold to steer, let go to straighten up). The choice is remembered, and you can change it from the pause menu too.
 
 ### Phone tips
 
@@ -37,7 +37,7 @@ The title screen lets you pick one of three original radio stations and switch m
 - In Safari, tap **Share → Add to Home Screen** and launch from the icon to get full-screen play with no browser bars. The title screen says so under START.
 - In Chrome on Android, tap **INSTALL** under START to add the game to your home screen. The button shows up once Chrome offers to install the game, which can take a little while on a first visit, and stays away once it's installed.
 - The game works offline. Once you've opened it with a connection (from the home-screen icon, since that keeps its own storage apart from Safari), it keeps a copy on the phone and launches without network. Each new version is saved the next time you open it online.
-- Tilt steering asks for motion-sensor permission on your first tap. If that tap is START, the race waits until you allow it. You need to allow it to steer. Turn the phone like a wheel or tip it like a tray: it steers from how far the screen is tipped from level.
+- Tilt steering asks for motion-sensor permission on your first tap. If that tap is START, the race waits until you allow it. You need to allow it to steer by tilt; with STEER set to BUTTONS nothing is asked. Turn the phone like a wheel or tip it like a tray: it steers from how far the screen is tipped from level.
 
 ## Run locally
 

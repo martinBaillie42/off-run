@@ -44,6 +44,8 @@
   <div id="controls" class="hidden">
     <div class="pbtn" id="pBrake"><div class="pfill"></div><span>BRAKE</span></div>
     <div class="pbtn" id="pGas"><div class="pfill"></div><span>GAS</span></div>
+    <div class="pbtn steer" id="pLeft" aria-label="Steer left"><div class="pfill"></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4 7 12l9 8z"/></svg></div>
+    <div class="pbtn steer" id="pRight" aria-label="Steer right"><div class="pfill"></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l9 8-9 8z"/></svg></div>
   </div>
 
   <div id="title" class="screen">
@@ -72,11 +74,14 @@
         <button id="optSfx" class="chip">SOUND FX</button>
         <button id="optMap" class="chip">ROUTE MAP</button>
       </div>
+      <div class="row touch-only">
+        <button id="optSteer" class="chip">STEER: TILT</button>
+      </div>
       <div id="best" class="best">BEST 0000000</div>
       <div id="kbHint" class="hint">← → steer · ↑ / SPACE gas · ↓ brake · P pause · M music</div>
-      <div id="pressHint" class="hint">Hold GAS (right) to go and BRAKE (just below it) to slow down.</div>
+      <div id="pressHint" class="hint">Hold GAS (right) to go and BRAKE (just below it) to slow down. <span class="tilt-only">Tilt the phone to steer.</span><span class="buttons-only">Hold the arrows (bottom left) to steer.</span></div>
       <div class="hint">Beat the clock. Drive on the right and watch for oncoming traffic. At each fork take the LEFT or RIGHT lanes of your side to pick your route — right is tougher.</div>
-      <div id="tiltMsg" class="hint hidden">Off-Run steers by tilting your phone, so it needs motion access. If you refused it, close and reopen Safari (or the home-screen app), then tap START and choose Allow.</div>
+      <div id="tiltMsg" class="hint hidden">Tilt steering needs motion access. If you refused it, close and reopen Safari (or the home-screen app), then tap START and choose Allow. Or set STEER to BUTTONS.</div>
       <div class="build"></div>
     </div>
   </div>
@@ -91,6 +96,7 @@
           <div class="row">
             <button id="pRestart" class="chip">RESTART</button>
             <button id="pMusic" class="chip">MUSIC</button>
+            <button id="pSteer" class="chip touch-only">STEER: TILT</button>
             <button id="pQuit" class="chip">QUIT</button>
           </div>
           <div class="build"></div>

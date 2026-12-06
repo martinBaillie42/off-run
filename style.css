@@ -226,6 +226,18 @@ body { position: fixed; inset: 0; }
 #pBrake .pfill { background: radial-gradient(circle, rgba(94, 200, 255, .9), rgba(94, 200, 255, .4)); }
 .pbtn span { position: relative; font-size: 14px; color: var(--paper); text-shadow: var(--outline); }
 .pbtn.on { border-color: var(--paper); }
+/* Button steering: LEFT in the bottom-left corner, RIGHT just to its right. Hidden with tilt. */
+.pbtn.steer { display: none; bottom: calc(var(--sab) + 16px); right: auto; }
+.steer-buttons .pbtn.steer { display: flex; }
+#pLeft { left: calc(var(--sal) + 16px); }
+#pRight { left: calc(var(--sal) + 16px + var(--d) + 18px); }
+.pbtn.steer .pfill { background: radial-gradient(circle, rgba(255, 182, 39, .9), rgba(255, 182, 39, .45)); }
+.pbtn svg { position: relative; width: 44%; height: 44%; fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
+.touch-only { display: none; }
+.touch .touch-only { display: flex; }
+.touch button.touch-only { display: inline-block; }
+.buttons-only, .steer-buttons .tilt-only { display: none; }
+.steer-buttons .buttons-only { display: inline; }
 .touch #msg { left: calc(var(--sal) + 16px); }
 
 /* ---------------- Screens ---------------- */
