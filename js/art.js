@@ -8252,7 +8252,7 @@ const SKIES = {
     sun: { x: 0.18, y: 0.24, r: 0.055, rw: 0.042 },
     disc: 0.1, bloom: 5, glare: 1,
     glow: { k: 0.6, rx: 0.6, ry: 0.5 },
-    lens: { seed: 11, rows: [0.6, 0.68, 0.78], spread: 0.05, long: [0.7, 1.1], thick: [0.11, 0.16], gap: [1.5, 2.4], stack: [0.1, 0.6], plates: [2, 4], part: [0.12, 0.3], clear: 2.4, lift: 0.5, front: 0.15, round: 1.2, tones: [0.3, 0.46, 0.62, 0.8], snow: 0.8, rim: [0.8, 1.6], back: [3, 9], dim: 0.2, iris: [4, 10, 2, 0.8], thin: 0.25, brush: 0.05, far: 0.4 },
+    lens: { seed: 11, hero: { x: 0.66, row: 0.64, long: 1.5, layers: 4 }, rows: [0.56, 0.62, 0.7], spread: 0.04, long: [0.35, 1], thick: [0.08, 0.12], ends: [[2, 2.6], [0.7, 1], [2, 2.4], [1.6, 2.8]], tips: [[0.65, 0.35], [0.75, 0.6]], upper: [[0.75, 1.15], [0.6, 1]], cap: [[0.7, 1.05], [0.45, 0.75]], lean: [0, 0.06], sway: 0.15, nest: [0.7, 1], bow: 0.25, gap: [1.1, 1.9], stack: [0.1, 0.5], layers: [2, 4], room: [0.05, 0.4], clear: 2.4, lift: 0.5, front: 0.2, round: 1.2, tones: [0.22, 0.4, 0.56, 0.72], crease: 1.2, rim: 1.6, back: [3, 9], dim: 0.2, iris: [4, 10, 2, 0.8], thin: 0.3, glass: [170, 90], brush: 0.05, far: 0.4 },
   },
 };
 
@@ -9170,140 +9170,201 @@ function skyHeaps(g, theme, S, w, h, sun) {
 }
 
 // Lens clouds, tsurushi-gumo (altocumulus lenticularis): the clouds that stand still on the crests
-// of the waves the wind makes as it pours over a range. Smooth lenses with sharp edges, many times
-// longer than they're thick, in rows across the sky over the peaks: the nearer rows higher and
-// their lenses bigger, the farther ones lower, smaller and hazier. Some are single lenses and some
-// stacks of them, piled up like plates with a sliver of sky between each and the next, each
-// shorter than the one below. A lens that would come near the sun is left out, and so is one that
-// would crowd a nearer one.
+// of the waves the wind makes as it pours over a range. Long, thin lenses with smooth, sharp edges,
+// many times longer than they're thick, in rows across the sky over the peaks: the nearer rows
+// higher and their clouds bigger, the farther ones lower, smaller and hazier, with one big pile
+// standing over them where the style sets it. Most are single lenses, nearly as full below as
+// above, their ends mostly drawn out into long tips. The others are piles of layers, as the wave
+// lifts one damp layer of air after another: each layer stands on the one below with its underside
+// tucked in behind that one's top, so there's no sky between them, only a crease, and each is about
+// as long as the one below but a little to one side or the other of it, shifted along the way the
+// wind blows, the top one often shorter and thinner. Each end of a layer is either drawn out into a
+// long tip or left fuller, the end downwind more often drawn out, so the ends stick out of the pile
+// unevenly, as they do in the photographs (style-references.md). A cloud that would reach out of
+// the top of the sky is shrunk toward its foot, and one that would come near the sun or crowd
+// another is left out.
 //
-// Each lens is shaded as one long, rounded body. The light comes from the sun's side, and from
-// above even where the sun stands below the lens on the screen, as the sun is above the clouds:
-// it lights the top and the end turned to the sun, with a bright rim along the edges turned to
-// it, and the underside is in shade, except that the light thrown up off the snow below pales its
-// bottom edge (as snow blink brightens clouds over snow). Near the sun they're lit from behind:
-// their bodies dim, the rim widens into a silver lining along the edges turned to the sun, and
-// the iridescence, saiun, shows inside it in bands of pastel pink and green along the edge,
-// strongest on the edges turned to the sun. Their thin ends are glassy: lit through, white near
-// the sun, with the sky showing through them. It's cut into flat tones, as the cumulus are: a
-// deep tone, a cool shade, a half-tone, the lit tone and a highlight, with the snow's light and
-// the rim, their borders made ragged by the brush, which runs along the lenses. The far rows sink
-// into the haze. Returns the clouds' layer, which the tilt runs on past the sky's sides
-// (fillSkyOverscan in main.js), or nothing if no lens finds a place.
+// Each layer is shaded as a long, rounded body of its own. The light comes from the sun's side, and
+// from above even where the sun stands below the cloud on the screen, as the sun is above the
+// clouds: it lights the top and the end turned to the sun, and the underside is in shade. Where a
+// layer comes up in front of the one above, a crease of shade runs along its top edge. Near the sun
+// they're lit from behind: their bodies dim, a silver lining runs along the edges turned to the
+// sun, and the iridescence, saiun, shows inside it in bands of pastel pink and green, strongest on
+// the edges turned to the sun. Their thin tips are glassy: lit through, white near the sun, with
+// the sky showing through them. It's cut into flat tones, as the cumulus are: a deep tone, a cool
+// shade, a half-tone, the lit tone and a highlight, their borders made ragged by the brush, which
+// runs along the layers. The far rows sink into the haze. Returns the clouds' layer, which the tilt
+// runs on past the sky's sides (fillSkyOverscan in main.js), or nothing if no cloud finds a place.
 //
-// lens: seed; rows, where each row's lenses stand (fractions of the sky's height above its foot),
-// far to near; spread, how far a lens can stand from its row (the same); long, how long a lens is
-// for its height above the foot (fractions of the sky's height); thick, how thick it is for its
-// length; gap, the step from one to the next in a row (lengths); stack, the chance that it's a
-// stack, in the farthest row and in the nearest; plates, how many lenses a stack has at the least
-// and the most; part, the sky between one and the next in a stack (fractions of the bottom one's
-// thickness); clear, how far from the sun the sky is kept clear (radii); lift, how steeply the
-// light comes down at the least (0 level, 1 straight down); front, how much of it comes from in
-// front; round, how rounded the lenses are; tones, where the light turns from deep to shade, shade
-// to half-tone, half-tone to lit and lit to the highlight; snow, where the light off the snow turns
-// the deep tone or the shade to its own (how far the underside faces down); rim, how wide the rim
-// is on the edges turned to the light, and how much wider it is close to the sun on the edges
-// turned to it (units); back, from how near the sun to how far they're backlit (radii); dim, how
-// much the backlight dims their bodies; iris, from how near the sun to how far the iridescence
-// shows (radii), each band's width (units) and its strength; thin, how thin an end is still glassy
-// (a fraction of the lens at its thickest); brush, how far the brush moves the tones' borders; far,
-// how far the farthest row sinks into the haze.
+// lens: seed; hero, the big pile: where it stands across the sky (a fraction of its width), how
+// high its foot is (a fraction of the sky's height above its foot), how long its bottom layer is
+// for that height, and how many layers it has; rows, where each row's clouds stand (fractions of the
+// sky's height above its foot), far to near; spread, how far a cloud can stand from its row (the
+// same); long, how long a cloud's bottom layer is for its height above the foot (fractions of the
+// sky's height); thick, how thick it is for its length; ends, the shapes of a layer's ends, a fuller
+// end's and then a tip's, each as the least and the most of a and of b in (1 - z^a)^b, the
+// thickness from the thickest point (z 0) out to the tip (z 1); tips, the chances that a layer's end
+// downwind and its end upwind are drawn out into tips, in a pile and in a single lens; upper, how
+// long and how thick each layer above the bottom one is, at the least and the most (for the bottom
+// one's length and thickness); cap, the same for the top one; lean, how far each layer is shifted
+// downwind from the one below, at the least and the most (the bottom one's lengths); sway, how far
+// it can stand to either side of that besides (the same); nest, how much of a layer's underside is
+// tucked in behind the layer below, at the least and the most; bow, how far a layer's tips can bend
+// up or down (its thicknesses); gap, the step from one cloud to the next in a row (lengths); stack,
+// the chance that a cloud is a pile, in the farthest row and in the nearest; layers, how many
+// layers a pile in a row has at the least and the most; room, the room a cloud keeps around it,
+// along (lengths) and up and down (thicknesses); clear, how far from the sun the sky is kept clear
+// (radii); lift, how steeply the light comes down at the least (0 level, 1 straight down); front,
+// how much of it comes from in front; round, how rounded the layers are; tones, where the light
+// turns from deep to shade, shade to half-tone, half-tone to lit and lit to the highlight; crease,
+// how wide the crease is (units); rim, how wide the silver lining is (units); back, from how near
+// the sun to how far they're backlit (radii); dim, how much the backlight dims their bodies; iris,
+// from how near the sun to how far the iridescence shows (radii), each band's width (units) and its
+// strength; thin, how thin a tip is still glassy (a fraction of the layer at its thickest); glass,
+// how opaque the glassy tips are, and the thinnest of them (out of 255); brush, how far the brush
+// moves the tones' borders; far, how far the farthest row sinks into the haze.
 function skyLens(g, theme, S, w, h, sun) {
   const C = S.lens, r = rng(C.seed), u = RES;
-  const lerp = (a, b, t) => a + (b - a) * t;
-  // a lens's outline: how thick it is at q (from -1 at its left end to 1 at its right) for its
-  // thickest, and how fast that changes along it
-  const prof = (P, q) => { const k = 1 - q * q; return k > 0 ? Math.pow(k, P.p) * (1 + P.s * q) : 0; };
-  const slope = (P, q) => { const k = Math.max(1e-3, 1 - q * q); return Math.pow(k, P.p - 1) * (P.s * k - 2 * P.p * q * (1 + P.s * q)); };
-  // where a cloud's lenses reach, sampled along each
+  const lerp = (a, b, t) => a + (b - a) * t, pick = (A) => lerp(A[0], A[1], r());
+  // A layer's outline: how far its top edge stands above its middle line at q (from -1 at its left
+  // tip to 1 at its right), as a fraction of tt, or its bottom edge below it, as one of tb. It's
+  // thickest at m, and each end has its own shape (L and R, from ends). The bottom is fuller (pb),
+  // so the top is domed and the bottom flatter.
+  const edge = (P, q, bot) => {
+    const left = q < P.m, z = Math.abs(q - P.m) / (left ? 1 + P.m : 1 - P.m);
+    if (z >= 1) return 0;
+    const E = left ? P.L : P.R;
+    return Math.pow(1 - Math.pow(z, E[0]), E[1] * (bot ? P.pb : 1));
+  };
+  // and how fast that changes along q
+  const edgeD = (P, q, bot) => {
+    const left = q < P.m, d = left ? 1 + P.m : 1 - P.m, z = Math.max(1e-4, Math.abs(q - P.m) / d);
+    const E = left ? P.L : P.R, b = E[1] * (bot ? P.pb : 1), za = Math.pow(z, E[0]), k = Math.max(1e-3, 1 - za);
+    return ((left ? b : -b) * Math.pow(k, b - 1) * E[0] * za) / z / d;
+  };
+  // where a cloud's layers reach, sampled along each
   const bounds = (L) => {
     const B = { x0: Infinity, x1: -Infinity, top: Infinity, bot: -Infinity };
     for (const P of L) {
       B.x0 = Math.min(B.x0, P.cx - P.hl); B.x1 = Math.max(B.x1, P.cx + P.hl);
       for (let j = 1; j < 48; j++) {
-        const f = prof(P, j / 24 - 1);
-        B.top = Math.min(B.top, P.yc - P.tt * f); B.bot = Math.max(B.bot, P.yc + P.tb * f);
+        const q = j / 24 - 1, ym = P.yc + P.bow * q * q;
+        B.top = Math.min(B.top, ym - P.tt * edge(P, q, 0)); B.bot = Math.max(B.bot, ym + P.tb * edge(P, q, 1));
       }
     }
     return B;
   };
-  // The clouds, a row at a time from near to far. Each is a lens, or a stack of them: each lens in
-  // a stack on top of the one below, a sliver of sky between them where they come closest, and
-  // shorter than it, its middle wandering a little. A lens is thicker above its middle than below,
-  // and its ends taper, more sharply for some, one end fuller than the other.
-  const clouds = [], plates = [], NR = C.rows.length, clear = C.clear * sun.r, edge = 0.04 * h;
+  // A cloud: n layers piled up from its foot, the bottom one len long with its middle line at y. A
+  // single lens is thinner, and the far ones thinner still. A layer is thickest a little toward its
+  // fuller end, if it has only one.
+  const build = (cx, y, len, n, far) => {
+    const T = len * pick(C.thick) * (n > 1 ? 1 : pick([0.55, 1])) * (1 - 0.3 * far), wind = r() < 0.5 ? -1 : 1, L = [];
+    const lean = wind * pick(C.lean), [FA, FB, TA, TB] = C.ends, [PD, PU] = C.tips[n > 1 ? 0 : 1];
+    const full = () => [pick(FA), pick(FB)], tip = () => [pick(TA), pick(TB)];
+    for (let k = 0; k < n; k++) {
+      const U = k === n - 1 ? C.cap : C.upper, f = k ? pick(U[0]) : 1, th = k ? T * pick(U[1]) : T;
+      const top = n > 1 ? pick([0.5, 0.65]) : pick([0.5, 0.58]);
+      const dn = r() < PD, uw = r() < PU, ED = dn ? tip() : full(), EU = uw ? tip() : full();
+      const P = {
+        cx: cx + len * (lean * k + (k ? (2 * r() - 1) * C.sway : 0)), hl: (len / 2) * f, yc: y,
+        tt: th * top, tb: th * (1 - top), T: th, m: (dn === uw ? 0 : dn ? -wind : wind) * pick([0, 0.15]),
+        L: wind < 0 ? ED : EU, R: wind < 0 ? EU : ED, pb: n > 1 ? pick([0.6, 0.85]) : pick([0.8, 1]),
+        bow: (2 * r() - 1) * C.bow * th,
+      };
+      if (k) {  // tuck its underside in behind the top of the layer below, by ov of its depth
+        const B = L[k - 1], ov = pick(C.nest);
+        let lo = Infinity;
+        for (let j = 1; j < 48; j++) {
+          const q = j / 24 - 1, qb = (P.cx + P.hl * q - B.cx) / B.hl;
+          if (qb <= -1 || qb >= 1) continue;
+          lo = Math.min(lo, B.yc + B.bow * qb * qb - B.tt * edge(B, qb, 0) - P.bow * q * q - (1 - ov) * P.tb * edge(P, q, 1));
+        }
+        P.yc = lo < Infinity ? lo : B.yc - B.tt - P.tb;
+      }
+      L.push(P);
+    }
+    return L;
+  };
+  const clouds = [], plates = [], NR = C.rows.length, clear = C.clear * sun.r, top0 = 0.04 * h;
+  // A cloud is shrunk toward its foot if it would reach out of the top of the sky, so it never ends
+  // in a flat cut where the tilt shows past the sky's top, and left out if it would come near the
+  // sun or crowd another. Its layers are painted from the top down, each in front of the one above.
+  const place = (L, far) => {
+    let B = bounds(L);
+    const cx = L[0].cx, T = L[0].T, len = 2 * L[0].hl;
+    if (B.top < top0) {
+      const k = (B.bot - top0) / (B.bot - B.top);
+      if (k < 0.3) return;
+      for (const P of L) {
+        P.cx = cx + (P.cx - cx) * k; P.yc = B.bot - (B.bot - P.yc) * k;
+        P.hl *= k; P.tt *= k; P.tb *= k; P.T *= k; P.bow *= k;
+      }
+      B = bounds(L);
+    }
+    const sx = Math.max(0, B.x0 - sun.x, sun.x - B.x1), sy = Math.max(0, B.top - sun.y, sun.y - B.bot);
+    if (Math.hypot(sx, sy) < clear) return;
+    const mx = C.room[0] * len, my = C.room[1] * T;
+    if (clouds.some((E) => B.x0 - mx < E.B.x1 && B.x1 + mx > E.B.x0 && B.top - my < E.B.bot && B.bot + my > E.B.top)) return;
+    const t = clouds.length;
+    clouds.push({ B, T, far, cx: (B.x0 + B.x1) / 2, cy: (B.top + B.bot) / 2 });
+    for (let k = L.length - 1; k >= 0; k--) {
+      L[k].c = t;
+      L[k].lw = k ? L[k - 1] : null;
+      plates.push(L[k]);
+    }
+  };
+  // the big pile first, where the style sets one, then the rows from near to far
+  if (C.hero) {
+    const H = C.hero;
+    place(build(H.x * w, h * (1 - H.row), H.row * h * H.long, H.layers, 0), 0);
+  }
   for (let i = NR - 1; i >= 0; i--) {
     const row = C.rows[i], far = NR > 1 ? 1 - i / (NR - 1) : 0;
     for (let x; ; ) {
-      const a = row + (r() - 0.5) * C.spread, len = a * h * lerp(C.long[0], C.long[1], r());
+      const a = row + (r() - 0.5) * C.spread, len = a * h * pick(C.long);
       if (x === undefined) x = -r() * 0.4 * len;
       if (x + 0.6 * len > w) break;
-      const T = len * lerp(C.thick[0], C.thick[1], r()), cx = x + len / 2;
-      const n = r() < lerp(C.stack[0], C.stack[1], 1 - far) ? Math.round(lerp(C.plates[0], C.plates[1], r())) : 1;
-      const L = [];
-      for (let k = 0, hl = len / 2, dx = 0; k < n; k++) {
-        const th = T * (k ? lerp(0.7, 1, r()) : 1), top = lerp(0.55, 0.7, r());
-        const P = { cx: cx + dx, hl, tt: th * top, tb: th * (1 - top), p: lerp(0.8, 1.3, r()), s: (r() - 0.5) * 0.5, yc: h * (1 - a) };
-        if (k) {
-          const B = L[k - 1];
-          let m = Infinity;
-          for (let j = 0; j <= 48; j++) {
-            const X = P.cx + P.hl * (j / 24 - 1), qb = (X - B.cx) / B.hl;
-            m = Math.min(m, B.yc - B.tt * prof(B, qb) - P.tb * prof(P, j / 24 - 1));
-          }
-          P.yc = m - T * lerp(C.part[0], C.part[1], r());
-        }
-        L.push(P);
-        hl *= lerp(0.6, 0.92, r());
-        dx += (r() - 0.5) * 0.16 * len;
-      }
-      x += len * lerp(C.gap[0], C.gap[1], r());
-      // shrunk toward its bottom if it would reach out of the top of the sky, so it never ends in
-      // a flat cut where the tilt shows past the sky's top
-      let B = bounds(L);
-      if (B.top < edge) {
-        const k = (B.bot - edge) / (B.bot - B.top);
-        if (k < 0.3) continue;
-        for (const P of L) {
-          P.cx = cx + (P.cx - cx) * k; P.yc = B.bot - (B.bot - P.yc) * k;
-          P.hl *= k; P.tt *= k; P.tb *= k;
-        }
-        B = bounds(L);
-      }
-      const sx = Math.max(0, B.x0 - sun.x, sun.x - B.x1), sy = Math.max(0, B.top - sun.y, sun.y - B.bot);
-      if (Math.hypot(sx, sy) < clear) continue;
-      const mx = 0.1 * len, my = 0.4 * T;
-      if (clouds.some((E) => B.x0 - mx < E.B.x1 && B.x1 + mx > E.B.x0 && B.top - my < E.B.bot && B.bot + my > E.B.top)) continue;
-      const t = clouds.length;
-      clouds.push({ B, T, far, cx, cy: (B.top + B.bot) / 2 });
-      for (const P of L) { P.c = t; plates.push(P); }
+      const n = r() < lerp(C.stack[0], C.stack[1], 1 - far) ? Math.round(pick(C.layers)) : 1;
+      const L = build(x + len / 2, h * (1 - a), len, n, far);
+      x += len * pick(C.gap);
+      place(L, far);
     }
   }
   const NC = clouds.length, NP = Math.min(plates.length, 32767);
   if (!NC) return;
-  // Each lens into the buffers, a column at a time: how much of each pixel it covers, smoothing
-  // its edges, and which lens covers most of it.
+  // Each layer into the buffers, a column at a time: how much of each pixel the clouds cover,
+  // smoothing their edges, and which layer is in front there, the thin tips leaving the layer behind
+  // in front. Each layer's outline is kept by the column, for the shading.
   const y1 = Math.min(h, Math.ceil(Math.max(...clouds.map((E) => E.B.bot))) + 1);
-  const N = w * y1, CV = new Float32Array(N), CM = new Float32Array(N), ID = new Int16Array(N).fill(-1);
+  const N = w * y1, CV = new Float32Array(N), ID = new Int16Array(N).fill(-1);
+  let NCOL = 0;
   for (let pi = 0; pi < NP; pi++) {
     const P = plates[pi];
-    const xa = Math.max(0, Math.floor(P.cx - P.hl)), xb = Math.min(w - 1, Math.floor(P.cx + P.hl));
-    for (let px = xa; px <= xb; px++) {
+    P.xa = Math.max(0, Math.floor(P.cx - P.hl)); P.xb = Math.min(w - 1, Math.floor(P.cx + P.hl));
+    P.co = NCOL; NCOL += Math.max(0, P.xb - P.xa + 1);
+  }
+  const YM = new Float32Array(NCOL), HT = new Float32Array(NCOL), HB = new Float32Array(NCOL);
+  const DT = new Float32Array(NCOL), DB = new Float32Array(NCOL), DM = new Float32Array(NCOL);
+  for (let pi = 0; pi < NP; pi++) {
+    const P = plates[pi];
+    for (let px = P.xa, j = P.co; px <= P.xb; px++, j++) {
       const q = (px + 0.5 - P.cx) / P.hl;
       if (q <= -1 || q >= 1) continue;
-      const f = prof(P, q), yt = P.yc - P.tt * f, yb = P.yc + P.tb * f;
+      const ym = P.yc + P.bow * q * q, ht = P.tt * edge(P, q, 0), hb = P.tb * edge(P, q, 1);
+      YM[j] = ym; HT[j] = ht; HB[j] = hb;
+      DT[j] = (P.tt * edgeD(P, q, 0)) / P.hl; DB[j] = (P.tb * edgeD(P, q, 1)) / P.hl; DM[j] = (2 * P.bow * q) / P.hl;
+      const yt = ym - ht, yb = ym + hb, thick = (ht + hb) / P.T >= C.thin;
       const ya = Math.max(0, Math.floor(yt)), ye = Math.min(y1 - 1, Math.floor(yb));
       for (let py = ya, o = ya * w + px; py <= ye; py++, o += w) {
         const c = Math.min(py + 1, yb) - Math.max(py, yt);
         if (c <= 0) continue;
-        CV[o] += c;
-        if (c > CM[o]) { CM[o] = c; ID[o] = pi; }
+        if (c > CV[o]) CV[o] = c;
+        if (ID[o] < 0 || (thick && c >= 0.5)) ID[o] = pi;
       }
     }
   }
   // The tones: white, shaded in the sky's blues turned a little toward violet, as snow is in
-  // shade, with the light off the snow (a pale lavender, brighter than the shade) and the
-  // iridescence's pink and green.
+  // shade, and the iridescence's pink and green.
   const stops = skyStops(theme);
   const [s0, s1, s2] = theme.sky.map(hex), c1 = hex(theme.sun.c1);
   const TONES = [
@@ -9312,14 +9373,13 @@ function skyLens(g, theme, S, w, h, sun) {
     mixRgb(s1, [204, 214, 246], 0.45), // half-tone
     mixRgb(s2, WHITE, 0.2), // lit
     mixRgb(c1, WHITE, 0.5), // highlight
+    [255, 178, 214], [176, 236, 204], // the iridescence
   ];
-  TONES.push(mixRgb(TONES[2], [236, 230, 255], 0.55)); // the snow's light
-  TONES.push([255, 178, 214], [176, 236, 204]); // the iridescence
-  const NTONE = TONES.length, SNOW = 5, PINK = 6, GREEN = 7;
+  const NTONE = TONES.length, PINK = 5, GREEN = 6;
   const [T0, T1, T2, T3] = C.tones, BIG = 1 << 20, salt = 677, Q = C.round;
   const Lz = C.front, Lc = Math.sqrt(1 - Lz * Lz);
   // Each cloud's light: from the sun's side, from above by lift at the least. (QX, QY) is the way
-  // to the sun itself, for the backlight's rim.
+  // to the sun itself, for the silver lining.
   const MX = new Float32Array(NC), MY = new Float32Array(NC), QX = new Float32Array(NC), QY = new Float32Array(NC);
   clouds.forEach((E, t) => {
     const dx = sun.x - E.cx, dy = sun.y - E.cy, dl = Math.hypot(dx, dy) || 1;
@@ -9327,7 +9387,7 @@ function skyLens(g, theme, S, w, h, sun) {
     MY[t] = Math.min(QY[t], -C.lift); MX[t] = (dx < 0 ? -1 : 1) * Math.sqrt(1 - MY[t] * MY[t]);
   });
   const CR = new Uint8Array(NC * NTONE), CG = new Uint8Array(NC * NTONE), CB = new Uint8Array(NC * NTONE);
-  // The brush on a grid, a point every two units, stretched along the lenses, worked out where
+  // The brush on a grid, a point every two units, stretched along the layers, worked out where
   // there's cloud and filled in between.
   const gs = 2 * u, gw = Math.ceil(w / gs) + 2, gh = Math.ceil(y1 / gs) + 2, JIT = new Float32Array(gw * gh).fill(9);
   const jitRow = (j) => {
@@ -9339,7 +9399,8 @@ function skyLens(g, theme, S, w, h, sun) {
   const BR = new Float32Array(gw);
   const [lc, lg] = canvas(w, y1, true);
   const img = lg.createImageData(w, y1), PX = img.data;
-  const [RIM0, RIM1] = C.rim, [BK0, BK1] = C.back, [IR0, IR1, IW, IK] = C.iris, iw = IW * u;
+  const [BK0, BK1] = C.back, [IR0, IR1, IW, IK] = C.iris, iw = IW * u, GW = C.crease * u, RIM = C.rim * u;
+  const [A1, A2] = C.glass;
   for (let py = 0; py < y1; py++) {
     let any = false;
     for (let o = py * w, e = o + w; o < e && !any; o++) any = CV[o] > 0;
@@ -9361,32 +9422,41 @@ function skyLens(g, theme, S, w, h, sun) {
     for (let px = 0, o = py * w; px < w; px++, o++) {
       const cv = CV[o], pi = ID[o];
       if (cv <= 0 || pi < 0) continue;
-      const P = plates[pi], t = P.c, fx = px + 0.5;
-      const q = Math.max(-0.9999, Math.min(0.9999, (fx - P.cx) / P.hl));
-      const f = prof(P, q), sl = slope(P, q) / P.hl, dy = fy - P.yc, up = dy < 0;
-      // the lens's surface here: round across it, from its top edge to its bottom one, and turned
-      // out toward its ends as its outline tapers
-      const half = (up ? P.tt : P.tb) * f, v = half > 1e-6 ? Math.max(-1, Math.min(1, dy / half)) : 0;
-      let nx = -Q * (P.tt + (P.tb - P.tt) * (v + 1) * 0.5) * sl, ny = Q * v, nz = Math.sqrt(1 - v * v);
-      const kn = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
-      nx *= kn; ny *= kn; nz *= kn;
+      const P = plates[pi], t = P.c, fx = px + 0.5, j = P.co + px - P.xa;
+      const ht = HT[j], hb = HB[j], dy = fy - YM[j], up = dy < 0, half = up ? ht : hb;
+      const v = half > 1e-6 ? Math.max(-1, Math.min(1, dy / half)) : 0;
+      // the layer's surface here: round across it, from its top edge to its bottom one, turned out
+      // toward its tips as its outline tapers, and along its middle line as that bows
+      const sm = DM[j];
+      let nx = -Q * (DT[j] + (DB[j] - DT[j]) * (v + 1) * 0.5), ny = Q * v;
+      const rx = nx - ny * sm, ry = ny + nx * sm, nz = Math.sqrt(1 - v * v);
+      const kn = 1 / (Math.sqrt(rx * rx + ry * ry + nz * nz) || 1);
+      nx = rx * kn; ny = ry * kn;
       const gi = px / gs, i0 = gi | 0, br = BR[i0] + (BR[i0 + 1] - BR[i0]) * (gi - i0);
       // lit from behind near the sun
       const ds = Math.hypot(fx - sun.x, fy - sun.y) / sun.r, kb = 1 - sstep(BK0, BK1, ds);
-      const l = 0.5 + 0.5 * ((nx * MX[t] + ny * MY[t]) * Lc + nz * Lz) + C.brush * br - C.dim * kb;
+      const l = 0.5 + 0.5 * ((nx * MX[t] + ny * MY[t]) * Lc + nz * kn * Lz) + C.brush * br - C.dim * kb;
       let tn = l < T0 ? 0 : l < T1 ? 1 : l < T2 ? 2 : l < T3 ? 3 : 4;
-      // the snow's light on the bottom edge, and the thin ends glassy, lit through
-      if (tn < 2 && ny + C.brush * br > C.snow) tn = SNOW;
-      const thin = f + 0.15 * br < C.thin;
+      // the crease where the layer below, in front, comes up over this one
+      const D = P.lw;
+      if (D && px >= D.xa && px <= D.xb) {
+        const k2 = D.co + px - D.xa, hd = HT[k2];
+        if (hd > 0) {
+          const gp = YM[k2] - hd - fy;
+          if (gp > -0.5 && gp < GW * (0.6 + 0.8 * Math.min(1, (D.T - hd) / D.T)) + 0.5 * u * br) tn = Math.min(tn, 1);
+        }
+      }
+      // the thin tips glassy, lit through
+      const f = (ht + hb) / P.T, thin = f + 0.15 * br < C.thin;
       if (thin) tn = kb > 0.5 ? 4 : Math.max(tn, 3);
-      // how far in from the edge (across it, not straight up or down), and which way the edge faces
-      const es = (up ? P.tt : P.tb) * sl, en = Math.sqrt(1 + es * es), ed = (half - Math.abs(dy)) / en;
-      const ex = -es / en, ey = (up ? -1 : 1) / en;
-      const lit = ex * MX[t] + ey * MY[t], toSun = ex * QX[t] + ey * QY[t];
-      const rim = u * (RIM0 * sstep(0, 0.6, lit) + RIM1 * kb * sstep(-0.5, 0.5, toSun)), e = ed + 0.5 * u * br;
+      // how far in from the edge (across it, not straight up or down), and which way the edge faces,
+      // for the silver lining near the sun on the edges turned to it
+      const es = up ? sm - DT[j] : -(sm + DB[j]), en = Math.sqrt(1 + es * es), ed = (half - Math.abs(dy)) / en;
+      const toSun = (es * QX[t] + (up ? -1 : 1) * QY[t]) / en;
+      const rim = RIM * kb * sstep(-0.5, 0.5, toSun), e = ed + 0.5 * u * br;
       if (e < rim) tn = 4;
       let c = t * NTONE + tn, R = CR[c], G = CG[c], B2 = CB[c];
-      // the iridescence in bands inside the rim, strongest on the edges turned to the sun
+      // the iridescence in bands inside the lining, strongest on the edges turned to the sun
       const ki = (1 - sstep(IR0, IR1, ds)) * (0.4 + 0.6 * sstep(-0.5, 0.5, toSun)) * IK;
       if (ki > 0 && e >= rim && e < rim + 2 * iw) {
         c = t * NTONE + (e < rim + iw ? PINK : GREEN);
@@ -9396,7 +9466,7 @@ function skyLens(g, theme, S, w, h, sun) {
       PX[p] = R;
       PX[p + 1] = G;
       PX[p + 2] = B2;
-      PX[p + 3] = Math.min(1, cv) * (thin ? 150 : 255);
+      PX[p + 3] = Math.min(1, cv) * (thin ? (f + 0.1 * br < 0.5 * C.thin ? A2 : A1) : 255);
     }
   }
   lg.putImageData(img, 0, 0);
