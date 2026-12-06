@@ -90,12 +90,32 @@ Painted the way anime backgrounds paint a clear night over a great city, to sit 
 
 In a headless browser at phone density, the sky took about 70 to 105 ms to paint the first time (the most on a screen on its side, which is wider) and about 25 to 60 ms after that, about as long as the alpine's. At a density of 1 it took 26 to 39 ms, and about 60 to 95 ms the first time. The old sky took 2 to 9 ms.
 
+### Autumn
+
+Painted the way anime backgrounds paint an autumn evening, to sit with the valley's red and gold trees and the mountains in front of it (see [Style references](style-references.md)). In Japan fish scales, uroko-gumo, and sardines, iwashi-gumo, are the clouds of an autumn sky: cirrocumulus, high up, in rows of small cloudlets.
+
+- **Gradient:** from an indigo overhead, the region's violet deepened as the evening comes on, through the violet, a dusky rose and the region's orange to apricot and the pale gold along the horizon. The sky glows warm around the sun in an ellipse about twice as wide as it's tall, smaller than the sunset's: pale gold close to it and peach further out. As with the sunset, the region's own sky colours aren't changed.
+- **Sun:** low on the left above the mountains, the side the light on the trees and the mountains comes from. In landscape it's a little larger than the desert's, and on a screen stood on end it's kept to about a ninth of the screen's width. Its disc turns from cream at the top to peach toward the bottom. Its bloom reaches three and a half radii, and its glare is a little weaker than the desert's: an evening sun, lower and less blinding.
+- **Clouds:** fish scales, a field of small rounded cloudlets in rows, on a deck seen in perspective like the sunset's, from two-fifths of the way up the sky to the top. They're bigger overhead and smaller, flatter and closer together toward the horizon, and they fade out where their rows would be only a few pixels apart.
+  - **Rows:** the rows run a little askew and wave. Every other row is shifted by half a cloudlet, give or take, and each cloudlet is nudged from its place and made a little bigger or smaller, so the pattern doesn't look ruled. Where the cloudlets are big they run together into clumps, with lumpy edges.
+  - **Sheets:** the field comes in sheets that point toward the sun, the way bands of cloud seem to meet at a point on the horizon in perspective. Where a sheet thins out, its cloudlets shrink and go, and the sky is kept clear around the sun.
+  - **Light:** the low sun lights them from the side. Each cloudlet is shaded only by itself, not by the cloudlets between it and the sun, so the small ones are lit nearly all over and the bigger clumps fall into shade on their far sides.
+  - **Tones:** three flat tones, as for the sunset. The shade is a soft violet: the sky's colour behind it turned toward a misty mauve. The lit tone goes with the distance from the sun: gold near it, then orange, then the evening's pink further off. A pale rim runs along the edges turned to the sun.
+  - **Brush:** as for the sunset.
+  - **Haze:** as for the sunset, the clouds low down are darker and sink into the glow, below about three-fifths of the way up the sky.
+  - **Portrait:** on a screen stood on end the cloudlets are sized for 0.7 of its width rather than the sky's height, which would make them far too big for it, so a good many still fit across.
+- **No birds:** crows flying home to roost and a line of wild geese belong to an autumn evening in Japan (see the references), but the sky is painted once and stays still, so they'd hang frozen in it.
+- **Tilt:** as for the sunset, the screen's corners are filled with the gradient and glow, and the clouds run on into them mirrored. The clouds thin out toward the top of the sky, so they don't end in a hard edge.
+- **Other regions:** any deck can use the fish scales: `scales` in a style's `deck` paints them in place of the noise. `own`, `body`, `shade`, `tint` and `near` are new deck settings any style can use too; a deck without them paints as before.
+
+In a headless browser at phone density, the sky took about 100 to 160 ms to paint the first time and about 30 to 55 ms after that. Painted alongside the sunset's in the same runs, it took about as long. At a density of 1 it took 20 to 50 ms, and 70 to 125 ms the first time. The old sky took 1 to 9 ms.
+
 Helpers:
 
 - `paintSky` paints a sky, and `SKIES` holds each style's settings.
-- `skyBase` paints the gradient and glow, past the canvas's edges too. `skyStops` gives the gradient's colours.
+- `skyBase` paints the gradient and glow, past the canvas's edges too. `skyStops` gives the gradient's colours, picked from those `skyNamed` mixes from the region's own.
 - `sunDisc` paints the sun, with the glare of the desert's, the alpine's and the lake's, `moonDisc` the full moon, and `skyStars` the stars.
-- `skyClouds` paints the sunset's clouds and the night city's. It uses `cloudGrid` for the deck's shape and the cirrus, `cloudLight` for the light on the deck and `paintClouds` for the tones.
+- `skyClouds` paints the sunset's clouds, the night city's and the autumn's. It uses `cloudGrid` for the deck's shape and the cirrus, or `scaleGrid` for the autumn's fish scales, `cloudLight` for the light on the deck and `paintClouds` for the tones.
 - `skyHeaps` paints the cumulus: the desert's, in warm tones, and the alpine's and the lake's towers, in a blue sky's cool tones.
 
 ### Regions
@@ -105,7 +125,7 @@ Helpers:
 - [x] **Pine Ridge:** the alpine above (`skyStyle: 'alpine'`)
 - [x] **Neon City:** the night city above (`skyStyle: 'city'`)
 - [ ] **Palm Lagoon:** sun
-- [ ] **Autumn Valley:** sun
+- [x] **Autumn Valley:** the autumn above (`skyStyle: 'autumn'`)
 - [ ] **Snow Pass:** sun
 - [ ] **Volcano Road:** stars
 - [ ] **Red Canyon:** sun

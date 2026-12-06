@@ -62,7 +62,7 @@ export const THEMES = [
     far: { style: 'islands', color: '#3a8f52' }, near: null,
     grass: ['#f3e3b0', '#ead79f'], water: { side: -1, c: ['#1ccfd6', '#17bcc8'] }, road: ['#6c6a73', '#64626b'],
     verge: ['#e6d3a0', '#dfcb96'], lane: '#ffffff', objects: [['palm', 6], ['umbrella', 2], ['bush', 1]], density: 0.6 },
-  { name: 'AUTUMN VALLEY', sky: ['#5a3f8f', '#e3885b', '#ffd29a'], sun: { c1: '#fff1c1', c2: '#ff9e5e', r: 0.15 },
+  { name: 'AUTUMN VALLEY', sky: ['#5a3f8f', '#e3885b', '#ffd29a'], sun: { c1: '#fff1c1', c2: '#ff9e5e', r: 0.15 }, skyStyle: 'autumn',
     far: { style: 'mountains', color: '#8a4f6b' }, near: { style: 'hills', color: '#a35a2c', crowns: ['#c4642c', '#d49a3c', '#963524'] },
     grass: ['#b07a2e', '#a46f27'], road: ['#5e5458', '#575053'], verge: ['#8a6a48', '#836344'], lane: '#ffffff',
     objects: [['tree:#e8692c', 4], ['tree:#f2b33d', 4], ['tree:#b8322a', 2], ['bush', 1]], density: 0.7 },
@@ -8150,8 +8150,18 @@ export function drawSky(theme, w, h) {
 // violet bodies, their undersides lit pink low down, rose, then mauve overhead, and the moon
 // silvering the edges turned to it.
 //
+// The autumn, over Autumn Valley: an autumn evening, the sun getting low. The gradient runs from
+// the indigo overhead, deepening as the evening comes on, through the region's violet, a dusky
+// rose and its orange down to apricot along the horizon, and the sky glows warm in a wide ellipse
+// around the sun, which stands low on the left above the mountains, its disc turning peach toward
+// the bottom. The clouds are fish scales, uroko-gumo: cirrocumulus, the high cloud of an autumn
+// sky, a field of small rounded cloudlets in rows, seen in perspective like the sunset's deck, in
+// sheets that run toward the sun (see scaleGrid). The low sun lights them from the side: gold near
+// it, then orange and the evening's pink, a pale rim on the edges turned to it, and the bigger
+// clumps shaded violet on their far sides.
+//
 // Each style: grad, the gradient's stops top to bottom ([where, as a fraction of the sky's
-// height; colour, a recipe for skyStops]); sun, where its centre is (fractions of the width
+// height; colour, one of skyNamed's]); sun, where its centre is (fractions of the width
 // across, the middle if not given, and of the height from the top) and its radius (a fraction of
 // the height, but at most that fraction of the width); moon, the same for a full moon in its
 // place, with its colours: c1 where it's lit, c2 toward its lower edge and sea its seas; disc, how far the sun turns from its first
@@ -8203,6 +8213,16 @@ const SKIES = {
     deck: { from: 0.3, top: 0.86, f: 1.6, stretch: 3.2, warp: 0.45, oct: 5, cover: 0, bank: 0.3, hole: 1.1, reach: 0.14, steps: 5, absorb: 2.4, lit: 0.5, rim: 0.9, brush: 0.14, below: true, silver: [2.5, 7, 3], haze: [0.2, 0.42, 0.7] },
     stars: 5, star: [0.18, 0.09],
   },
+  autumn: {
+    grad: [[0, 'dusk'], [0.17, 's0'], [0.32, 'rose'], [0.47, 's1'], [0.62, 'apricot'], [0.8, 's2'], [1, 's2']],
+    sun: { x: 0.22, y: 0.4, r: 0.085, rw: 0.055 },
+    disc: 0.65, bloom: 3.4, glare: 0.4,
+    glow: { k: 0.85, rx: 1.2, ry: 0.55 },
+    deck: {
+      from: 0.4, top: 1.02, near: 0.3, reach: 0.06, steps: 4, absorb: 5, own: true, lit: 0.38, rim: 0.95, brush: 0.12, body: 'mist', shade: 0.55, tint: 'blush', haze: [0.3, 0.62, 0.8],
+      scales: { size: 0.08, deep: 0.75, turn: 0.15, narrow: 0.7, rx: 0.62, ry: 0.36, big: 1.15, vary: 0.45, jitter: [0.24, 0.2], stagger: 0.2, wave: 1.4, patch: [0.12, 0.02], cover: [-0.05, 0.3], hole: [0.9, 3.2], lump: 0.25 },
+    },
+  },
 };
 
 // A city's light on the sky and the clouds: sodium's orange, the white of LEDs and the region's
@@ -8211,14 +8231,12 @@ const DOME = [255, 128, 150];
 
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-// The gradient's stops as [where, [r, g, b]], from the region's sky (s0 overhead, s1 its middle,
-// s2 the horizon) and its sun's second colour (c2: the sunset's pink).
-function skyStops(theme) {
+// The colours a painted sky's recipes name, from the region's sky (s0 overhead, s1 its middle, s2
+// the horizon) and its sun's second colour (c2: the sunset's pink).
+function skyNamed(theme) {
   const [s0, s1, s2] = theme.sky.map(hex);
-  const S = SKIES[theme.skyStyle];
-  if (!S) return [[0, s0], [0.55, s1], [1, s2]];
   const c2 = theme.sun ? hex(theme.sun.c2) : s2;
-  const named = {
+  return {
     s0, s1, s2, s01: mixRgb(s0, s1, 0.45), magenta: mixRgb(s1, c2, 0.55), coral: mixRgb(c2, s2, 0.55),
     // the desert's: the sky overhead deepened toward burnt orange, and the haze of dust low down
     ember: mixRgb(s0, [150, 40, 10], 0.18), amber: mixRgb(s0, s1, 0.5), dust: mixRgb(s1, s2, 0.55),
@@ -8228,7 +8246,22 @@ function skyStops(theme) {
     // the city's: the sky overhead deepened toward indigo (a night sky is never painted black),
     // and the city's light glowing on the sky along the horizon
     ink: mixRgb(s0, [22, 20, 74], 0.5), s12: mixRgb(s1, s2, 0.5), dome: mixRgb(s2, DOME, 0.35), domeHot: mixRgb(s2, DOME, 0.5),
+    // the autumn's: the sky overhead deepened toward indigo as the evening comes on, a dusky rose
+    // between the violet and the orange, and the apricot below them; and for its clouds, blush,
+    // the evening's pink on them far from the sun, and mist, the violet of their shade
+    dusk: mixRgb(s0, [36, 26, 92], 0.35), rose: mixRgb(mixRgb(s0, s1, 0.5), [230, 100, 150], 0.35), apricot: mixRgb(s1, s2, 0.5),
+    blush: mixRgb(c2, [255, 120, 165], 0.5), mist: mixRgb(c2, [170, 150, 210], 0.6),
   };
+}
+
+// The gradient's stops as [where, [r, g, b]].
+function skyStops(theme) {
+  const S = SKIES[theme.skyStyle];
+  if (!S) {
+    const [s0, s1, s2] = theme.sky.map(hex);
+    return [[0, s0], [0.55, s1], [1, s2]];
+  }
+  const named = skyNamed(theme);
   return S.grad.map(([t, k]) => [t, named[k]]);
 }
 
@@ -8446,35 +8479,40 @@ function moonDisc(g, S, sun) {
   g.restore();
 }
 
-// The cloud deck and the cirrus, painted pixel by pixel onto a layer laid over the sky. The deck
-// is noise on a plane seen in perspective: each row of the sky shows the plane at a distance that
-// grows toward the horizon, so the clouds are broad overhead and flatter and closer together
-// lower down, and the finer octaves drop out where they'd be smaller than a pixel or two. deck:
-// from and top, how far up the sky it reaches (fractions of the height above the horizon); f,
-// its noise's scale; stretch, how much wider than deep its clouds are; warp, how much they're
-// skewed; oct, octaves; cover, more or less cloud; bank, how much that varies across the sky;
-// hole, how clear the sky is kept around the sun. The light on each cloud is how much cloud lies
-// between it and the sun: a march of steps toward the sun, reaching that fraction of the height
-// overhead and less lower down, absorbing by absorb. It's cut into flat tones, the body, the lit
-// underside (above lit) and the rim (above rim), their borders made ragged by brush as a
-// background painter's brush leaves them. haze: from and to what height (fractions of the height
-// above the horizon) the clouds sink into the sky behind them, and how far at the most (the
-// sunset's, level with the sun, if not given). below: lit from below by a city's light instead,
-// so the march goes straight down and the light's colour goes by the height; silver, the moon's
-// light on the edges turned to it: whole within the first many of its radii, gone by the second,
-// and at most the third wide (units), with a moonlit band inside it. The cirrus is the same kind
-// of noise stretched far wider, in patches.
+// The cloud deck and the cirrus, painted pixel by pixel onto a layer laid over the sky. The deck is
+// noise on a plane seen in perspective: each row of the sky shows the plane at a distance that
+// grows toward the horizon, so the clouds are broad overhead and flatter and closer together lower
+// down, and the finer octaves drop out where they'd be smaller than a pixel or two. deck: from and
+// top, how far up the sky it reaches (fractions of the height above the horizon); f, its noise's
+// scale; stretch, how much wider than deep its clouds are; warp, how much they're skewed; oct,
+// octaves; cover, more or less cloud; bank, how much that varies across the sky; hole, how clear
+// the sky is kept around the sun. The light on each cloud is how much cloud lies between it and the
+// sun: a march of steps toward the sun, reaching that fraction of the height overhead and less
+// lower down, absorbing by absorb; own, the march stops at the first gap, so each cloud is shaded
+// only by itself and not by those between it and the sun. It's cut into flat tones, the body, the
+// lit underside (above lit) and the rim (above rim), their borders made ragged by brush as a
+// background painter's brush leaves them. body: the body's colour (named as the gradient's are; the
+// far mountains' if not given), and shade, how far the sky's colour behind it is turned toward that
+// (0.62 if not given); tint: the light's colour far from the sun (named the same way; the sun's
+// pink if not given). haze: from and to what height (fractions of the height above the horizon) the
+// clouds sink into the sky behind them, and how far at the most (the sunset's, level with the sun,
+// if not given). near: how near the deck comes (DECK_NEAR if not given). scales: fish scales
+// instead of the noise (see scaleGrid). below: lit from below by a city's light instead, so the
+// march goes straight down and the light's colour goes by the height; silver, the moon's light on
+// the edges turned to it: whole within the first many of its radii, gone by the second, and at most
+// the third wide (units), with a moonlit band inside it. The cirrus is the same kind of noise
+// stretched far wider, in patches.
 function skyClouds(g, theme, S, w, h, sun) {
   const y1 = Math.min(h, Math.ceil(h * (1 - S.deck.from)));
   if (y1 <= 0) return;
-  const grid = cloudGrid(S, w, h, y1, sun);
+  const grid = S.deck.scales ? scaleGrid(S, w, h, y1, sun) : cloudGrid(S, w, h, y1, sun);
   cloudLight(S.deck, h, sun, grid);
   return paintClouds(g, theme, S, w, h, sun, y1, grid);
 }
 
 // The deck sinks toward the horizon without reaching it: at a height a above the horizon (a
-// fraction of the sky's), the deck is 1 / (a + DECK_NEAR) away. Below DECK_CLEAR there's no cloud
-// near enough to matter.
+// fraction of the sky's), the deck is 1 / (a + DECK_NEAR) away, or 1 / (a + deck.near) for a style
+// that sets it. Below DECK_CLEAR there's no cloud near enough to matter.
 const DECK_NEAR = 0.12, DECK_CLEAR = -0.3;
 
 // The deck's density (den, cloud above 0), the brush (jit) and the cirrus (cir) on a grid
@@ -8544,10 +8582,79 @@ function cloudGrid(S, w, h, y1, sun) {
   return { ux, gw, gh, den, lit, jit, cir };
 }
 
+// The fish scales (deck.scales): cirrocumulus, the high cloud of an autumn sky, a field of small
+// rounded cloudlets in rows. They lie on a plane seen in perspective like the deck's, so they're
+// bigger overhead and smaller, flatter and closer together toward the horizon, and the field fades
+// out where its rows would be only a few pixels apart. The rows run a little askew and wave; every
+// other row is shifted by half a cloudlet, give or take, and each cloudlet is nudged from its place
+// and made a little bigger or smaller. Each point belongs to whichever of the four cloudlets around
+// it it lies deepest inside, so where they're big they run together into clumps, and lumps roughen
+// their edges. The field comes in sheets: broad noise stretched along lines that run to the sun's
+// place on the deck's horizon, so the sheets point at the sun the way bands of cloud seem to meet
+// in perspective. Where a sheet thins out its cloudlets shrink and go, and the sky is kept clear
+// around the sun. scales: size, the cloudlets' spacing along a row (a fraction of span: the sky's
+// height, but at most narrow times its width), and deep, the rows' spacing as a fraction of that;
+// turn, how far the rows are turned (radians); rx and ry, a cloudlet's half-width and half-depth
+// (fractions of the spacing) at big, its size where the field is whole; vary, how much the sizes
+// vary; jitter, how far they're nudged across and down; stagger, the give or take in each row's
+// shift; wave, how far the rows wave; patch, the sheets' noise scale across and along; cover, from
+// where the sheets start to where they're whole (on their noise); hole, how clear the sky is kept
+// around the sun and how far (radii); lump, the lumps' strength. The same grid as cloudGrid's, with
+// span, which sizes the light's reach.
+function scaleGrid(S, w, h, y1, sun) {
+  const D = S.deck, F = D.scales, u = RES, BIG = 1 << 20, salt = 613;
+  const ux = 2 * u, gw = Math.ceil(w / ux) + 2, gh = Math.ceil(y1 / u) + 2, N = gw * gh;
+  const den = new Float32Array(N).fill(DECK_CLEAR), lit = new Float32Array(N).fill(1), jit = new Float32Array(N), cir = new Float32Array(N);
+  const A0 = D.near ?? DECK_NEAR, cx = w / 2, { x: sx, y: sy, r: sr } = sun;
+  const L = Math.min(h, F.narrow * w), cs = Math.cos(F.turn), sn = Math.sin(F.turn);
+  const iu = 1 / F.size, iv = 1 / (F.size * F.deep), irx = 1 / F.rx, iry = 1 / F.ry, hk = 1 / (sr * F.hole[1]);
+  const aim = (sx - cx) / h;
+  const NL = (gw >> 1) + 2, lpn = new Float32Array(NL), lwv = new Float32Array(NL);
+  for (let j = 0; j < gh; j++) {
+    const y = j * u, a = (h - y) / h, pp = Math.max(0.02, a + A0), row = j * gw;
+    const cellH = F.size * F.deep * L * pp * pp;
+    const prof = sstep(D.from, D.from + 0.14, a) * (1 - sstep(D.top - 0.16, D.top, a)) * sstep(2 * u, 3.5 * u, cellH);
+    if (prof <= 0) continue;
+    const Zp = h / L / pp, hy = (y - sy) * hk, lumpK = F.lump * sstep(4 * u, 9 * u, cellH);
+    for (let m = 0; m < NL; m++) {
+      const Xp = (m * 2 * ux - cx) / (pp * L), P = (Xp * cs + Zp * sn) * iu, Q = (Zp * cs - Xp * sn) * iv;
+      lpn[m] = tnoise((Xp - aim * Zp) * iu * F.patch[0], Zp * iu * F.patch[1], BIG, salt) + 0.3 * tnoise(P * 0.2, Q * 0.2, BIG, salt + 1);
+      lwv[m] = F.wave * tnoise(P * 0.09, Q * 0.09, BIG, salt + 2);
+    }
+    for (let i = 0; i < gw; i++) {
+      const x = i * ux, o = row + i, m = i >> 1, t = (i & 1) * 0.5, hx = (x - sx) * hk;
+      const s = sstep(F.cover[0], F.cover[1], lpn[m] + (lpn[m + 1] - lpn[m]) * t) * prof * (1 - F.hole[0] * Math.exp(-(hx * hx + hy * hy)));
+      if (s <= 0.001) continue;
+      const sig = s * F.big, off = 3 * (1 - sstep(0, 0.15, s));
+      const Xp = (x - cx) / (pp * L), P = (Xp * cs + Zp * sn) * iu;
+      const Q = (Zp * cs - Xp * sn) * iv + lwv[m] + (lwv[m + 1] - lwv[m]) * t;
+      const n0 = Math.floor(Q), nb = Q - n0 < 0.5 ? n0 - 1 : n0 + 1;
+      let v = -9;
+      for (let k = 0; k < 2; k++) {
+        const n = k ? nb : n0;
+        const Pn = P + 0.5 * (n & 1) + F.stagger * ((ihash(n, 11, salt) & 1023) / 1023 - 0.5);
+        const m0 = Math.floor(Pn), mb = Pn - m0 < 0.5 ? m0 - 1 : m0 + 1;
+        for (let q = 0; q < 2; q++) {
+          const mm = q ? mb : m0, hh = ihash(mm, n, salt + 3);
+          const dp = (Pn - mm - 0.5 - F.jitter[0] * ((hh & 255) / 255 - 0.5)) * irx;
+          const dq = (Q - n - 0.5 - F.jitter[1] * (((hh >>> 8) & 255) / 255 - 0.5)) * iry;
+          const vv = sig * (1 + F.vary * (((hh >>> 16) & 255) / 255 - 0.5)) - Math.sqrt(dp * dp + dq * dq);
+          if (vv > v) v = vv;
+        }
+      }
+      v -= off;
+      if (v > -1.5 && lumpK > 0) v += lumpK * tnoise(P * 3.1, Q * 4.3, BIG, salt + 4);
+      den[o] = 0.1 * v;
+      if (v > -2) jit[o] = tnoise((x / L) * 30, (y / L) * 80, BIG, salt + 30) + 0.45 * tnoise((x / L) * 45, (y / L) * 160, BIG, salt + 31);
+    }
+  }
+  return { ux, gw, gh, den, lit, jit, cir, span: L };
+}
+
 // The light on the deck: how much cloud lies between each point of the grid and the sun, or for
 // a city's light, the city below it.
-function cloudLight(D, h, sun, { ux, gw, gh, den, lit }) {
-  const u = RES, A0 = DECK_NEAR, OUT = DECK_CLEAR, { x: sx, y: sy } = sun;
+function cloudLight(D, h, sun, { ux, gw, gh, den, lit, span = h }) {
+  const u = RES, A0 = D.near ?? DECK_NEAR, OUT = DECK_CLEAR, { x: sx, y: sy } = sun;
   const at = (qx, qy) => {
     if (qx < 0 || qy < 0 || qx >= gw - 1 || qy >= gh - 1) return 0;
     const i0 = qx | 0, j0 = qy | 0, tx = qx - i0, ty = qy - j0, o = j0 * gw + i0;
@@ -8555,7 +8662,7 @@ function cloudLight(D, h, sun, { ux, gw, gh, den, lit }) {
     return top + (bot - top) * ty;
   };
   for (let j = 0; j < gh; j++) {
-    const y = j * u, a = (h - y) / h, step = (D.reach * h * Math.max(0.15, a + A0)) / D.steps;
+    const y = j * u, a = (h - y) / h, step = (D.reach * span * Math.max(0.15, a + A0)) / D.steps;
     for (let i = 0; i < gw; i++) {
       const o = j * gw + i;
       if (den[o] <= OUT) continue;
@@ -8566,6 +8673,7 @@ function cloudLight(D, h, sun, { ux, gw, gh, den, lit }) {
       for (let s = 1; s <= D.steps; s++) {
         const v = at(i + sxk * s, j + syk * s);
         if (v > 0) tau += v;
+        else if (D.own) break;
       }
       lit[o] = Math.exp(-D.absorb * tau);
     }
@@ -8573,15 +8681,15 @@ function cloudLight(D, h, sun, { ux, gw, gh, den, lit }) {
 }
 
 // Paints the deck and the cirrus from the grid onto a layer laid over the sky. The light's colour
-// goes with the distance from the sun: gold by it, orange, then the sun's pink far off. The body
-// is the sky's colour at its height deepened toward the far mountains' violet. A city's light
-// goes with the height instead, and its clouds' bodies are a bluer violet; the moon silvers the
-// edges turned to it, brightest and widest near it.
-function paintClouds(g, theme, S, w, h, sun, y1, { ux, gw, gh, den, lit, jit, cir }) {
+// goes with the distance from the sun: gold by it, orange, then the sun's pink far off (or the
+// style's tint). The body is the sky's colour at its height deepened toward the far mountains'
+// violet (or the style's body colour). A city's light goes with the height instead, and its clouds'
+// bodies are a bluer violet; the moon silvers the edges turned to it, brightest and widest near it.
+function paintClouds(g, theme, S, w, h, sun, y1, { ux, gw, gh, den, lit, jit, cir, span = h }) {
   const D = S.deck, C = S.cirrus, u = RES, N = gw * gh, { x: sx, y: sy, r: sr } = sun, below = !!D.below;
   const stops = skyStops(theme);
   const s2 = hex(theme.sky[2]);
-  let body = theme.far ? hex(theme.far.color) : mixRgb(hex(theme.sky[0]), hex(theme.sky[1]), 0.6);
+  let body = D.body ? skyNamed(theme)[D.body] : theme.far ? hex(theme.far.color) : mixRgb(hex(theme.sky[0]), hex(theme.sky[1]), 0.6);
   // a city's clouds: a bluer violet, lighter than the dark sky overhead and darker than its glow
   if (below) body = mixRgb(body, [110, 90, 190], 0.35);
   // cream: the rim's colour (under a moon, its silver); glow: the pale edge of a city's light,
@@ -8600,9 +8708,9 @@ function paintClouds(g, theme, S, w, h, sun, y1, { ux, gw, gh, den, lit, jit, ci
     glow = mixRgb(DOME, WHITE, 0.55);
   } else {
     const c1 = hex(theme.sun.c1), c2 = hex(theme.sun.c2);
-    const gold = mixRgb(c1, s2, 0.45), orange = mixRgb(s2, c2, 0.25), pink = mixRgb(c2, s2, 0.2);
+    const gold = mixRgb(c1, s2, 0.45), orange = mixRgb(s2, c2, 0.25), pink = D.tint ? skyNamed(theme)[D.tint] : mixRgb(c2, s2, 0.2);
     cream = mixRgb(c1, WHITE, 0.3);
-    lk = (LN - 1) / (2 * h);
+    lk = (LN - 1) / (2 * span);
     for (let k = 0; k < LN; k++) {
       const dist = (2 * k) / (LN - 1);
       LUT.set(dist < 0.5 ? mixRgb(gold, orange, sstep(0.15, 0.5, dist)) : mixRgb(orange, pink, sstep(0.5, 1.3, dist)), k * 3);
@@ -8621,7 +8729,7 @@ function paintClouds(g, theme, S, w, h, sun, y1, { ux, gw, gh, den, lit, jit, ci
     const fy = (py + 0.5) / u, j0 = Math.min(gh - 2, fy | 0), ty = fy - j0;
     const a = (h - py - 0.5) / h;
     const [kr, kg, kb] = skyAt(stops, py + 0.5, h);
-    const [dr, dg, db] = coolRgb(mixRgb([kr, kg, kb], body, 0.62), 0.3);
+    const [dr, dg, db] = coolRgb(mixRgb([kr, kg, kb], body, D.shade ?? 0.62), 0.3);
     // low clouds, level with the sun, are darker and sink into the glow; a city's light keeps them
     // lit, and sinks them into it lower down
     const lite = below ? 1 : 0.6 + 0.4 * sstep(0.4, 0.78, a);
@@ -8637,7 +8745,7 @@ function paintClouds(g, theme, S, w, h, sun, y1, { ux, gw, gh, den, lit, jit, ci
         const tx = (qx + 0.5) / ux - i0;
         const ddx = qx - sx, dpx = Math.sqrt(ddx * ddx + ddy * ddy);
         const li = below ? ri : Math.min(LN - 1, (dpx * lk) | 0) * 3, Lr = LUT[li], Lg = LUT[li + 1], Lb = LUT[li + 2];
-        const near = below ? 1 - sstep(D.silver[0], D.silver[1], dpx / sr) : 1 - sstep(0.2, 0.7, dpx / h);
+        const near = below ? 1 - sstep(D.silver[0], D.silver[1], dpx / sr) : 1 - sstep(0.2, 0.7, dpx / span);
         // the cirrus, under the deck
         let ea = 0, er = 0, eg = 0, eb = 0;
         if (streak) {
