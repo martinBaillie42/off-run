@@ -128,13 +128,40 @@ Painted the way anime backgrounds paint an autumn evening, to sit with the valle
 
 In a headless browser at phone density, at sizes from a phone's to a 4:3 tablet's, the sky took about 75 to 125 ms to paint the first time and about 20 to 65 ms after that, the most at the tablet's size, where the sky is tallest. Painted alongside the sunset's in the same runs, it took about as long at a phone's size and a 16:9 screen's, and about a quarter longer at the tablet's. At a density of 1 it took 13 to 55 ms, and 60 to 110 ms the first time. The old sky took 1 to 9 ms.
 
+### Winter
+
+Painted the way anime backgrounds paint a clear winter's day in the mountains after a snowfall, yukibare, to sit with Snow Pass's white peaks and snowy pines (see [Style references](style-references.md)). Its clouds are lens clouds, tsurushi-gumo: smooth lenses that stand still over and downwind of high mountains when a strong wind blows across them.
+
+- **Gradient:** from a deep, cold blue overhead, the region's blue deepened the way the sky deepens in the dry, clean air of a clear winter's day, through the region's blues to a pale band along the horizon. The deeper blues reach halfway down the sky, further than the alpine's, so the white peaks stand out against blue. The sky glows white around the sun in a tighter, fainter ellipse than the alpine's, about three-quarters of its size, as there's little haze in the air to spread the sun's light. As with the sunset, the region's own sky colours aren't changed.
+- **Sun:** on the left, where the light on the peaks and the snow comes from, and lower than the alpine's: about a quarter of the way down the sky, against a sixth, as the winter sun stands low even at noon. It's a little smaller than the alpine's, by about a twelfth. Its disc turns only a tenth of the way from white to the region's blue-white toward the bottom, so it's white all the way down. Its bloom reaches five radii, against the alpine's six, and its glare is as strong as the alpine's.
+- **Clouds:** lens clouds in three rows across the sky over the range, from three-fifths of the way up the sky to about four-fifths. The lenses float at much the same height, so in perspective the near rows are higher in the sky, with bigger lenses, and the far ones lower, smaller and hazier. Each lens is six to nine times as long as it's thick, with sky between it and the next. Some clouds are stacks of two to four lenses piled up like plates, each a little shorter than the one below, with a sliver of sky between them, 0.12 to 0.3 of the bottom lens's thickness. One cloud in ten is a stack in the farthest row, and six in ten in the nearest.
+  - **Shape:** each lens is smooth, with sharp edges, and thicker above its middle than below. Its ends taper, more sharply for some, and one end is fuller than the other. In a stack each lens's middle wanders a little from the one below.
+  - **Light:** each lens is shaded as one long, rounded body. The light comes from the sun's side, and from above even where a lens stands higher on the screen than the sun, as the sun stands above the clouds. It lights the top of each lens and the end turned to the sun, with a bright rim along the edges turned to the light, and the underside is in shade.
+  - **The snow's light:** the light thrown up off the snow below pales each lens's bottom edge, in a pale lavender lighter than the shade, the way snow blink brightens the undersides of clouds over snow.
+  - **Backlight:** near the sun the lenses are lit from behind. Their bodies dim, and on the edges turned to the sun the rim widens into a silver lining. The backlight is whole within three of the sun's radii and gone by nine.
+  - **Iridescence:** inside the rim, bands of pastel pink and green run along the edge: the iridescence, saiun, of thin cloud near the sun, long taken in Japan as a lucky sign. It's whole within four radii, gone by ten, and strongest on the edges turned to the sun.
+  - **Thin ends:** where a lens thins out toward its ends it's glassy: lit through, white near the sun, with the sky showing through it.
+  - **Tones:** five flat tones, mixed from the region's own sky and sun colours like the alpine's: a slate blue for the deepest shade, a periwinkle shade and a pale blue half-tone, each turned a little toward violet, as shadows on snow are, then the lit tone, nearly white, and a white highlight. The snow's light is a tone of its own, and the rim is the highlight's.
+  - **Brush:** the borders between the tones are ragged, the brush running along the lenses.
+  - **Haze:** the far rows sink into the haze, the farthest two-fifths of the way toward the sky behind it and the middle one a fifth.
+  - **Spacing:** each row reaches a little past the screen's sides. A cloud is left out if it would come within about two and a half radii of the sun's middle, or where it would crowd a nearer one, so the clouds don't run together.
+  - **Peaks:** the farthest row stands just above the highest crests, so now and then, as the mountains slide past, a crest hides the bottom of a far lens.
+  - **Top edge:** as for the desert.
+- **No cap clouds:** kasa-gumo, the cap cloud that sits on a peak, belongs with the lens clouds, but the sky stays put while the peaks slide across it, so a cap would slide off its peak.
+- **No halo or sun dogs:** they're made by ice crystals in the sky around the sun, in a veil of high cloud or as diamond dust in very cold air, and there's neither. Diamond dust, like falling snow, would hang frozen in the sky, as the autumn's birds would.
+- **Tilt:** as for the sunset, the screen's corners are filled with the gradient and glow, and the clouds run on into them mirrored.
+- **Other regions:** like the alpine's, the style takes its colours from the region's own sky and sun colours. `lens` in a style's settings paints lens clouds (see `skyLens`); a style without it paints as before. The gradient's `frost` and `cold` are the winter's deep blues, mixed from the region's top colour.
+
+In a headless browser at phone density, at sizes from a phone's to a 4:3 tablet's, the sky took about 45 to 115 ms to paint the first time and mostly 15 to 55 ms after that, now and then 60 to 105 ms. Painted alongside the alpine's in the same runs, it took a little less the first time and about two-thirds as long after that. At a density of 1 it took 9 to 38 ms, and 31 to 52 ms the first time. The old sky took 6 to 24 ms in the same runs.
+
 Helpers:
 
 - `paintSky` paints a sky, and `SKIES` holds each style's settings.
 - `skyBase` paints the gradient and glow, past the canvas's edges too. `skyStops` gives the gradient's colours, picked from those `skyNamed` mixes from the region's own.
-- `sunDisc` paints the sun, with the glare of the desert's, the alpine's and the lake's, `moonDisc` the full moon, and `skyStars` the stars.
+- `sunDisc` paints the sun, with its glare in the styles that have one, `moonDisc` the full moon, and `skyStars` the stars.
 - `skyClouds` paints the sunset's clouds, the night city's and the autumn's. It uses `cloudGrid` for the deck's shape and the cirrus, or `scaleGrid` for the autumn's fish scales, `cloudLight` for the light on the deck and `paintClouds` for the tones.
 - `skyHeaps` paints the cumulus: the desert's, in warm tones, and the alpine's and the lake's towers and the lagoon's trade-wind cumulus, in a blue sky's cool tones.
+- `skyLens` paints the winter's lens clouds.
 
 ### Regions
 
@@ -144,7 +171,7 @@ Helpers:
 - [x] **Neon City:** the night city above (`skyStyle: 'city'`)
 - [x] **Palm Lagoon:** the lagoon above (`skyStyle: 'lagoon'`)
 - [x] **Autumn Valley:** the autumn above (`skyStyle: 'autumn'`)
-- [ ] **Snow Pass:** sun
+- [x] **Snow Pass:** the winter above (`skyStyle: 'winter'`)
 - [ ] **Volcano Road:** stars
 - [ ] **Red Canyon:** sun
 - [ ] **Aurora Night:** moon, stars and aurora bands

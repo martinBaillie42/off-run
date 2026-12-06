@@ -66,7 +66,7 @@ export const THEMES = [
     far: { style: 'mountains', color: '#8a4f6b' }, near: { style: 'hills', color: '#a35a2c', crowns: ['#c4642c', '#d49a3c', '#963524'] },
     grass: ['#b07a2e', '#a46f27'], road: ['#5e5458', '#575053'], verge: ['#8a6a48', '#836344'], lane: '#ffffff',
     objects: [['tree:#e8692c', 4], ['tree:#f2b33d', 4], ['tree:#b8322a', 2], ['bush', 1]], density: 0.7 },
-  { name: 'SNOW PASS', sky: ['#7d9bc2', '#b9cde3', '#eef3fa'], sun: { c1: '#ffffff', c2: '#f3f7ff', r: 0.07 },
+  { name: 'SNOW PASS', sky: ['#7d9bc2', '#b9cde3', '#eef3fa'], sun: { c1: '#ffffff', c2: '#f3f7ff', r: 0.07 }, skyStyle: 'winter',
     far: { style: 'peaks', color: '#8aa0bf', snow: '#ffffff', snowline: 0.26 }, near: { style: 'hills', color: '#dfe8f2', cover: 0.22, conifer: true, crowns: ['#4d6b6e'] },
     grass: ['#f4f8fc', '#e6eef6'], road: ['#59606b', '#525862'], verge: ['#c9d2dc', '#c1cad5'], lane: '#ffffff',
     objects: [['snowpine', 7], ['rock:snowy', 1]], density: 0.6, fog: '#eef3fa' },
@@ -8168,6 +8168,15 @@ export function drawSky(theme, w, h) {
 // it, then orange and the evening's pink, a pale rim on the edges turned to it, and the bigger
 // clumps shaded violet on their far sides.
 //
+// The winter, over Snow Pass: a clear winter's day in the mountains after a snowfall, yukibare.
+// The gradient runs from the deep, cold blue overhead, deepened as it is in the dry, clean air of
+// a winter's day, through the region's blues to a pale band along the horizon, and the white peaks
+// stand out against it. The sun, lower than the summer's, stands on the left, where the light on
+// the snow comes from: a white disc in a tight white glow. Lens clouds, tsurushi-gumo, stand in
+// rows over the range, single lenses and stacks of them like piled plates (see skyLens): white on
+// top, shaded in the sky's blues underneath, the light off the snow paling their bottom edges,
+// and near the sun lit from behind, with a silver rim and bands of iridescence.
+//
 // Each style: grad, the gradient's stops top to bottom ([where, as a fraction of the sky's
 // height; colour, one of skyNamed's]); sun, where its centre is (fractions of the width
 // across, the middle if not given, and of the height from the top) and its radius (a fraction of
@@ -8182,7 +8191,7 @@ export function drawSky(theme, w, h) {
 // above the horizon), how much of the sky they cover and how strong they are; stars, how many to
 // 10,000 square units of the darkest part of the sky; star, where the brightest is (fractions of
 // the width across and the height down; the evening star's place, up to the side of the sun, if
-// not given); heaps, the cumulus (see skyHeaps).
+// not given); heaps, the cumulus (see skyHeaps); lens, the lens clouds (see skyLens).
 const SKIES = {
   sunset: {
     grad: [[0, 's0'], [0.16, 's01'], [0.31, 's1'], [0.43, 'magenta'], [0.54, 'coral'], [0.68, 's2'], [1, 's2']],
@@ -8238,6 +8247,13 @@ const SKIES = {
       scales: { size: 0.08, deep: 0.75, turn: 0.15, rx: 0.62, ry: 0.36, big: 1.15, vary: 0.45, jitter: [0.24, 0.2], stagger: 0.2, wave: 1.4, patch: [0.12, 0.02], cover: [-0.05, 0.3], hole: [0.9, 3.2], lump: 0.25 },
     },
   },
+  winter: {
+    grad: [[0, 'frost'], [0.28, 'cold'], [0.5, 's0'], [0.76, 's1'], [1, 's2']],
+    sun: { x: 0.18, y: 0.24, r: 0.055, rw: 0.042 },
+    disc: 0.1, bloom: 5, glare: 1,
+    glow: { k: 0.6, rx: 0.6, ry: 0.5 },
+    lens: { seed: 11, rows: [0.6, 0.68, 0.78], spread: 0.05, long: [0.7, 1.1], thick: [0.11, 0.16], gap: [1.5, 2.4], stack: [0.1, 0.6], plates: [2, 4], part: [0.12, 0.3], clear: 2.4, lift: 0.5, front: 0.15, round: 1.2, tones: [0.3, 0.46, 0.62, 0.8], snow: 0.8, rim: [0.8, 1.6], back: [3, 9], dim: 0.2, iris: [4, 10, 2, 0.8], thin: 0.25, brush: 0.05, far: 0.4 },
+  },
 };
 
 // A city's light on the sky and the clouds: sodium's orange, the white of LEDs and the region's
@@ -8266,6 +8282,9 @@ function skyNamed(theme) {
     // the evening's pink on them far from the sun, and mist, the violet of their shade
     dusk: mixRgb(s0, [36, 26, 92], 0.35), rose: mixRgb(mixRgb(s0, s1, 0.5), [230, 100, 150], 0.35), apricot: mixRgb(s1, s2, 0.5),
     blush: mixRgb(c2, [255, 120, 165], 0.5), mist: mixRgb(c2, [170, 150, 210], 0.6),
+    // the winter's: the sky overhead deepened toward a cold blue, as it is in the dry, clean air of
+    // a clear winter's day in the mountains, and kept blue further down
+    frost: mixRgb(s0, [20, 66, 150], 0.55), cold: mixRgb(s0, [40, 100, 190], 0.35),
   };
 }
 
@@ -8344,6 +8363,7 @@ function paintSky(theme, w, h) {
   else sunDisc(g, theme, S, sun);
   if (S.deck) c.clouds = skyClouds(g, theme, S, w, h, sun);
   if (S.heaps) c.clouds = skyHeaps(g, theme, S, w, h, sun);
+  if (S.lens) c.clouds = skyLens(g, theme, S, w, h, sun);
   return c;
 }
 
@@ -9142,6 +9162,241 @@ function skyHeaps(g, theme, S, w, h, sun) {
       P[p + 1] = CG[c];
       P[p + 2] = CB[c];
       P[p + 3] = Math.min(1, cv) * 255;
+    }
+  }
+  lg.putImageData(img, 0, 0);
+  g.drawImage(lc, 0, 0);
+  return lc;
+}
+
+// Lens clouds, tsurushi-gumo (altocumulus lenticularis): the clouds that stand still on the crests
+// of the waves the wind makes as it pours over a range. Smooth lenses with sharp edges, many times
+// longer than they're thick, in rows across the sky over the peaks: the nearer rows higher and
+// their lenses bigger, the farther ones lower, smaller and hazier. Some are single lenses and some
+// stacks of them, piled up like plates with a sliver of sky between each and the next, each
+// shorter than the one below. A lens that would come near the sun is left out, and so is one that
+// would crowd a nearer one.
+//
+// Each lens is shaded as one long, rounded body. The light comes from the sun's side, and from
+// above even where the sun stands below the lens on the screen, as the sun is above the clouds:
+// it lights the top and the end turned to the sun, with a bright rim along the edges turned to
+// it, and the underside is in shade, except that the light thrown up off the snow below pales its
+// bottom edge (as snow blink brightens clouds over snow). Near the sun they're lit from behind:
+// their bodies dim, the rim widens into a silver lining along the edges turned to the sun, and
+// the iridescence, saiun, shows inside it in bands of pastel pink and green along the edge,
+// strongest on the edges turned to the sun. Their thin ends are glassy: lit through, white near
+// the sun, with the sky showing through them. It's cut into flat tones, as the cumulus are: a
+// deep tone, a cool shade, a half-tone, the lit tone and a highlight, with the snow's light and
+// the rim, their borders made ragged by the brush, which runs along the lenses. The far rows sink
+// into the haze. Returns the clouds' layer, which the tilt runs on past the sky's sides
+// (fillSkyOverscan in main.js), or nothing if no lens finds a place.
+//
+// lens: seed; rows, where each row's lenses stand (fractions of the sky's height above its foot),
+// far to near; spread, how far a lens can stand from its row (the same); long, how long a lens is
+// for its height above the foot (fractions of the sky's height); thick, how thick it is for its
+// length; gap, the step from one to the next in a row (lengths); stack, the chance that it's a
+// stack, in the farthest row and in the nearest; plates, how many lenses a stack has at the least
+// and the most; part, the sky between one and the next in a stack (fractions of the bottom one's
+// thickness); clear, how far from the sun the sky is kept clear (radii); lift, how steeply the
+// light comes down at the least (0 level, 1 straight down); front, how much of it comes from in
+// front; round, how rounded the lenses are; tones, where the light turns from deep to shade, shade
+// to half-tone, half-tone to lit and lit to the highlight; snow, where the light off the snow turns
+// the deep tone or the shade to its own (how far the underside faces down); rim, how wide the rim
+// is on the edges turned to the light, and how much wider it is close to the sun on the edges
+// turned to it (units); back, from how near the sun to how far they're backlit (radii); dim, how
+// much the backlight dims their bodies; iris, from how near the sun to how far the iridescence
+// shows (radii), each band's width (units) and its strength; thin, how thin an end is still glassy
+// (a fraction of the lens at its thickest); brush, how far the brush moves the tones' borders; far,
+// how far the farthest row sinks into the haze.
+function skyLens(g, theme, S, w, h, sun) {
+  const C = S.lens, r = rng(C.seed), u = RES;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  // a lens's outline: how thick it is at q (from -1 at its left end to 1 at its right) for its
+  // thickest, and how fast that changes along it
+  const prof = (P, q) => { const k = 1 - q * q; return k > 0 ? Math.pow(k, P.p) * (1 + P.s * q) : 0; };
+  const slope = (P, q) => { const k = Math.max(1e-3, 1 - q * q); return Math.pow(k, P.p - 1) * (P.s * k - 2 * P.p * q * (1 + P.s * q)); };
+  // where a cloud's lenses reach, sampled along each
+  const bounds = (L) => {
+    const B = { x0: Infinity, x1: -Infinity, top: Infinity, bot: -Infinity };
+    for (const P of L) {
+      B.x0 = Math.min(B.x0, P.cx - P.hl); B.x1 = Math.max(B.x1, P.cx + P.hl);
+      for (let j = 1; j < 48; j++) {
+        const f = prof(P, j / 24 - 1);
+        B.top = Math.min(B.top, P.yc - P.tt * f); B.bot = Math.max(B.bot, P.yc + P.tb * f);
+      }
+    }
+    return B;
+  };
+  // The clouds, a row at a time from near to far. Each is a lens, or a stack of them: each lens in
+  // a stack on top of the one below, a sliver of sky between them where they come closest, and
+  // shorter than it, its middle wandering a little. A lens is thicker above its middle than below,
+  // and its ends taper, more sharply for some, one end fuller than the other.
+  const clouds = [], plates = [], NR = C.rows.length, clear = C.clear * sun.r, edge = 0.04 * h;
+  for (let i = NR - 1; i >= 0; i--) {
+    const row = C.rows[i], far = NR > 1 ? 1 - i / (NR - 1) : 0;
+    for (let x; ; ) {
+      const a = row + (r() - 0.5) * C.spread, len = a * h * lerp(C.long[0], C.long[1], r());
+      if (x === undefined) x = -r() * 0.4 * len;
+      if (x + 0.6 * len > w) break;
+      const T = len * lerp(C.thick[0], C.thick[1], r()), cx = x + len / 2;
+      const n = r() < lerp(C.stack[0], C.stack[1], 1 - far) ? Math.round(lerp(C.plates[0], C.plates[1], r())) : 1;
+      const L = [];
+      for (let k = 0, hl = len / 2, dx = 0; k < n; k++) {
+        const th = T * (k ? lerp(0.7, 1, r()) : 1), top = lerp(0.55, 0.7, r());
+        const P = { cx: cx + dx, hl, tt: th * top, tb: th * (1 - top), p: lerp(0.8, 1.3, r()), s: (r() - 0.5) * 0.5, yc: h * (1 - a) };
+        if (k) {
+          const B = L[k - 1];
+          let m = Infinity;
+          for (let j = 0; j <= 48; j++) {
+            const X = P.cx + P.hl * (j / 24 - 1), qb = (X - B.cx) / B.hl;
+            m = Math.min(m, B.yc - B.tt * prof(B, qb) - P.tb * prof(P, j / 24 - 1));
+          }
+          P.yc = m - T * lerp(C.part[0], C.part[1], r());
+        }
+        L.push(P);
+        hl *= lerp(0.6, 0.92, r());
+        dx += (r() - 0.5) * 0.16 * len;
+      }
+      x += len * lerp(C.gap[0], C.gap[1], r());
+      // shrunk toward its bottom if it would reach out of the top of the sky, so it never ends in
+      // a flat cut where the tilt shows past the sky's top
+      let B = bounds(L);
+      if (B.top < edge) {
+        const k = (B.bot - edge) / (B.bot - B.top);
+        if (k < 0.3) continue;
+        for (const P of L) {
+          P.cx = cx + (P.cx - cx) * k; P.yc = B.bot - (B.bot - P.yc) * k;
+          P.hl *= k; P.tt *= k; P.tb *= k;
+        }
+        B = bounds(L);
+      }
+      const sx = Math.max(0, B.x0 - sun.x, sun.x - B.x1), sy = Math.max(0, B.top - sun.y, sun.y - B.bot);
+      if (Math.hypot(sx, sy) < clear) continue;
+      const mx = 0.1 * len, my = 0.4 * T;
+      if (clouds.some((E) => B.x0 - mx < E.B.x1 && B.x1 + mx > E.B.x0 && B.top - my < E.B.bot && B.bot + my > E.B.top)) continue;
+      const t = clouds.length;
+      clouds.push({ B, T, far, cx, cy: (B.top + B.bot) / 2 });
+      for (const P of L) { P.c = t; plates.push(P); }
+    }
+  }
+  const NC = clouds.length, NP = Math.min(plates.length, 32767);
+  if (!NC) return;
+  // Each lens into the buffers, a column at a time: how much of each pixel it covers, smoothing
+  // its edges, and which lens covers most of it.
+  const y1 = Math.min(h, Math.ceil(Math.max(...clouds.map((E) => E.B.bot))) + 1);
+  const N = w * y1, CV = new Float32Array(N), CM = new Float32Array(N), ID = new Int16Array(N).fill(-1);
+  for (let pi = 0; pi < NP; pi++) {
+    const P = plates[pi];
+    const xa = Math.max(0, Math.floor(P.cx - P.hl)), xb = Math.min(w - 1, Math.floor(P.cx + P.hl));
+    for (let px = xa; px <= xb; px++) {
+      const q = (px + 0.5 - P.cx) / P.hl;
+      if (q <= -1 || q >= 1) continue;
+      const f = prof(P, q), yt = P.yc - P.tt * f, yb = P.yc + P.tb * f;
+      const ya = Math.max(0, Math.floor(yt)), ye = Math.min(y1 - 1, Math.floor(yb));
+      for (let py = ya, o = ya * w + px; py <= ye; py++, o += w) {
+        const c = Math.min(py + 1, yb) - Math.max(py, yt);
+        if (c <= 0) continue;
+        CV[o] += c;
+        if (c > CM[o]) { CM[o] = c; ID[o] = pi; }
+      }
+    }
+  }
+  // The tones: white, shaded in the sky's blues turned a little toward violet, as snow is in
+  // shade, with the light off the snow (a pale lavender, brighter than the shade) and the
+  // iridescence's pink and green.
+  const stops = skyStops(theme);
+  const [s0, s1, s2] = theme.sky.map(hex), c1 = hex(theme.sun.c1);
+  const TONES = [
+    mixRgb(s0, [92, 98, 172], 0.4), // deep
+    mixRgb(mixRgb(s0, s1, 0.5), [142, 150, 214], 0.35), // shade
+    mixRgb(s1, [204, 214, 246], 0.45), // half-tone
+    mixRgb(s2, WHITE, 0.2), // lit
+    mixRgb(c1, WHITE, 0.5), // highlight
+  ];
+  TONES.push(mixRgb(TONES[2], [236, 230, 255], 0.55)); // the snow's light
+  TONES.push([255, 178, 214], [176, 236, 204]); // the iridescence
+  const NTONE = TONES.length, SNOW = 5, PINK = 6, GREEN = 7;
+  const [T0, T1, T2, T3] = C.tones, BIG = 1 << 20, salt = 677, Q = C.round;
+  const Lz = C.front, Lc = Math.sqrt(1 - Lz * Lz);
+  // Each cloud's light: from the sun's side, from above by lift at the least. (QX, QY) is the way
+  // to the sun itself, for the backlight's rim.
+  const MX = new Float32Array(NC), MY = new Float32Array(NC), QX = new Float32Array(NC), QY = new Float32Array(NC);
+  clouds.forEach((E, t) => {
+    const dx = sun.x - E.cx, dy = sun.y - E.cy, dl = Math.hypot(dx, dy) || 1;
+    QX[t] = dx / dl; QY[t] = dy / dl;
+    MY[t] = Math.min(QY[t], -C.lift); MX[t] = (dx < 0 ? -1 : 1) * Math.sqrt(1 - MY[t] * MY[t]);
+  });
+  const CR = new Uint8Array(NC * NTONE), CG = new Uint8Array(NC * NTONE), CB = new Uint8Array(NC * NTONE);
+  // The brush on a grid, a point every two units, stretched along the lenses, worked out where
+  // there's cloud and filled in between.
+  const gs = 2 * u, gw = Math.ceil(w / gs) + 2, gh = Math.ceil(y1 / gs) + 2, JIT = new Float32Array(gw * gh).fill(9);
+  const jitRow = (j) => {
+    if (JIT[j * gw] !== 9) return;
+    for (let i = 0, y = ((j * gs) / h) * 80, y2 = ((j * gs) / h) * 190; i < gw; i++) {
+      JIT[j * gw + i] = tnoise(((i * gs) / h) * 24, y, BIG, salt) + 0.5 * tnoise(((i * gs) / h) * 60, y2, BIG, salt + 1);
+    }
+  };
+  const BR = new Float32Array(gw);
+  const [lc, lg] = canvas(w, y1, true);
+  const img = lg.createImageData(w, y1), PX = img.data;
+  const [RIM0, RIM1] = C.rim, [BK0, BK1] = C.back, [IR0, IR1, IW, IK] = C.iris, iw = IW * u;
+  for (let py = 0; py < y1; py++) {
+    let any = false;
+    for (let o = py * w, e = o + w; o < e && !any; o++) any = CV[o] > 0;
+    if (!any) continue;
+    // the haze, toward the sky behind each cloud
+    const sky = skyAt(stops, py + 0.5, h), fy = py + 0.5;
+    for (let t = 0; t < NC; t++) {
+      const k = C.far * clouds[t].far;
+      for (let i = 0; i < NTONE; i++) {
+        const c = TONES[i];
+        CR[t * NTONE + i] = Math.round(c[0] + (sky[0] - c[0]) * k);
+        CG[t * NTONE + i] = Math.round(c[1] + (sky[1] - c[1]) * k);
+        CB[t * NTONE + i] = Math.round(c[2] + (sky[2] - c[2]) * k);
+      }
+    }
+    const gj = py / gs, j0 = Math.floor(gj), tj = gj - j0;
+    jitRow(j0); jitRow(j0 + 1);
+    for (let i = 0, o0 = j0 * gw, o1 = o0 + gw; i < gw; i++) BR[i] = JIT[o0 + i] + (JIT[o1 + i] - JIT[o0 + i]) * tj;
+    for (let px = 0, o = py * w; px < w; px++, o++) {
+      const cv = CV[o], pi = ID[o];
+      if (cv <= 0 || pi < 0) continue;
+      const P = plates[pi], t = P.c, fx = px + 0.5;
+      const q = Math.max(-0.9999, Math.min(0.9999, (fx - P.cx) / P.hl));
+      const f = prof(P, q), sl = slope(P, q) / P.hl, dy = fy - P.yc, up = dy < 0;
+      // the lens's surface here: round across it, from its top edge to its bottom one, and turned
+      // out toward its ends as its outline tapers
+      const half = (up ? P.tt : P.tb) * f, v = half > 1e-6 ? Math.max(-1, Math.min(1, dy / half)) : 0;
+      let nx = -Q * (P.tt + (P.tb - P.tt) * (v + 1) * 0.5) * sl, ny = Q * v, nz = Math.sqrt(1 - v * v);
+      const kn = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+      nx *= kn; ny *= kn; nz *= kn;
+      const gi = px / gs, i0 = gi | 0, br = BR[i0] + (BR[i0 + 1] - BR[i0]) * (gi - i0);
+      // lit from behind near the sun
+      const ds = Math.hypot(fx - sun.x, fy - sun.y) / sun.r, kb = 1 - sstep(BK0, BK1, ds);
+      const l = 0.5 + 0.5 * ((nx * MX[t] + ny * MY[t]) * Lc + nz * Lz) + C.brush * br - C.dim * kb;
+      let tn = l < T0 ? 0 : l < T1 ? 1 : l < T2 ? 2 : l < T3 ? 3 : 4;
+      // the snow's light on the bottom edge, and the thin ends glassy, lit through
+      if (tn < 2 && ny + C.brush * br > C.snow) tn = SNOW;
+      const thin = f + 0.15 * br < C.thin;
+      if (thin) tn = kb > 0.5 ? 4 : Math.max(tn, 3);
+      // how far in from the edge (across it, not straight up or down), and which way the edge faces
+      const es = (up ? P.tt : P.tb) * sl, en = Math.sqrt(1 + es * es), ed = (half - Math.abs(dy)) / en;
+      const ex = -es / en, ey = (up ? -1 : 1) / en;
+      const lit = ex * MX[t] + ey * MY[t], toSun = ex * QX[t] + ey * QY[t];
+      const rim = u * (RIM0 * sstep(0, 0.6, lit) + RIM1 * kb * sstep(-0.5, 0.5, toSun)), e = ed + 0.5 * u * br;
+      if (e < rim) tn = 4;
+      let c = t * NTONE + tn, R = CR[c], G = CG[c], B2 = CB[c];
+      // the iridescence in bands inside the rim, strongest on the edges turned to the sun
+      const ki = (1 - sstep(IR0, IR1, ds)) * (0.4 + 0.6 * sstep(-0.5, 0.5, toSun)) * IK;
+      if (ki > 0 && e >= rim && e < rim + 2 * iw) {
+        c = t * NTONE + (e < rim + iw ? PINK : GREEN);
+        R += (CR[c] - R) * ki; G += (CG[c] - G) * ki; B2 += (CB[c] - B2) * ki;
+      }
+      const p = o * 4;
+      PX[p] = R;
+      PX[p + 1] = G;
+      PX[p + 2] = B2;
+      PX[p + 3] = Math.min(1, cv) * (thin ? 150 : 255);
     }
   }
   lg.putImageData(img, 0, 0);
