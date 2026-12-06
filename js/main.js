@@ -86,6 +86,11 @@ const SINGLE = 0.55;        // a 2-lane road (one lane each way) carries this sh
 const SPACING = 40;         // segments: on a single lane, cars start at least this far apart
 const UNSEEN = 200;         // segments: past this the fog hides a car, so it can be dropped or held back unseen
 const CENTRIFUGAL = 0.26;
+// Drift: the car carries its sideways momentum, and grip takes DRIFT x speed² seconds (speed 1 =
+// MAX) to bring it into line with where it's pointed, so the faster you go, the more it slides.
+const DRIFT = 0.14;
+const SKID_SLIP = 1.4;      // sliding this fast (road units/s) across the way the car points, the tyres squeal...
+const SMOKE_SLIP = 1.8;     // ...and smoke
 const PLAYER_W = PLAYER_WW / ROAD_W;
 const STAGE_BODY = 3300;
 const LEADIN = 200;         // final stage: straight run to the goal
@@ -615,6 +620,7 @@ const findSegment = (z) => segments[clamp(Math.floor(z / SEG), 0, segments.lengt
 let state = 'title'; // title | countdown | playing | paused | timeup | goal | results
 let prevState = 'playing';
 let position = 0, speed = 0, playerX = 0, steerVal = 0;
+let sideV = 0; // sideways speed (road units/s)
 let timeLeft = TIME_START, score = 0, stageIdx = 0, stageTime = 0, totalTime = 0;
 let stageTimes = [];
 let countdown = 0, endTimer = 0, crashTimer = 0, shake = 0, flash = 0;
@@ -630,7 +636,7 @@ let wipeT = 0, invuln = 0, scrapeT = 0, pzPrev = 0;
 function resetRun() {
   resetTrack();
   resetPedals();
-  position = 0; speed = 0; playerX = 0; steerVal = 0;
+  position = 0; speed = 0; playerX = 0; steerVal = 0; sideV = 0;
   timeLeft = TIME_START; score = 0; stageIdx = 0; stageTime = 0; totalTime = 0; stageTimes = [];
   crashTimer = 0; shake = 0; particles = []; bgOff = [0, 0];
   wipeT = 0; invuln = 0;
@@ -1148,7 +1154,7 @@ function update(dt) {
     steer = clamp((laneX(seg, 1, seg.n - 1) - playerX) * 2 + seg.curve * 0.5, -1, 1);
     gas = speed < MAX * 0.6 ? 1 : 0;
     brake = 0;
-    if (position > Math.min(segments.length - DRAW - 50, stages[0].nose - 30) * SEG) { position = 0; playerX = laneX(segments[0], 1, 0); spawnTraffic(); }
+    if (position > Math.min(segments.length - DRAW - 50, stages[0].nose - 30) * SEG) { position = 0; playerX = laneX(segments[0], 1, 0); sideV = 0; spawnTraffic(); }
   } else if (state === 'countdown') {
     countdown -= dt;
     const n = Math.ceil(countdown);
@@ -1178,6 +1184,7 @@ function update(dt) {
     if (crashTimer <= 0) {
       const s0 = findSegment(position + PLAYER_Z);
       playerX = intoRoad(s0, playerX, 0.3);
+      sideV = 0;
     }
   }
   if (wipeT > 0) {
@@ -1190,7 +1197,7 @@ function update(dt) {
 
   const seg = findSegment(position + PLAYER_Z);
   const sp = speed / MAX;
-  const dx = dt * 2 * Math.min(sp, 1.1);
+  const turn = 2 * Math.min(sp, 1.1);
 
   // smooth digital steering
   const rate = steer === 0 ? 10 : 7;
@@ -1198,8 +1205,13 @@ function update(dt) {
 
   const startZ = position;
   position = Math.min(position + speed * dt, (segments.length - DRAW) * SEG);
-  playerX += dx * steerVal * 1.05 * (LANE / 0.7);
-  playerX -= dx * sp * seg.curve * CENTRIFUGAL;
+  // Steering points the car and a bend pushes it outward, but the car keeps its sideways momentum:
+  // the faster you go, the longer it takes to answer the wheel and the further it slides on.
+  const aimV = turn * steerVal * 1.05 * (LANE / 0.7);
+  const wantV = aimV - turn * sp * seg.curve * CENTRIFUGAL;
+  sideV += (wantV - sideV) * (1 - Math.exp(-dt / Math.max(0.001, DRIFT * sp * sp)));
+  playerX += sideV * dt;
+  const slip = Math.abs(sideV - aimV); // how fast it's sliding across the way it points
 
   const accel = MAX * (0.34 - 0.24 * Math.min(sp, 1)) * 2.4;
   // Gas and brake can both be on; the brake always wins, at full strength, whatever the gas.
@@ -1246,6 +1258,7 @@ function update(dt) {
       }
       crashPenalty(null);
       speed = MAX / 10;
+      sideV = 0;
       position = Math.max(0, seg.p1.world.z - PLAYER_Z);
       playerX += (playerX < sx ? -1 : 1) * (s.gf !== undefined ? 0.35 : 0.15);
       break;
@@ -1267,6 +1280,7 @@ function update(dt) {
     if (Math.abs(playerX - seg.sl) < lim) {
       const sd = playerX >= seg.sl ? 1 : -1;
       playerX = seg.sl + sd * lim;
+      if (sideV * sd < 0) sideV = 0;
       scrape(-sd);
     }
   }
@@ -1276,6 +1290,7 @@ function update(dt) {
     if (a < b && playerX > a && playerX < b) {
       const left = playerX < (seg.g0 + seg.g1) / 2;
       playerX = left ? a : b;
+      if (left ? sideV > 0 : sideV < 0) sideV = 0;
       scrape(left ? 1 : -1);
     }
   }
@@ -1302,7 +1317,9 @@ function update(dt) {
       if (relPrev > PLEN * 0.4 && speed > c.speed) { rearEnd(c); break; }
       // side-swipe: bounce apart
       crashPenalty(c);
-      playerX += playerX < c.offset ? -0.06 : 0.06;
+      const away = playerX < c.offset ? -1 : 1;
+      playerX += away * 0.06;
+      if (sideV * away < 0) sideV = 0;
       speed *= 0.9;
       if (scrapeT <= 0) { sound.bump(); scrapeT = 0.3; shake = 4; }
     }
@@ -1311,7 +1328,8 @@ function update(dt) {
   hitCool = Math.max(0, hitCool - dt);
   nearT = Math.max(0, nearT - dt);
 
-  playerX = clamp(playerX, seg.el - 2, seg.er + 2);
+  const xIn = clamp(playerX, seg.el - 2, seg.er + 2);
+  if (xIn !== playerX) { playerX = xIn; sideV = 0; }
   speed = clamp(speed, 0, TOP);
 
   updateCars(dt);
@@ -1330,8 +1348,10 @@ function update(dt) {
   rpm = lerp(rpm, target, dt * 10);
   const audible = state !== 'title';
   sound.engine(rpm, gas, audible);
-  const skidAmt = wipeT > 0 || Math.abs(seg.curve) * s2 > 2.6 || (Math.abs(steerVal) > 0.8 && s2 > 0.85 && Math.abs(seg.curve) > 1.5) ? 1 : 0;
+  // The tyres squeal as the car slides, louder the harder it slides (and through a wipeout).
+  const skidAmt = wipeT > 0 ? 1 : clamp((slip - SKID_SLIP) / SKID_SLIP, 0, 1);
   sound.skid(audible && !offroad ? skidAmt * Math.max(s2, wipeT > 0 ? 0.8 : 0) : 0);
+  if (!offroad && wipeT <= 0 && crashTimer <= 0 && s2 > 0.5 && slip > SMOKE_SLIP) tyreSmoke((slip - SMOKE_SLIP) / 1.2, Math.sign(sideV));
   sound.rumble(audible && edge > 0 ? s2 * (offroad ? 1 : 0.5) : 0);
 
   if (playing) {
@@ -1354,6 +1374,7 @@ function update(dt) {
   // particles
   for (const p of particles) {
     p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.life -= dt;
+    if (p.gr) p.r += p.gr * dt;
   }
   particles = particles.filter((p) => p.life > 0);
   // a touch of shake at the very top end
@@ -1443,6 +1464,7 @@ function wipeout(c) {
   sparks(30);
   smoke(18);
   wipeT = 2.4;
+  sideV = 0;
   if (!c.truck) {
     c.state = 'wreck';
     c.kz = speed * 0.25;
@@ -1459,7 +1481,7 @@ function respawnAfterWipeout() {
   let lane = 0;
   for (let i = 0; i < nSide(seg, 1); i++) if (Math.abs(laneX(seg, 1, i) - playerX) < Math.abs(laneX(seg, 1, lane) - playerX)) lane = i;
   playerX = laneX(seg, 1, lane);
-  steerVal = 0;
+  steerVal = 0; sideV = 0;
   invuln = 2;
   // Clear the road right around the restart point.
   const pz = position + PLAYER_Z;
@@ -1509,6 +1531,17 @@ function spawnDust() {
   const c = T.water && Math.sign(playerX) === T.water.side ? '#e8f4ff' : T.grass[0];
   const side = Math.random() < 0.5 ? -1 : 1;
   particles.push({ x: W / 2 + side * xk * 0.32, y: cy + yk - 4, vx: (Math.random() - 0.5) * 80, vy: -40 - Math.random() * 60, g: 120, life: 0.5, max: 0.5, c, r: 3 + Math.random() * 4 });
+}
+// Tyre smoke: puffs off both rear tyres while the car slides, more the harder it slides (amt, 0-1).
+// They swell and fade, drifting away from the way the car slides (dir), and are drawn over the car.
+const TYRE_SMOKE = ['#f2eff5', '#d9d4e0', '#bdb6c8'];
+function tyreSmoke(amt, dir) {
+  for (const side of [-1, 1]) {
+    if (Math.random() > Math.min(1, amt) * 0.8) continue;
+    particles.push({ x: W / 2 + side * xk * (0.36 + Math.random() * 0.06), y: cy + yk - 4 - Math.random() * 10,
+      vx: side * (30 + Math.random() * 50) - dir * (60 + Math.random() * 60), vy: -30 - Math.random() * 40, g: -20,
+      life: 0.6, max: 0.6, c: TYRE_SMOKE[Math.floor(Math.random() * TYRE_SMOKE.length)], r: 8 + Math.random() * 6, gr: 40, a: 0.7, front: true });
+  }
 }
 function sparks(n, side = 0) {
   for (let i = 0; i < n; i++)
@@ -2231,15 +2264,10 @@ function render() {
   const T = THEMES[pSeg.bl > 0.5 ? pSeg.tb : pSeg.ta];
   if (T.rain) drawRain();
 
-  // particles behind car (dust) and the player car
-  for (const p of particles) {
-    ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
-    ctx.fillStyle = p.c;
-    ctx.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r);
-  }
-  ctx.globalAlpha = 1;
-
+  // particles behind the car (dust), the player car, then those over it (tyre smoke)
+  drawParticles(false);
   drawPlayer(pSeg);
+  drawParticles(true);
 
   if (flash > 0) {
     ctx.fillStyle = `rgba(255,255,255,${flash * 0.5})`;
@@ -2334,6 +2362,16 @@ function drawRain() {
   }
   ctx.stroke();
   if (state !== 'paused' && Math.random() < 0.002) flash = 0.8; // no lightning to freeze on the pause screen
+}
+
+function drawParticles(front) {
+  for (const p of particles) {
+    if (!p.front !== !front) continue;
+    ctx.globalAlpha = clamp(p.life / p.max, 0, 1) * (p.a ?? 1);
+    ctx.fillStyle = p.c;
+    ctx.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r);
+  }
+  ctx.globalAlpha = 1;
 }
 
 function drawPlayer(pSeg) {
