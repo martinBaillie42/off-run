@@ -85,6 +85,7 @@ const WALL = 8;             // segments: ordinary traffic never fills every lane
 const SINGLE = 0.55;        // a 2-lane road (one lane each way) carries this share of the traffic for its lanes
 const SPACING = 40;         // segments: on a single lane, cars start at least this far apart
 const UNSEEN = 200;         // segments: past this the fog hides a car, so it can be dropped or held back unseen
+const WARN = 180;           // segments: an oncoming driver who sees you in their lane this close flashes and honks
 const CENTRIFUGAL = 0.26;
 // Drift: the car carries its sideways momentum, and grip takes DRIFT x speed² seconds (speed 1 =
 // MAX) to bring it into line with where it's pointed, so the faster you go, the more it slides.
@@ -694,6 +695,7 @@ function makeCar(z, dir) {
     z, zp: z, dir, side: dir, lane, home: lane, spr, w: (spr.ww / ROAD_W) * (m.truck ? 1 : CAR_SCALE), truck: !!m.truck,
     len: m.truck ? SEG * 1.6 : SEG * 0.5,
     speed: base, base, offset: laneX(seg, dir, lane), bx: laneB(seg, dir, lane),
+    warn: 0, warnT: 0, hornCD: 0, hornP: 0.92 + Math.random() * 0.16,
     eager: Math.random() < 0.65, cool: 1 + Math.random() * 4, passT: 0, yieldT: Math.random() * 0.3, gaveWay: false,
     state: 'drive', kz: 0, vx: 0, rot: 0, vr: 0, fade: 1, scored: false, hitP: false,
   };
@@ -969,7 +971,33 @@ function updateCars(dt) {
     }
   }
   if (cars.some((c) => c.remove)) cars = cars.filter((c) => !c.remove);
+  warnPlayer(dt, pz);
 }
+
+// Oncoming drivers who find you in their lane flash their headlights and lean on the horn: short
+// double flashes and toots while you're a way off, one long blast when you're close. Only the
+// nearest honks, so a queue of them doesn't drown everything out.
+function warnPlayer(dt, pz) {
+  let near = null, nearD = Infinity;
+  for (const c of cars) {
+    c.hornCD -= dt;
+    const d = (c.z - pz) / SEG;
+    const seen = state === 'playing' && crashTimer <= 0 && c.state === 'drive' && c.dir < 0 && c.fade > 0.5 &&
+      d > 1.5 && d < WARN && Math.abs(c.offset - playerX) < LANE * 0.6;
+    if (seen) {
+      c.warn = 0.6; // keeps it up a moment after you've moved over
+      if (d < nearD) { near = c; nearD = d; }
+    }
+    if (c.warn > 0) { c.warn -= dt; c.warnT += dt; } else c.warnT = 0;
+  }
+  if (near && near.hornCD <= 0) {
+    const dur = nearD < 60 ? 0.8 : 0.22;
+    sound.horn(dur, clamp(1.1 - nearD / WARN, 0.2, 1), near.hornP, near.truck);
+    near.hornCD = dur + (nearD < 60 ? 0.05 : 0.14);
+  }
+}
+// Headlights flashing: two quick flashes, then a pause.
+const flashing = (c) => c.warn > 0 && c.warnT % 0.8 < 0.36 && c.warnT % 0.18 < 0.11;
 
 // ---------------------------------------------------------------------------
 // Input
@@ -2301,7 +2329,42 @@ function drawSegItems(seg, alpha, keep) {
     // copies for when they're far off.
     const ww = c.w * ROAD_W * (c.spr.over || 1);
     drawSprite(mipFor(c.spr, ww * s * xk * RES), ww, s, cx, cyy, -0.5, alpha * c.fade, c.rot);
+    if (c.spr.lamps && flashing(c)) drawHeadlampFlash(c, ww * s * xk, cx, cyy, alpha * c.fade);
   }
+}
+
+// Full beam flashed at you: a white-hot core in each headlamp, a cool bloom round it and a thin
+// lens streak across, in the same light as the traffic's LED glow.
+function drawHeadlampFlash(c, dw, cx, cy, alpha) {
+  if (dw < 4) return;
+  const dh = (dw * c.spr.img.height) / c.spr.img.width, x0 = cx - dw / 2, y0 = cy - dh;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = alpha;
+  for (const [u, v, r] of c.spr.lamps) {
+    // the bloom reads from far off, but doesn't swamp the car's whole front close up
+    const x = x0 + u * dw, y = y0 + v * dh, R = Math.max(2, (r * dw * 2.6) / (1 + dw / 300));
+    const g = ctx.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.18, 'rgba(240,248,255,0.95)');
+    g.addColorStop(0.45, 'rgba(190,222,255,0.45)');
+    g.addColorStop(1, 'rgba(170,210,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - R, y - R, R * 2, R * 2);
+    // the streak: a long, thin ellipse of the same light
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1, 0.07);
+    const L = R * 3.2;
+    const s = ctx.createRadialGradient(0, 0, 0, 0, 0, L);
+    s.addColorStop(0, 'rgba(235,245,255,0.9)');
+    s.addColorStop(0.5, 'rgba(170,210,255,0.3)');
+    s.addColorStop(1, 'rgba(170,210,255,0)');
+    ctx.fillStyle = s;
+    ctx.fillRect(-L, -L, L * 2, L * 2);
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 // In tilt mode, rotate the scene about the player's car opposite to the device roll so the

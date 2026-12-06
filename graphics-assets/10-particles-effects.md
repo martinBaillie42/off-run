@@ -9,6 +9,7 @@
 - [ ] Confetti (finish; `confetti`)
 - [ ] Rain streaks (Storm Coast; `drawRain`)
 - [ ] Lightning / impact screen flash (`flash`)
+- [ ] Oncoming traffic flashing its headlights at you (`drawHeadlampFlash`; lamp positions from `headlit` in art.js), in the traffic's LED glow
 - [ ] Screen shake (`shake`)
 - [ ] Speed lines at top speed (`postFrame`)
 - [ ] Vignette (`postFrame`)

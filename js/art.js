@@ -848,6 +848,16 @@ function plate(g, x, y, w, h) {
   rrect(g, x, y, w, h, 0.8, null, 0.4);
 }
 
+// Where an oncoming vehicle's headlamps are on its sprite, so main.js can flash them: each lamp's
+// centre and half-width as fractions of the sprite's frame (TPAD included), left and mirrored right.
+function headlit(W, H, LAMP, spr) {
+  const xs = LAMP.map((q) => q[0]), ys = LAMP.map((q) => q[1]);
+  const x = (Math.min(...xs) + Math.max(...xs)) / 2, y = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const r = (Math.max(...xs) - Math.min(...xs)) / 2, cw = W + TPAD * 2, ch = H + TPAD;
+  spr.lamps = [x, W - x].map((lx) => [(lx + TPAD) / cw, (y + TPAD) / ch, r / cw]);
+  return spr;
+}
+
 // Renders a vehicle: d.body draws the tyres and shell opaque; an ink silhouette makes the
 // outline, d.shadow goes under everything and d.glow adds the lights' bloom on top.
 function vehicle(W, H, ww, d) {
@@ -1179,7 +1189,7 @@ function drawSedanFront(col) {
   const AMBER = [[6.6, 47.6, 1], [10.6, 46.8, 1], [10.6, 49.8, 1], [6.8, 50.4, 1]];
   const PROJ = [[27.4, 47.0, 1.5], [33.8, 46.9, 1.5]];
   const HORIZON = across(W, [[0, 57.0, 1], [5, 55.0], [20, 54.0], [45, 53.7], [C, 53.6]]);
-  return vehicle(W, H, 800, {
+  return headlit(W, H, LAMP, vehicle(W, H, 800, {
     shadow: (g) => tShadow(g, C, 78.8, 70, 3.2),
     body: (g) => {
       for (const x of [9.6, 110.4]) tTire(g, x, 56.4, 20, 23, 74.4);
@@ -1256,7 +1266,7 @@ function drawSedanFront(col) {
       });
       for (const f of [(q) => q, M]) for (const [x] of f(PROJ)) lensStreak(g, x - 16, x, x + 16, 47, 0.7, 'rgba(255,255,255,0.9)', 'rgba(170,210,255,A)');
     },
-  });
+  }));
 }
 
 // Tall one-box minivan, rear: big tailgate glass under a roof spoiler, tall lamps up the
@@ -1393,7 +1403,7 @@ function drawVanFront(col) {
   const DRL = [[7.8, 63.8], [12.4, 62.6], [26, 62.4], [39.4, 63.0]];
   const AMBER = [[7.4, 65.6, 1], [12.4, 64.8, 1], [12.4, 69.4, 1], [7.6, 70.2, 1]];
   const PROJ = [[24.6, 65.6, 1.7], [32.4, 65.4, 1.7]];
-  return vehicle(W, H, 860, {
+  return headlit(W, H, LAMP, vehicle(W, H, 860, {
     shadow: (g) => tShadow(g, C, 114.4, 69, 3.6),
     body: (g) => {
       for (const x of [12.4, 107.6]) tTire(g, x, 92, 20, 23.4, 110.4);
@@ -1481,7 +1491,7 @@ function drawVanFront(col) {
       });
       for (const f of [(q) => q, M]) for (const [x] of f(PROJ)) lensStreak(g, x - 18, x, x + 18, 65.5, 0.8, 'rgba(255,255,255,0.9)', 'rgba(170,210,255,A)');
     },
-  });
+  }));
 }
 
 // Low mid-engined sports car, rear: flying buttresses either side of a louvred engine cover,
@@ -1631,7 +1641,7 @@ function drawSportFront(col) {
   const PROJ = [[17.4, 31.9, 1.1], [22.4, 32.0, 1.1], [27.4, 32.3, 1.1]];
   const SIDE = [[4.6, 38.4, 1], [12, 36.8], [30.4, 37.4], [36.4, 40.4, 1], [34.6, 48.4, 1], [8.4, 48.0, 1]];
   const CENTRE = [[41.6, 40.8, 1], [98.4, 40.8, 1], [96.4, 48.6, 1], [43.6, 48.6, 1]];
-  return vehicle(W, H, 820, {
+  return headlit(W, H, LAMP, vehicle(W, H, 820, {
     shadow: (g) => tShadow(g, C, 63.2, 69, 2.8),
     body: (g) => {
       for (const x of [7, 109]) tTire(g, x, 43.4, 24, 20, 59.4);
@@ -1710,7 +1720,7 @@ function drawSportFront(col) {
       });
       for (const f of [(q) => q, M]) for (const [x] of f(PROJ.slice(1, 2))) lensStreak(g, x - 16, x, x + 16, 32, 0.7, 'rgba(255,255,255,0.9)', 'rgba(170,210,255,A)');
     },
-  });
+  }));
 }
 
 // All-terrain tyre: chunkier tread blocks than tTire.
@@ -1866,7 +1876,7 @@ function drawPickupFront(col) {
   const GRILLE = [[30.4, 47.2, 1], [109.6, 47.2, 1], [109.6, 66.2, 1], [30.4, 66.2, 1]];
   const GIN = [[33.6, 50.2, 1], [106.4, 50.2, 1], [106.4, 63.4, 1], [33.6, 63.4, 1]];
   const CABLAMPS = [58.4, 70, 81.6];
-  return vehicle(W, H, 860, {
+  return headlit(W, H, LAMP, vehicle(W, H, 860, {
     shadow: (g) => tShadow(g, C, 88.6, 69, 3.4),
     body: (g) => {
       for (const x of [10, 108]) atTire(g, x, 63, 22, 26.6, 85);
@@ -1969,7 +1979,7 @@ function drawPickupFront(col) {
       });
       for (const f of [(q) => q, M]) for (const [x] of f(PROJ)) lensStreak(g, x - 16, x, x + 16, 53, 0.8, 'rgba(255,255,255,0.9)', 'rgba(170,210,255,A)');
     },
-  });
+  }));
 }
 
 // Red and white reflective tape in blocks along a bar (x0..x1 or, if vertical, y0..y1).
@@ -2145,7 +2155,7 @@ function drawTruckFront(col) {
   const VISOR = [[24, 39.4, 1], [146, 39.4, 1], [144.6, 45.4, 1], [25.4, 45.4, 1]];
   const AMBERS = [61, 73, 85, 97, 109];
   const CORNERS = [10.6, 159.4]; // amber marker lamps on the trailer's front corners
-  return vehicle(W, H, 1050, {
+  return headlit(W, H, LAMP, vehicle(W, H, 1050, {
     shadow: (g) => tShadow(g, C, 155.8, 84, 4.2),
     body: (g) => {
       // the trailer's front wall: white panel between corner posts, the front sill at the bottom
@@ -2304,7 +2314,7 @@ function drawTruckFront(col) {
       });
       for (const f of [(q) => q, M]) for (const [x] of f(PROJ)) lensStreak(g, x - 20, x, x + 20, 106.6, 1.0, 'rgba(255,255,255,0.9)', 'rgba(170,210,255,A)');
     },
-  });
+  }));
 }
 
 // Each model: { rear, front, truck }. Rear sprites are for traffic going your way,

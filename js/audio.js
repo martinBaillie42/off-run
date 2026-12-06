@@ -222,6 +222,31 @@ export class AudioSys {
   beep(hi) {
     this.tone(hi ? 1320 : 660, hi ? 0.5 : 0.18, 'square', 0.12);
   }
+  // A car horn: two reedy notes a third apart, with a quick attack and a short tail. A lorry's
+  // air horn sits lower and brassier. vol 0..1 (fades with distance), pitch ~1 varies per car.
+  horn(dur, vol, pitch = 1, truck = false) {
+    if (!this.ctx || vol <= 0.01) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = (truck ? 700 : 1400) * pitch;
+    f.Q.value = 0.9;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.22 * vol, t + 0.02);
+    g.gain.setValueAtTime(0.22 * vol, t + dur);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.08);
+    f.connect(g);
+    g.connect(this.sfxGain);
+    for (const n of truck ? [185, 233, 277] : [415, 523]) {
+      const o = ctx.createOscillator();
+      o.type = truck ? 'sawtooth' : 'square';
+      o.frequency.value = n * pitch;
+      o.connect(f);
+      o.start(t);
+      o.stop(t + dur + 0.1);
+    }
+  }
   tick() {
     this.tone(1000, 0.06, 'square', 0.06);
   }
