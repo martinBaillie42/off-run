@@ -94,7 +94,7 @@ export const THEMES = [
     far: { style: 'hills', color: '#8fae6a', cover: 0.6 }, near: { style: 'hills', color: '#c9a64a', cover: 0.1, crowns: ['#5f9440'] },
     grass: ['#e2be55', '#d8b24a'], road: ['#62626a', '#5b5b63'], verge: ['#b39a62', '#ab935c'], lane: '#ffffff',
     objects: [['wheat', 5], ['tree:#5a9e3a', 1], ['windmill', 0.6]], density: 0.55 },
-  { name: 'CRYSTAL LAKE', sky: ['#4a6fd6', '#9ab8f2', '#e1ecff'], sun: { c1: '#ffffff', c2: '#f0f6ff', r: 0.08 },
+  { name: 'CRYSTAL LAKE', sky: ['#4a6fd6', '#9ab8f2', '#e1ecff'], sun: { c1: '#ffffff', c2: '#f0f6ff', r: 0.08 }, skyStyle: 'lake',
     far: { style: 'peaks', color: '#6680b8', snow: '#ffffff', snowline: 0.34 }, near: { style: 'forest', color: '#2a5a3c' },
     grass: ['#3f8f4a', '#378342'], water: { side: 1, c: ['#2f7fd0', '#2a73c0'] }, road: ['#5a5d66', '#53565f'],
     verge: ['#878a86', '#80837f'], lane: '#ffffff', objects: [['pine', 5], ['rock:mossy', 2]], density: 0.6 },
@@ -8126,6 +8126,12 @@ export function drawSky(theme, w, h) {
 // over the range, their bases hidden behind the peaks and their round tops brilliant white,
 // shaded in the sky's blue (skyHeaps, with the cool palette). The sky overhead is left clear.
 //
+// The lake, over Crystal Lake: the alpine's sky on a still, clear day. Crystal Lake's peaks are
+// snowier than Pine Ridge's, and the alpine's towers, their bases hidden behind the peaks, would
+// run together with the snow. So the cumulus float higher, their flat bases clear of all but the
+// highest peaks, with blue sky between them and the snow, and they're a little smaller and farther
+// apart. The far ones sink less into the haze, as the air over the lake is clear.
+//
 // Each style: grad, the gradient's stops top to bottom ([where, as a fraction of the sky's
 // height; colour, a recipe for skyStops]); sun, where its centre is (fractions of the width
 // across, the middle if not given, and of the height from the top) and its radius (a fraction of
@@ -8162,6 +8168,13 @@ const SKIES = {
     glow: { k: 0.75, rx: 0.8, ry: 0.7 },
     heaps: { seed: 23, palette: 'cool', narrow: 0.8, rows: [0.27, 0.31], tall: [1.2, 1.6], wide: [1.2, 1.7], gap: [1.4, 2.4], fall: [0.5, 0.9], cap: 0.5, half: [0.4, 0.5], lump: 0.17, clear: 4.2, front: 0.4, soft: 0.6, mass: 0.5, reach: 0.4, tones: [0.2, 0.36, 0.52, 0.82], brush: 0.05, far: 0.35, haze: 0.5 },
   },
+  lake: {
+    grad: [[0, 'zenith'], [0.22, 's0'], [0.5, 's1'], [0.74, 'pale'], [1, 's2']],
+    sun: { x: 0.16, y: 0.17, r: 0.06, rw: 0.045 },
+    disc: 0.15, bloom: 6, glare: 1,
+    glow: { k: 0.75, rx: 0.8, ry: 0.7 },
+    heaps: { seed: 59, palette: 'cool', narrow: 0.8, rows: [0.42, 0.48], tall: [0.7, 0.95], wide: [1.2, 1.7], gap: [1.8, 3], fall: [0.5, 0.9], cap: 0.5, half: [0.4, 0.5], lump: 0.17, clear: 4.2, front: 0.4, soft: 0.6, mass: 0.5, reach: 0.4, tones: [0.2, 0.36, 0.52, 0.82], brush: 0.05, far: 0.2, haze: 0.5 },
+  },
 };
 
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -8177,7 +8190,8 @@ function skyStops(theme) {
     s0, s1, s2, s01: mixRgb(s0, s1, 0.45), magenta: mixRgb(s1, c2, 0.55), coral: mixRgb(c2, s2, 0.55),
     // the desert's: the sky overhead deepened toward burnt orange, and the haze of dust low down
     ember: mixRgb(s0, [150, 40, 10], 0.18), amber: mixRgb(s0, s1, 0.5), dust: mixRgb(s1, s2, 0.55),
-    // the alpine's: the sky overhead deepened toward ultramarine, and the pale band low down
+    // the alpine's and the lake's: the sky overhead deepened toward ultramarine, and the pale band
+    // low down
     zenith: mixRgb(s0, [22, 48, 140], 0.35), pale: mixRgb(s1, s2, 0.5),
   };
   return S.grad.map(([t, k]) => [t, named[k]]);
@@ -8538,17 +8552,18 @@ function paintClouds(g, theme, S, w, h, sun, y1, { ux, gw, gh, den, lit, jit, ci
 // They float at one height, so in perspective the near ones stand higher in the sky and bigger, and
 // the far ones lower and smaller, down behind the mesas or the peaks. Each cloud is a heap of
 // rounded domes on a flat base: the biggest a little off its middle and lower ones stepping down to
-// either side. The desert's are much wider than they're tall. The alpine's tower: their tallest
-// domes are narrower, their round tops on taller feet, and the lower ones mounds. Each dome is
-// filled with lumps, and smaller lumps bulge out of its outline, most of all toward the top. Each
-// lump is a sphere, and each pixel shows the nearest. The sun lights them from where it stands in
-// the sky, a little from in front so the faces turned toward it are lit, and each lump is shaded
-// partly as a ball and partly as part of its dome and its cloud, so the cloud reads as one rounded
-// mass. Lumps cast short shadows on those beside and below them, and the light falls off toward the
-// base, which is in shade. It's cut into flat tones: a deep tone at the base, a cool shade, a warm
-// half-tone lit by the sky, the lit tone and a pale highlight on the faces turned to the sun, their
-// borders made ragged by the brush. A blue sky's clouds (the cool palette) are white instead,
-// shaded in the sky's blue. The far clouds sink into the haze. The sky is left open below the sun.
+// either side. The desert's are much wider than they're tall. The alpine's and the lake's tower:
+// their tallest domes are narrower, their round tops on taller feet, and the lower ones mounds.
+// Each dome is filled with lumps, and smaller lumps bulge out of its outline, most of all toward
+// the top. Each lump is a sphere, and each pixel shows the nearest. The sun lights them from where
+// it stands in the sky, a little from in front so the faces turned toward it are lit, and each lump
+// is shaded partly as a ball and partly as part of its dome and its cloud, so the cloud reads as
+// one rounded mass. Lumps cast short shadows on those beside and below them, and the light falls
+// off toward the base, which is in shade. It's cut into flat tones: a deep tone at the base, a cool
+// shade, a warm half-tone lit by the sky, the lit tone and a pale highlight on the faces turned to
+// the sun, their borders made ragged by the brush. A blue sky's clouds (the cool palette) are white
+// instead, shaded in the sky's blue. The far clouds sink into the haze. The sky is left open below
+// the sun.
 // Returns the clouds' layer, which the tilt runs on past the sky's sides (fillSkyOverscan in
 // main.js).
 //
@@ -8574,8 +8589,8 @@ function skyHeaps(g, theme, S, w, h, sun) {
   // out, as the two would stack up like a tower. Each is kept clear of the sun: its top is lowered
   // a little until it is, or it's left out, leaving the sky open below the sun. In a sky stood on
   // end they're sized for part of its width instead of its height: half, so a few still fit across
-  // it, unless the style takes more (the alpine's, to tower over peaks sized for the screen's
-  // height).
+  // it, unless the style takes more (the alpine's and the lake's, to stand over peaks sized for the
+  // screen's height).
   const heaps = [], clear = Hp.clear * sun.r, NR = Hp.rows.length, hs = Math.min(h, (Hp.narrow ?? 0.5) * w);
   const place = (x, yb, tall, wide, far) => {
     const dx = Math.max(0, Math.abs(x - sun.x) - wide * 0.45);
