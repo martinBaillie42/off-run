@@ -9180,7 +9180,7 @@ function skyHeaps(g, theme, S, w, h, sun) {
 // as long as the one below but a little to one side or the other of it, shifted along the way the
 // wind blows, the top one often shorter and thinner. Each end of a layer is either drawn out into a
 // long tip or left fuller, the end downwind more often drawn out, so the ends stick out of the pile
-// unevenly, as they do in the photographs (style-references.md). A cloud that would reach out of
+// unevenly, as they do in the photographs (style-sources.md). A cloud that would reach out of
 // the top of the sky is shrunk toward its foot, and one that would come near the sun or crowd
 // another is left out.
 //
