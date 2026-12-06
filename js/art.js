@@ -8167,13 +8167,12 @@ export function drawSky(theme, w, h) {
 // around it reaches (radii); glare, how strongly a white glare blurs its edge; stripes, the first
 // gap through the sun (a fraction of the radius from its centre, up negative), the step between
 // gaps, the first gap's width and how much wider each is than the last; glow, its colour's
-// strength by the sun and its reach across and up (fractions of the height, or with narrow, of that
-// fraction of the width if it's less, so a sky stood on end isn't all glow); deck, the clouds (see
-// skyClouds); cirrus, the streaks, if any: from how far up the sky (a fraction of the height above
-// the horizon), how much of the sky they cover and how strong they are; stars, how many to 10,000
-// square units of the darkest part of the sky; star, where the brightest is (fractions of the width
-// across and the height down; the evening star's place, up to the side of the sun, if not given);
-// heaps, the cumulus (see skyHeaps).
+// strength by the sun and its reach across and up (fractions of the height); deck, the clouds
+// (see skyClouds); cirrus, the streaks, if any: from how far up the sky (a fraction of the height
+// above the horizon), how much of the sky they cover and how strong they are; stars, how many to
+// 10,000 square units of the darkest part of the sky; star, where the brightest is (fractions of
+// the width across and the height down; the evening star's place, up to the side of the sun, if
+// not given); heaps, the cumulus (see skyHeaps).
 const SKIES = {
   sunset: {
     grad: [[0, 's0'], [0.16, 's01'], [0.31, 's1'], [0.43, 'magenta'], [0.54, 'coral'], [0.68, 's2'], [1, 's2']],
@@ -8209,8 +8208,8 @@ const SKIES = {
     grad: [[0, 'zenith'], [0.24, 's0'], [0.52, 's1'], [0.76, 'pale'], [1, 's2']],
     sun: { x: 0.2, y: 0.16, r: 0.065, rw: 0.05 },
     disc: 0.1, bloom: 7, glare: 1,
-    glow: { k: 0.85, rx: 1.1, ry: 0.8, narrow: 0.6 },
-    heaps: { seed: 41, palette: 'cool', warm: 0.3, sea: { tint: 0.45, up: 0.35, at: 0.45 }, narrow: 0.7, rows: [0.1, 0.13, 0.16, 0.2, 0.25, 0.32], spread: 0.2, tall: [0.45, 0.75], wide: [1.7, 2.8], gap: [1.3, 2.4], fall: [0.4, 0.7], lump: 0.24, clear: 4.2, front: 0.42, soft: 0.6, mass: 0.5, reach: 0.4, tones: [0.2, 0.36, 0.52, 0.82], brush: 0.05, far: 0.45, haze: 0.5 },
+    glow: { k: 0.85, rx: 1.1, ry: 0.8 },
+    heaps: { seed: 41, palette: 'cool', warm: 0.3, sea: { tint: 0.45, up: 0.35, at: 0.45 }, rows: [0.1, 0.13, 0.16, 0.2, 0.25, 0.32], spread: 0.2, tall: [0.45, 0.75], wide: [1.7, 2.8], gap: [1.3, 2.4], fall: [0.4, 0.7], lump: 0.24, clear: 4.2, front: 0.42, soft: 0.6, mass: 0.5, reach: 0.4, tones: [0.2, 0.36, 0.52, 0.82], brush: 0.05, far: 0.45, haze: 0.5 },
   },
   city: {
     grad: [[0, 'ink'], [0.4, 's1'], [0.62, 's12'], [0.8, 's2'], [0.93, 'dome'], [1, 'domeHot']],
@@ -8275,9 +8274,8 @@ export function skyBase(g, theme, w, h, x0 = 0, y0 = 0, x1 = w) {
   const S = SKIES[theme.skyStyle];
   if (!S) return;
   // the glow around the sun, widest along the horizon: gold by the sun, through the sun's pink
-  // to nothing; sized for the sky's height, or for part of its width if the style says so and
-  // that's less
-  const { x, y } = sunPlace(theme, w, h), G = S.glow, gs = G.narrow ? Math.min(h, G.narrow * w) : h, rx = G.rx * gs, ry = G.ry * gs;
+  // to nothing
+  const { x, y } = sunPlace(theme, w, h), G = S.glow, rx = G.rx * h, ry = G.ry * h;
   const gl = g.createRadialGradient(0, 0, 0, 0, 0, 1);
   if (S.moon) {
     // the moon's: its pale lavender by it, through the blue of moonlight to nothing
