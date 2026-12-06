@@ -2531,7 +2531,7 @@ function resize() {
   const portrait = H > W;
   xk = Math.min(0.667 * H, 0.62 * W);
   yk = xk * 0.75;
-  cy = H - yk - (portrait ? H * 0.2 : 0);
+  cy = H - yk;
   ctx.imageSmoothingEnabled = true;
   skyCache.clear();
   document.body.classList.toggle('portrait', portrait);
