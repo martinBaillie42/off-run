@@ -37,6 +37,7 @@
       </div>
     </div>
     <button id="pauseBtn" aria-label="Pause">❚❚</button>
+    <button id="minimap" aria-label="Route map (pauses the game)"></button>
     <div id="fork" class="hidden"><span id="forkL"></span><span id="forkR"></span></div>
     <div id="msg"></div>
   </div>
@@ -76,6 +77,7 @@
       <div class="row">
         <button id="optMusic" class="chip">MUSIC</button>
         <button id="optSfx" class="chip">SOUND FX</button>
+        <button id="optMap" class="chip">ROUTE MAP</button>
       </div>
       <div class="row">
         <button id="optPedals" class="chip">PEDALS (TEST)</button>
@@ -94,14 +96,27 @@
   <div id="pause" class="screen hidden">
     <div class="panel">
       <h2>PAUSED</h2>
-      <div id="pauseMap" class="map"></div>
-      <button id="pResume" class="big-btn">RESUME</button>
-      <div class="row">
-        <button id="pRestart" class="chip">RESTART</button>
-        <button id="pMusic" class="chip">MUSIC</button>
-        <button id="pQuit" class="chip">QUIT</button>
+      <div class="pause-body">
+        <div id="pauseMap" class="map"></div>
+        <div class="pause-menu">
+          <button id="pResume" class="big-btn">RESUME</button>
+          <div class="row">
+            <button id="pRestart" class="chip">RESTART</button>
+            <button id="pMusic" class="chip">MUSIC</button>
+            <button id="pQuit" class="chip">QUIT</button>
+          </div>
+          <div class="build"></div>
+        </div>
       </div>
-      <div class="build"></div>
+    </div>
+  </div>
+
+  <div id="mapScreen" class="screen hidden">
+    <div class="panel">
+      <h2>ROUTE MAP</h2>
+      <div id="titleMap" class="map"></div>
+      <div class="hint">Every stage ends at a fork: keep LEFT to stay in this column, or go RIGHT for tougher roads.</div>
+      <button id="mBack" class="big-btn">BACK</button>
     </div>
   </div>
 
@@ -112,10 +127,12 @@
       <div id="resBest" class="best"></div>
       <div class="res-body">
         <div id="resMap" class="map"></div>
-        <div id="resTimes" class="times"></div>
+        <div class="res-side">
+          <div id="resTimes" class="times"></div>
+          <button id="rAgain" class="big-btn">PLAY AGAIN</button>
+          <div class="row"><button id="rTitle" class="chip">TITLE</button></div>
+        </div>
       </div>
-      <button id="rAgain" class="big-btn">PLAY AGAIN</button>
-      <div class="row"><button id="rTitle" class="chip">TITLE</button></div>
     </div>
   </div>
 

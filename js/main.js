@@ -2590,7 +2590,7 @@ function updateHud() {
   setText(hud.gear, 'gear', speed < 5 && state !== 'playing' ? 'N' : String(gear));
   hud.rev.style.transform = `scaleX(${clamp(rpm, 0, 1).toFixed(3)})`;
   // fork hint
-  let showFork = false;
+  let showFork = false, forkSide = null;
   if (st && state === 'playing' && !st.decided && st.row < PYRAMID.length - 1) {
     const pz = (position + PLAYER_Z) / SEG;
     if (pz > st.cp - st.leadin - 120) {
@@ -2600,9 +2600,11 @@ function updateHud() {
       setText(hud.forkR, 'fr', THEMES[PYRAMID[st.row + 1][st.col + 1]].name + ' ▶');
       hud.forkL.classList.toggle('sel', !right);
       hud.forkR.classList.toggle('sel', right);
+      forkSide = right;
     }
   }
   hud.fork.classList.toggle('hidden', !showFork);
+  if (st) updateMinimap(forkSide);
 }
 
 let msgTimer = 0;
@@ -2620,23 +2622,90 @@ function showScreen(id) {
   for (const s of document.querySelectorAll('.screen')) s.classList.toggle('hidden', s.id !== id);
 }
 
-function renderRouteMap(el) {
-  el.innerHTML = '';
+// Which pyramid nodes the run has been through, is on, and can still reach. The next stage is
+// fixed once you pass the nose of the fork, so from then on only that one is still reachable.
+function routeState() {
   const path = stages.slice(0, stageIdx + 1);
-  PYRAMID.forEach((row, ri) => {
-    const r = document.createElement('div');
-    r.className = 'map-row';
-    row.forEach((theme, ci) => {
-      const d = document.createElement('div');
-      d.className = 'map-node';
-      const on = path.some((s) => s.row === ri && s.col === ci);
-      if (on) d.classList.add('on');
-      d.title = THEMES[theme].name;
-      d.style.setProperty('--c', THEMES[theme].sky[2]);
-      r.appendChild(d);
+  const cur = path[path.length - 1];
+  const chosen = stages[stageIdx + 1];
+  const done = (r, c) => path.some((s) => s.row === r && s.col === c);
+  const reach = (r, c) => {
+    if (r <= cur.row) return false;
+    const [r0, c0] = chosen ? [chosen.row, chosen.col] : [cur.row, cur.col];
+    if (chosen && r === chosen.row) return c === c0;
+    return c >= c0 && c <= c0 + (r - r0);
+  };
+  return { path, cur, chosen, done, reach };
+}
+
+// The full route map (pause, results and title screens): the pyramid of stages, each one a little
+// plate painted with its region's sky and ground and named, joined by the roads between them.
+// Your route so far is lit, the stage you're on is marked, and stages you can no longer reach fade.
+function renderRouteMap(el) {
+  const { path, cur, chosen, done, reach } = routeState();
+  const nodeState = (r, c) => (r === cur.row && c === cur.col ? 'cur' : done(r, c) ? 'done' : reach(r, c) ? (r === cur.row + 1 ? 'next' : 'reach') : 'off');
+  const rows = PYRAMID.length;
+  let lines = '';
+  let nodes = '';
+  let labels = '';
+  PYRAMID.forEach((row, r) => {
+    labels += `<div class="map-lbl">${r + 1}</div>`;
+    row.forEach((theme, c) => {
+      const T = THEMES[theme];
+      const st = nodeState(r, c);
+      const x = c - r / 2;
+      nodes += `<div class="map-node ${st}" style="left:calc(50% + ${x} * var(--cw));top:calc(${r} * var(--rh));--s0:${T.sky[0]};--s1:${T.sky[1]};--s2:${T.sky[2]};--g:${T.grass[0]}"><span>${T.name}</span></div>`;
+      if (r < rows - 1) {
+        for (const d of [0, 1]) {
+          const r2 = r + 1, c2 = c + d;
+          const took = path.some((s, i) => i > 0 && s.row === r2 && s.col === c2 && path[i - 1].col === c);
+          const to = nodeState(r2, c2);
+          let k = 'off';
+          if (took) k = 'took';
+          else if (st === 'cur' && (to === 'next')) k = 'next';
+          else if ((st === 'reach' || st === 'next' || (st === 'cur' && chosen)) && (to === 'reach' || to === 'next')) k = 'reach';
+          if (st === 'next' && chosen && to === 'reach') k = 'reach';
+          lines += `<line class="${k}" x1="${x}" y1="${r + 0.5}" x2="${c2 - r2 / 2}" y2="${r2 + 0.5}"/>`;
+        }
+      }
     });
-    el.appendChild(r);
   });
+  el.innerHTML = `<div class="map-lbls">${labels}</div><div class="map-tree" style="--rows:${rows}">`
+    + `<svg viewBox="${-rows / 2} 0 ${rows} ${rows}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${nodes}</div>`;
+}
+
+// The mini map, top left while you drive: the stage you're on and where its fork leads. It lights
+// the branch you're lined up for as the fork comes up, and keeps only the one you took after it.
+// Tap it to pause and see the full map.
+const minimap = { el: $('minimap'), key: '' };
+function updateMinimap(right) {
+  const { cur, chosen } = routeState();
+  const final = cur.row === PYRAMID.length - 1;
+  const key = `${cur.row},${cur.col},${chosen ? chosen.col : '-'}`;
+  if (minimap.key !== key) {
+    minimap.key = key;
+    const plate = (theme, cls, tag) => {
+      const T = THEMES[theme];
+      return `<div class="mm-node ${cls}" style="--s0:${T.sky[0]};--s1:${T.sky[1]};--s2:${T.sky[2]};--g:${T.grass[0]}">${tag ? `<b>${tag}</b>` : ''}<span>${T.name}</span></div>`;
+    };
+    let next;
+    if (final) next = '<div class="mm-node goal"><span>GOAL</span></div>';
+    else {
+      const nr = PYRAMID[cur.row + 1];
+      const st = (c) => (!chosen ? '' : chosen.col === c ? 'took' : 'off');
+      next = plate(nr[cur.col], `mm-l ${st(cur.col)}`, 'L') + plate(nr[cur.col + 1], `mm-r ${st(cur.col + 1)}`, 'R');
+    }
+    minimap.el.innerHTML = `<div class="mm-lbl">STAGE ${cur.row + 1}<i>MAP</i></div>${plate(cur.theme, 'cur')}<div class="mm-next">${next}</div>`;
+    minimap.l = minimap.el.querySelector('.mm-l');
+    minimap.r = minimap.el.querySelector('.mm-r');
+    minimap.side = null;
+  }
+  const side = chosen || right === null ? null : right ? 'r' : 'l';
+  if (minimap.side !== side && minimap.l) {
+    minimap.side = side;
+    minimap.l.classList.toggle('sel', side === 'l');
+    minimap.r.classList.toggle('sel', side === 'r');
+  }
 }
 
 // Keep the screen awake (tilt steering means long stretches with no touches).
@@ -2712,6 +2781,12 @@ function togglePause() {
   }
 }
 
+// The full map from the title screen, for a look at the route before you start.
+function showMapScreen() {
+  renderRouteMap($('titleMap'));
+  showScreen('mapScreen');
+}
+
 function toTitle() {
   state = 'title';
   resetRun();
@@ -2770,6 +2845,9 @@ function bindUI() {
     syncSettingsUI();
   });
   on('pauseBtn', togglePause);
+  on('minimap', () => { if (state !== 'paused') togglePause(); });
+  on('optMap', showMapScreen);
+  on('mBack', () => showScreen('title'));
   on('pResume', togglePause);
   on('pRestart', startGame);
   on('pMusic', () => setMusic(!settings.music));
