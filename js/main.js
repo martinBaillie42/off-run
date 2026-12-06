@@ -82,6 +82,9 @@ const SHOULDER_LIMIT = MAX * 0.82;
 const SHOULDER_DECEL = MAX / 5;
 const FAST_LANE = MAX * 0.55; // only drivers at least this quick settle in the fast (innermost) lane
 const WALL = 8;             // segments: ordinary traffic never fills every lane within this distance
+const SINGLE = 0.55;        // a 2-lane road (one lane each way) carries this share of the traffic for its lanes
+const SPACING = 40;         // segments: on a single lane, cars start at least this far apart
+const UNSEEN = 200;         // segments: past this the fog hides a car, so it can be dropped or held back unseen
 const CENTRIFUGAL = 0.26;
 const PLAYER_W = PLAYER_WW / ROAD_W;
 const STAGE_BODY = 3300;
@@ -639,12 +642,16 @@ function resetRun() {
 // ---------------------------------------------------------------------------
 // Traffic
 // ---------------------------------------------------------------------------
-// Traffic scales with the number of lanes, so a 2-lane road isn't as packed as a freeway.
+// Traffic scales with the number of lanes, so a 2-lane road isn't as packed as a freeway. With
+// only one lane each way it's lighter still: there's nowhere to go round a car but the oncoming lane.
 function trafficCount() {
   const st = stages[stageIdx] || stages[0];
   const seg = findSegment(position + PLAYER_Z + 150 * SEG);
-  return Math.round(((3 + st.diff * 3) * (2 * seg.n + seg.nx) + 2) * 0.85);
+  const k = seg.n + seg.nx === 1 ? SINGLE : 1;
+  return Math.round(((3 + st.diff * 3) * (2 * seg.n + seg.nx) + 2) * 0.85 * k);
 }
+// Is (side) of this segment a single lane, so cars on it can only queue?
+const single = (seg, side) => nSide(seg, side) === 1;
 
 function makeCar(z, dir) {
   const models = carModels();
@@ -653,7 +660,7 @@ function makeCar(z, dir) {
   // Lorries and slow cars keep right (the outer lanes); quicker cars spread across, but only the
   // quickest drive in the fast lane (the innermost), so dawdlers don't hold everyone up there.
   const slow = m.truck || Math.random() < 0.35;
-  const base = MAX * (m.truck ? 0.28 + Math.random() * 0.1 : slow ? 0.33 + Math.random() * 0.1 : 0.42 + Math.random() * 0.22);
+  let base = MAX * (m.truck ? 0.28 + Math.random() * 0.1 : slow ? 0.33 + Math.random() * 0.1 : 0.42 + Math.random() * 0.22);
   // Find a spot that's free and doesn't fill every lane; failing that, try further up the road.
   let seg = findSegment(z), lane = 0;
   for (let k = 0; k < 6 && z < (segments.length - 20) * SEG; k++, z += 2 * WALL * SEG) {
@@ -668,6 +675,13 @@ function makeCar(z, dir) {
     const ok = opts.find((l) => spotFree(seg, dir, l, z));
     lane = ok ?? opts[0];
     if (ok !== undefined) break;
+  }
+  // On a single lane, start no quicker than the next car ahead, so it doesn't catch up and queue.
+  if (single(seg, dir)) {
+    for (const o of cars) {
+      const d = ((o.z - z) * dir) / SEG;
+      if (o.state === 'drive' && o.dir === dir && o.side === dir && d > 0 && d < 150) base = Math.min(base, o.base);
+    }
   }
   const spr = dir > 0 ? m.rear : m.front;
   return {
@@ -720,11 +734,12 @@ function wallWith(seg, side, lane, z, self, settledOnly) {
   return all;
 }
 
-// A spawn spot: nobody right there, and it leaves at least one lane open.
+// A spawn spot: nobody right there (on a single lane, nobody for a good way), and it leaves at
+// least one lane open.
 function spotFree(seg, side, lane, z) {
-  const x = laneX(seg, side, lane);
+  const x = laneX(seg, side, lane), gap = (single(seg, side) ? SPACING : 4) * SEG;
   for (const o of cars) {
-    if (o.state === 'drive' && Math.abs(o.offset - x) < 0.6 && Math.abs(o.z - z) < 4 * SEG) return false;
+    if (o.state === 'drive' && Math.abs(o.offset - x) < 0.6 && Math.abs(o.z - z) < gap) return false;
   }
   return !wallWith(seg, side, lane, z);
 }
@@ -843,6 +858,7 @@ function updateCars(dt) {
   const trackEnd = segments.length * SEG;
   const want = trafficCount();
   while (cars.length < want) cars.push(makeCar(pz + (DRAW - 10 + Math.random() * 100) * SEG));
+  let extra = cars.length - want;
   // Squeezing between two cars in adjacent lanes: both drivers flinch and ease outward a little.
   for (const c of cars) c.flinch = 0;
   const close = cars.filter((c) => c.state === 'drive' && c.z - pz > -SEG && c.z - pz < 14 * SEG);
@@ -894,6 +910,10 @@ function updateCars(dt) {
         }
         if ((c.yieldT -= dt) <= 0) yieldToMe(c, seg, ahead);
       }
+      // Stuck behind a slower car on a single lane, out of your sight: settle in behind it and let
+      // the gap open up, so the road ahead doesn't fill with queues.
+      const unseen = c.z - me.z > UNSEEN * SEG || c.z < me.z - 5 * SEG;
+      if (blocked && !passing && !lead.player && unseen && single(seg, c.side)) c.base = Math.min(c.base, lead.base * 0.9);
       if (blocked) {
         target = Math.min(target, lead.speed * (leadD < 4 * SEG ? 0.85 : 1));
         if (c.cool <= 0 && !lead.player && c.base > lead.speed * 1.08) tryOvertake(c, seg, ahead);
@@ -933,8 +953,10 @@ function updateCars(dt) {
     }
     const rel = c.z - pz;
     const gone = (c.state === 'drive' ? rel < -40 * SEG || rel > 650 * SEG : rel < -20 * SEG || rel > 650 * SEG) || c.fade <= 0;
-    if (gone && cars.length > want) {
-      c.remove = true; // too many for this road: drop it while it's out of sight
+    // When the road narrows, the extra cars go as soon as they're out of sight (behind you or in
+    // the fog), instead of all squeezing into what lanes are left.
+    if ((gone || rel > UNSEEN * SEG || rel < -10 * SEG) && extra > 0) {
+      c.remove = true; extra--; // too many for this road: drop it while it's out of sight
     } else if (gone || c.z > trackEnd - SEG * 5) {
       Object.assign(c, makeCar(pz + (DRAW - 10 + Math.random() * 120) * SEG));
       if (c.z > trackEnd - SEG * 5) c.z = c.zp = pz - 60 * SEG; // park behind until track grows
