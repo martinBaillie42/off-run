@@ -140,7 +140,9 @@ const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 document.body.classList.toggle('touch', isTouch);
 const settings = {
   station: store.get('station', 0),
-  tilt: isTouch, // on touch devices tilt is the only way to steer
+  // Touch steering: 'tilt' (the phone's motion sensor) or 'buttons' (◀ ▶ on the left). Remembered.
+  steer: store.get('steer', 'tilt') === 'buttons' ? 'buttons' : 'tilt',
+  get tilt() { return isTouch && this.steer === 'tilt'; },
   music: store.get('music', true),
   sfx: store.get('sfx', true),
 };
@@ -945,7 +947,7 @@ function updateCars(dt) {
 // Input
 // ---------------------------------------------------------------------------
 const keys = {};
-const touch = { gas: 0, brake: 0 };
+const touch = { gas: 0, brake: 0, left: 0, right: 0 };
 let tiltSteer = 0, tiltRaw = 0, tiltListening = false;
 // Screen roll relative to gravity (radians, + = device rolled left) and the smoothed value the
 // renderer counter-rotates by so the road stays level with the real horizon.
@@ -971,9 +973,10 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 const controls = $('controls');
 // Touch pedals: round GAS and BRAKE buttons stacked in the bottom-right corner, BRAKE under GAS.
-// A thumb on a button presses it fully; lift off and it lets go. A touch counts within a little
-// way of the button's edge.
-const PBTNS = [['pGas', 'gas'], ['pBrake', 'brake']];
+// With button steering, round LEFT and RIGHT buttons sit side by side in the bottom-left corner
+// (hidden, so ignored, with tilt steering). A thumb on a button presses it fully; lift off and it
+// lets go. A touch counts within a little way of the button's edge.
+const PBTNS = [['pGas', 'gas'], ['pBrake', 'brake'], ['pLeft', 'left'], ['pRight', 'right']];
 function showPress(id, v) {
   const el = $(id);
   el.style.setProperty('--v', v);
@@ -999,7 +1002,7 @@ function readPress(e) {
   for (const [id, key] of PBTNS) showPress(id, touch[key]);
 }
 function resetPedals() {
-  touch.gas = touch.brake = 0;
+  touch.gas = touch.brake = touch.left = touch.right = 0;
   for (const [id] of PBTNS) showPress(id, 0);
 }
 for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) controls.addEventListener(ev, readPress, { passive: false });
@@ -1090,6 +1093,7 @@ function readInput() {
   gas = Math.max(gas, +touch.gas);
   brake = Math.max(brake, +touch.brake);
   if (settings.tilt) steer += tiltSteer;
+  else steer += touch.right - touch.left;
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   for (const p of pads) {
     if (!p) continue;
@@ -2550,8 +2554,8 @@ function startGame() {
   controls.classList.add('active');
   if (settings.tilt && !tiltListening) {
     askTilt().then((ok) => {
-      // Motion access refused: tilt is the only steering on touch, so say how to fix it.
-      if (!ok) showMsg('ALLOW MOTION ACCESS TO STEER', 3000);
+      // Motion access refused: say how to steer anyway.
+      if (!ok) showMsg('ALLOW MOTION ACCESS OR PICK BUTTON STEERING', 3000);
     });
   }
   goLandscape();
@@ -2632,6 +2636,22 @@ function syncSettingsUI() {
   $('pMusic').textContent = 'MUSIC: ' + (settings.music ? 'ON' : 'OFF');
   $('best').textContent = 'BEST ' + String(best).padStart(7, '0');
   $('kbHint').classList.toggle('hidden', isTouch);
+  const steerLbl = 'STEER: ' + (settings.steer === 'buttons' ? 'BUTTONS' : 'TILT');
+  $('optSteer').textContent = steerLbl;
+  $('pSteer').textContent = steerLbl;
+  document.body.classList.toggle('steer-buttons', settings.steer === 'buttons');
+  if (!settings.tilt) $('tiltMsg').classList.add('hidden');
+}
+
+// Switch touch steering between tilt and the on-screen buttons. Switching to tilt asks for motion
+// access (this runs from a tap, so iOS can show its prompt).
+function setSteer(mode) {
+  settings.steer = mode;
+  store.set('steer', mode);
+  resetPedals();
+  tiltSteer = 0;
+  if (settings.tilt) askTilt();
+  syncSettingsUI();
 }
 
 function bindUI() {
@@ -2661,6 +2681,8 @@ function bindUI() {
   on('pauseBtn', togglePause);
   on('minimap', () => { if (state !== 'paused') togglePause(); });
   on('optMap', showMapScreen);
+  on('optSteer', () => setSteer(settings.steer === 'buttons' ? 'tilt' : 'buttons'));
+  on('pSteer', () => setSteer(settings.steer === 'buttons' ? 'tilt' : 'buttons'));
   on('mBack', () => showScreen('title'));
   on('pResume', togglePause);
   on('pRestart', startGame);
