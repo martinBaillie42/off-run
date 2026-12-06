@@ -232,7 +232,7 @@ let grain = null, vignette = null, vigKey = '';
 export function postFrame(ctx, W, H, info) {
   // speed lines
   const sp = info.speed || 0;
-  const amt = Math.max(0, (sp - 0.8) / 0.2) * 0.7 + (info.boosting ? 1 : 0);
+  const amt = Math.max(0, (sp - 0.8) / 0.2) * 0.7;
   if (amt > 0) {
     ctx.save();
     ctx.fillStyle = `rgba(255,255,255,${Math.min(0.6, amt * 0.45)})`;

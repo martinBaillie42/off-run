@@ -9,7 +9,7 @@
 - [ ] Rain streaks (Storm Coast; `drawRain`)
 - [ ] Lightning / impact screen flash (`flash`)
 - [ ] Screen shake (`shake`)
-- [ ] Speed lines at top speed and on turbo (`postFrame`)
+- [ ] Speed lines at top speed (`postFrame`)
 - [ ] Vignette (`postFrame`)
 - [ ] Film grain (`postFrame`)
 - [ ] Cel-shading and ink-line pass on all sprites (`animeSprite`, `fxSprite`)
