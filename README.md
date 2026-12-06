@@ -7,10 +7,9 @@ A sunset arcade road racer that runs in the browser. It uses plain HTML, CSS and
 - **Goal:** reach each checkpoint before the timer runs out. Each checkpoint adds time.
 - **Roads:** US highways, so you drive on the right, but painted the Japanese way. Each stage mixes 2-lane roads (one lane each way: a white dashed centre line on the straights, a solid orange no-passing line through the bends), 4-lane undivided roads (double orange centre line), divided highways (2 + 2 with a central barrier) and freeways (3 + 3 with a central barrier), plus 4 + 4 superhighways leading up to some forks. Arrow-shaped chevrons painted on the road, closing up as you go, warn of a sharp bend ahead.
 - **Traffic:** cars and semis mostly keep to their lanes. Ordinary traffic never fills every lane at once, so there's always a way through. Drivers don't sit in queues: anyone stuck behind someone slower overtakes when there's room (patient drivers just wait a little longer), on the left or, if that's blocked, on the right, and on 2-lane roads by pulling into the oncoming lane. Only the quickest drivers keep to the fast (inside) lane, so dawdlers don't hold everyone up there. Drivers never pull out in front of you: nobody changes into your lane if you're close behind or would catch them within a few seconds. Come up on a car going at least 60% faster than it and it moves over to the lane on its right, if there's room. Once it starts moving over it finishes, and it won't pull back into your lane until you're past it. Overtakes can block the road for a moment, but they're quick, and drivers hurry to finish and pull back in when you come up fast behind them.
-- **Crashes:** hit an oncoming car, or a lorry from any direction, and you wipe out (the lorry doesn't budge). Rear-end a car going your way and you lose almost all your speed while it gets knocked off the road. Even a side-swipe costs you real speed, unless you're on turbo: then you barge the car off the road and keep going. Scraping the central barrier slows you down.
-- **Turbo:** hold turbo for a big burst of speed (it counts as gas too, so you can move your thumb straight across from GAS). The gauge flashes when it's at least three-quarters full, which is what you need to start a boost; once going it can run all the way down. The gauge refills slowly, gets a little for each car you pass, more for near misses, and gets a big top-up at each checkpoint.
+- **Crashes:** hit an oncoming car, or a lorry from any direction, and you wipe out (the lorry doesn't budge). Rear-end a car going your way and you lose almost all your speed while it gets knocked off the road. Even a side-swipe costs you real speed. Scraping the central barrier slows you down.
 - **Squeezing through:** there's just room to slip between two cars in adjacent lanes, and they'll flinch aside a little as you come through. Lorries don't budge, so two side by side are a wall.
-- **Near misses:** pass a car close enough to swap paint for turbo and points. Oncoming cars and lorries are worth more, and near misses in quick succession chain into a multiplier.
+- **Near misses:** pass a car close enough to swap paint for points. Oncoming cars and lorries are worth more, and near misses in quick succession chain into a multiplier.
 - **Scoring:** near misses 500 (1000 for oncoming cars and lorries) times the chain multiplier, +100 for each car you overtake, and −1000 for every collision (traffic, roadside objects, the crash cushion at a fork). You also score steadily for distance covered. The score can go below zero.
 - **Shoulder:** the shoulder beyond the edge line is drivable. It holds you to about 80% of top speed. It's styled for the road and region: paved with rumble grooves and a concrete gutter on divided highways and freeways, edged with a raised concrete curb in town, and on smaller roads a concrete gutter along the road edge, then gravel, dirt, sand or slush. Beyond it is proper off-road, which slows you hard.
 - **Routes:** before every checkpoint your side of the road physically splits in two, always into two lanes each way, so neither route is ever a single lane. To get there, either the road picks up extra lanes on the right, one at a time, until there are four your way, or the stage's second half is a 4 + 4 superhighway that arrives already wide. Which one you get varies from stage to stage. Overhead gantries show where each set of lanes goes, then a hatched gore opens between them with a crash cushion at its nose. Past it the two branches spread apart, with grass, scenery and guardrails between them, so pick your lanes before the nose. Right-hand routes are tougher. There are 5 stages and 15 themed regions.
@@ -22,17 +21,14 @@ A sunset arcade road racer that runs in the browser. It uses plain HTML, CSS and
 | | Keyboard / gamepad | iPhone (touch) |
 |---|---|---|
 | Steer | ← → / A D / stick | **Tilt** the phone (the only touch steering) |
-| Gas | ↑ / W / Space / A button | GAS button (right, below TURBO) |
-| Brake | ↓ / S / B button | BRAKE button (right, below GAS) |
-| Turbo | Shift / X / X button or RB | TURBO button (right side, above GAS) |
+| Gas | ↑ / W / Space / A button or RT | GAS button (round, bottom right, above BRAKE) |
+| Brake | ↓ / S / B button or LT | BRAKE button (round, bottom-right corner) |
 | Pause | P / Esc | ❚❚ button |
 | Music | M | Pause menu |
 
+GAS and BRAKE are on/off: hold to press, let go to release. You can hold both at once, and the brake always wins at full strength. Each touch presses the nearest button within reach, so a slightly missed thumb still counts.
+
 The title screen lets you pick one of three original radio stations and switch music and sound effects.
-
-### Experiment: pedal sliders
-
-Tap **PEDALS (TEST)** on the title screen (or open the game with `?pedals=1`) to try analogue pedals on touch. GAS becomes a slider on the right and BRAKE a slider on the left. The higher your thumb sits on the track, the harder you press. GAS stays where you leave it when you lift your thumb (slide it to the bottom to close it); BRAKE springs back. Part throttle accelerates more gently and settles at a lower speed. You can brake with the gas open, and the brake works at full strength however much gas you're giving it. There's no turbo: instead the gas alone takes you up to what used to be turbo top speed. The car also accelerates about 60% quicker in this mode. The choice is remembered on that device. Tap the button again, or use `?pedals=0`, to turn it off. On iPhone the home-screen app keeps its settings separately from Safari, so switch it on from inside whichever one you play in.
 
 ### Phone tips
 

@@ -15,9 +15,8 @@
   --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px);
   --sar: env(safe-area-inset-right, 0px);
-  /* touch button size and gap */
+  /* touch button size (the pedals and the message band use it) */
   --tb: max(56px, min(13vh, 96px));
-  --tg: 8px;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -114,8 +113,8 @@ body { position: fixed; inset: 0; }
 #speed { font-size: 36px; font-variant-numeric: tabular-nums; min-width: 72px; text-align: right; color: var(--paper); }
 .unit { font-size: 11px; letter-spacing: 2px; color: var(--amber); }
 .gearbox { font-size: 14px; color: var(--ink); background: var(--amber); padding: 0 6px; margin-left: 6px; text-shadow: none; transform: skewX(-14deg); display: inline-block; box-shadow: 2px 2px 0 var(--ink); }
-/* segmented, slanted tachometer and turbo gauges */
-#rev, #turbo {
+/* segmented, slanted tachometer */
+#rev {
   position: relative;
   background: var(--ink-a);
   border: 2px solid var(--ink);
@@ -131,15 +130,6 @@ body { position: fixed; inset: 0; }
   background: repeating-linear-gradient(90deg, transparent 0 9px, var(--ink) 9px 11px);
 }
 #revFill { height: 100%; width: 100%; transform-origin: left; background: linear-gradient(90deg, var(--cool), var(--paper) 55%, var(--amber) 75%, var(--red)); transform: scaleX(0); }
-#turbo { height: 13px; margin-top: 6px; }
-#turboFill { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(90deg, #2a62d8, var(--cool)); transform: scaleX(1); }
-#turbo span { position: relative; display: block; font-size: 9px; line-height: 10px; letter-spacing: 4px; text-align: center; color: var(--paper); text-shadow: var(--outline); transform: skewX(20deg); }
-#turbo.ready { border-color: var(--paper); animation: turboReady .5s steps(2) infinite; }
-#turbo.ready #turboFill { animation: turboReadyFill .5s steps(2) infinite; }
-@keyframes turboReady { 50% { border-color: var(--cool); box-shadow: 3px 3px 0 var(--ink), 0 0 10px var(--cool); } }
-@keyframes turboReadyFill { 50% { filter: brightness(1.7); } }
-#turbo.on { border-color: var(--amber); }
-#turbo.on #turboFill { background: linear-gradient(90deg, var(--red), var(--amber)); }
 
 #fork {
   position: absolute;
@@ -209,100 +199,34 @@ body { position: fixed; inset: 0; }
 
 /* ---------------- Touch controls ---------------- */
 #controls { position: fixed; inset: 0; z-index: 4; touch-action: none; }
-.tbtn {
-  position: absolute;
-  width: var(--tb);
-  height: var(--tb);
-  border-radius: 50%;
-  border: 3px solid rgba(246, 241, 231, .7);
-  outline: 2px solid rgba(30, 22, 40, .6);
-  outline-offset: -8px;
-  background: rgba(30, 22, 40, .35);
-  color: var(--paper);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 22px;
-  letter-spacing: 1px;
-  text-shadow: var(--outline);
-  pointer-events: none;
-}
-.tbtn.on { background: rgba(255, 75, 43, .7); border-color: var(--paper); }
-/* Landscape only, tilt steering. One column on the right: turbo, gas, brake. It ends at the
-   middle of the screen where there's room, and drops just enough to clear the top HUD where
-   there isn't. --tb is the button size (on :root, the banner uses it too), --tg the gap. */
-#controls { --t0: max(calc(var(--sat) + 84px), calc(50% - 3 * var(--tb) - 2 * var(--tg))); }
-#tTurbo { right: calc(var(--sar) + 16px); top: var(--t0); font-size: 12px; border-color: rgba(94, 200, 255, .85); }
-#tGas { right: calc(var(--sar) + 16px); top: calc(var(--t0) + var(--tb) + var(--tg)); font-size: 15px; }
-#tBrake { right: calc(var(--sar) + 16px); top: calc(var(--t0) + 2 * var(--tb) + 2 * var(--tg)); font-size: 13px; }
-#tTurbo.on { background: rgba(94, 200, 255, .6); }
-
-/* Pedals experiment (?pedals=1): BRAKE slider on the left, GAS on the right, no turbo. The
-   track sits at the bottom of the screen; the fill and knob follow --v (0..1). */
-.pedal { display: none; }
-.pedals .tbtn, .pedals #turbo { display: none; }
-.pedals .pedal {
-  display: block;
-  position: absolute;
-  bottom: calc(var(--sab) + 16px);
-  /* 56% of the room between the HUD and the bottom edge, sat at the bottom */
-  height: calc((100% - var(--sat) - var(--sab) - 100px) * .5625);
-  width: max(54px, calc(var(--tb) * .8));
-  border-radius: 27px;
-  border: 3px solid rgba(246, 241, 231, .7);
-  background: rgba(30, 22, 40, .35);
-  overflow: hidden;
-  pointer-events: none;
+/* Touch pedals: round on/off GAS and BRAKE buttons stacked in the bottom-right corner,
+   BRAKE under GAS. The inner disc fills while pressed (--v, 0 or 1). */
+#pressHint { display: none; }
+.touch #pressHint { display: block; }
+.pbtn {
+  --d: max(76px, calc(var(--tb) * 1.2));
   --v: 0;
-}
-#sGas { right: calc(var(--sar) + 16px); }
-#sBrake { left: calc(var(--sal) + 16px); }
-.pedal .pfill {
-  position: absolute; inset: 0;
-  transform-origin: bottom; transform: scaleY(var(--v));
-  background: linear-gradient(0deg, rgba(255, 75, 43, .35), rgba(255, 75, 43, .8));
-}
-#sBrake .pfill { background: linear-gradient(0deg, rgba(94, 200, 255, .3), rgba(94, 200, 255, .8)); }
-.pedal .pknob {
-  position: absolute; left: 6%; right: 6%; height: 10px; border-radius: 5px;
-  bottom: calc(var(--v) * (100% - 10px));
-  background: var(--paper); box-shadow: 0 0 0 2px var(--ink);
-}
-.pedal span {
-  position: absolute; left: 0; right: 0; top: 12px; text-align: center;
-  font-size: 11px; letter-spacing: 0; color: var(--paper); text-shadow: var(--outline);
-}
-.pedal.on { border-color: var(--paper); }
-.pedals.touch #msg { left: calc(var(--sal) + 16px + var(--tb) + 14px); }
-#pedalHint { display: none; }
-.pedals.touch #pedalHint { display: block; }
-
-/* Gas zones (GAS_ZONES in main.js): five tap targets stacked where the GAS slider sat,
-   1 at the bottom to 5 at the top. Zones up to the current level light up. */
-#gZones, #zoneHint { display: none; }
-.zones #sGas, .zones.touch #pedalHint { display: none; }
-.zones.touch #zoneHint { display: block; }
-.zones #gZones {
-  display: flex; flex-direction: column; gap: 4px;
+  display: flex; align-items: center; justify-content: center;
   position: absolute;
   right: calc(var(--sar) + 16px);
-  bottom: calc(var(--sab) + 16px);
-  height: calc((100% - var(--sat) - var(--sab) - 100px) * .5625);
-  width: max(54px, calc(var(--tb) * .8));
+  width: var(--d); height: var(--d);
+  border-radius: 50%;
+  border: 3px solid rgba(246, 241, 231, .7);
+  background: rgba(30, 22, 40, .35);
   pointer-events: none;
 }
-#gZones .zone {
-  flex: 1;
-  display: flex; align-items: center; justify-content: center;
-  border: 3px solid rgba(246, 241, 231, .7);
-  border-radius: 10px;
-  background: rgba(30, 22, 40, .35);
-  font-size: 13px; color: var(--paper); text-shadow: var(--outline);
+/* Stacked on the right: BRAKE at the bottom corner, GAS just above it. */
+#pBrake { bottom: calc(var(--sab) + 16px); }
+#pGas { bottom: calc(var(--sab) + 16px + var(--d) + 18px); }
+.pbtn .pfill {
+  position: absolute; inset: 0; border-radius: 50%;
+  transform: scale(var(--v));
+  background: radial-gradient(circle, rgba(255, 75, 43, .9), rgba(255, 75, 43, .45));
 }
-#gZones .zone.lit { background: rgba(255, 75, 43, .6); }
-#gZones .zone.cur { background: rgba(255, 75, 43, .9); border-color: var(--paper); }
-#gZones span {
-  position: absolute; left: 0; right: 0; bottom: 100%; margin-bottom: 6px; text-align: center;
-  font-size: 11px; letter-spacing: 0; color: var(--paper); text-shadow: var(--outline);
-}
+#pBrake .pfill { background: radial-gradient(circle, rgba(94, 200, 255, .9), rgba(94, 200, 255, .4)); }
+.pbtn span { position: relative; font-size: 14px; color: var(--paper); text-shadow: var(--outline); }
+.pbtn.on { border-color: var(--paper); }
+.touch #msg { left: calc(var(--sal) + 16px); }
 
 /* ---------------- Screens ---------------- */
 .screen {
@@ -638,33 +562,3 @@ body.touch.portrait .rotate-lock { display: flex; }
   .best { margin: 2px 0; font-size: 14px; }
   #title::before, #title::after, #results::before, #results::after { height: 3vh; }
 }
-
-/* Round pedals (PRESSURE_PEDALS in main.js): round on/off GAS and BRAKE buttons stacked in
-   the bottom-right corner, BRAKE under GAS. The inner disc fills while pressed (--v, 0 or 1). */
-.pbtn, #pressHint { display: none; }
-.press .pedal, .press.touch #pedalHint { display: none; }
-.press.touch #pressHint { display: block; }
-.press .pbtn {
-  --d: max(76px, calc(var(--tb) * 1.2));
-  --v: 0;
-  display: flex; align-items: center; justify-content: center;
-  position: absolute;
-  right: calc(var(--sar) + 16px);
-  width: var(--d); height: var(--d);
-  border-radius: 50%;
-  border: 3px solid rgba(246, 241, 231, .7);
-  background: rgba(30, 22, 40, .35);
-  pointer-events: none;
-}
-/* Stacked on the right: BRAKE at the bottom corner, GAS just above it. */
-#pBrake { bottom: calc(var(--sab) + 16px); }
-#pGas { bottom: calc(var(--sab) + 16px + var(--d) + 18px); }
-.pbtn .pfill {
-  position: absolute; inset: 0; border-radius: 50%;
-  transform: scale(var(--v));
-  background: radial-gradient(circle, rgba(255, 75, 43, .9), rgba(255, 75, 43, .45));
-}
-#pBrake .pfill { background: radial-gradient(circle, rgba(94, 200, 255, .9), rgba(94, 200, 255, .4)); }
-.pbtn span { position: relative; font-size: 14px; color: var(--paper); text-shadow: var(--outline); }
-.pbtn.on { border-color: var(--paper); }
-.press.touch #msg { left: calc(var(--sal) + 16px); }

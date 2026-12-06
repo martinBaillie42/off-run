@@ -1,5 +1,5 @@
 import {
-  THEMES, PYRAMID, getSprite, dropForkSigns, variantKey, playerSprites, PLAYER_WW, PLAYER_OVERSCAN, PLAYER_EXHAUSTS, carModels, mipFor,
+  THEMES, PYRAMID, getSprite, dropForkSigns, variantKey, playerSprites, PLAYER_WW, PLAYER_OVERSCAN, carModels, mipFor,
   makeLayer, drawSky, skyBase, rng, LAYER_W, LAYER_H,
 } from './art.js?v=__BUILD__';
 import { AudioSys, STATIONS } from './audio.js?v=__BUILD__';
@@ -70,10 +70,7 @@ const FOG = 5;
 const CAM_DEPTH = 1 / Math.tan(((FOV / 2) * Math.PI) / 180);
 const PLAYER_Z = CAM_H * CAM_DEPTH;
 const MAX = 15000;          // top speed (world units / s)
-const TURBO_TOP = MAX * 1.35;
-const TURBO_BURN = 1 / 3.2; // gauge per second while boosting (full tank = 3.2 s)
-const TURBO_REFILL = 0.045; // gauge per second while not boosting
-const TURBO_READY = 0.75; // gauge needed to start a boost
+const TOP = MAX * 1.35;      // flat-out speed: MAX is the 100% mark on the speedo, gauges and effects
 const PLEN = SEG * 0.7;     // player car length (z)
 const BARRIER_H = 380;      // central barrier height (world units)
 const BRAKE = MAX / 0.55;   // twice the old MAX / 1.1
@@ -149,39 +146,6 @@ const settings = {
 };
 let best = store.get('best', 0);
 
-// Feature flags. Turn one on with ?<flag>=1 and off with ?<flag>=0; the choice is remembered.
-//  pedals: analogue GAS and BRAKE sliders (higher up = pressed harder), brake on the left, no turbo.
-// GAS_ZONES is set here in the code, not from the URL: true = the gas is five separate zones
-// stacked up the right edge (tap one to set that much gas, tap the lit top zone again to lift
-// off). It's built on the pedals layout (brake slider on the left, no turbo), so it turns
-// pedals on and hides the PEDALS toggle. false = everything as before.
-const GAS_ZONES = false;
-const GAS_LEVELS = 5;
-// PRESSURE_PEDALS is also set here in the code: true = GAS and BRAKE are round on/off buttons
-// stacked in the bottom-right corner, BRAKE under GAS. Built on the pedals layout too (no turbo), so it
-// turns pedals on and hides the PEDALS toggle.
-const PRESSURE_PEDALS = true;
-const flags = (() => {
-  const q = new URLSearchParams(location.search);
-  const out = {};
-  for (const f of ['pedals']) {
-    if (q.has(f)) store.set('flag.' + f, q.get(f) !== '0');
-    out[f] = !!store.get('flag.' + f, false);
-  }
-  out.zones = GAS_ZONES;
-  out.press = PRESSURE_PEDALS && !GAS_ZONES;
-  if (out.zones || out.press) out.pedals = true;
-  return out;
-})();
-document.body.classList.toggle('zones', flags.zones);
-document.body.classList.toggle('press', flags.press);
-function setPedals(on) {
-  flags.pedals = on;
-  store.set('flag.pedals', on);
-  document.body.classList.toggle('pedals', on);
-  touch.gas = touch.brake = 0;
-}
-document.body.classList.toggle('pedals', flags.pedals);
 
 // ---------------------------------------------------------------------------
 // Track
@@ -656,7 +620,7 @@ let gear = 1, rpm = 0;
 let lastBeep = 0;
 let braking = false;
 let rain = [];
-let turbo = 1, boosting = false, wipeT = 0, invuln = 0, scrapeT = 0, pzPrev = 0;
+let wipeT = 0, invuln = 0, scrapeT = 0, pzPrev = 0;
 
 function resetRun() {
   resetTrack();
@@ -664,7 +628,7 @@ function resetRun() {
   position = 0; speed = 0; playerX = 0; steerVal = 0;
   timeLeft = TIME_START; score = 0; stageIdx = 0; stageTime = 0; totalTime = 0; stageTimes = [];
   crashTimer = 0; shake = 0; particles = []; bgOff = [0, 0];
-  turbo = 1; boosting = false; wipeT = 0; invuln = 0;
+  wipeT = 0; invuln = 0;
   playerX = laneX(segments[0], 1, 0);
   pzPrev = PLAYER_Z;
   spawnTraffic();
@@ -981,7 +945,7 @@ function updateCars(dt) {
 // Input
 // ---------------------------------------------------------------------------
 const keys = {};
-const touch = { gas: 0, brake: 0, turbo: false };
+const touch = { gas: 0, brake: 0 };
 let tiltSteer = 0, tiltRaw = 0, tiltListening = false;
 // Screen roll relative to gravity (radians, + = device rolled left) and the smoothed value the
 // renderer counter-rotates by so the road stays level with the real horizon.
@@ -1006,96 +970,9 @@ addEventListener('keyup', (e) => (keys[e.code] = false));
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 const controls = $('controls');
-const TBTNS = [['tGas', 'gas'], ['tBrake', 'brake'], ['tTurbo', 'turbo']];
-// Each touch goes to the nearest visible button on the same half of the screen, so a press on a
-// button always hits that button, the split between two neighbours sits halfway between them,
-// and a slightly missed thumb still counts. A touch well clear of every button presses nothing
-// (so a thumb resting on the screen while you tilt doesn't fire turbo).
-function readTouches(e) {
-  e.preventDefault();
-  touch.gas = touch.brake = touch.turbo = false;
-  const half = innerWidth / 2;
-  const btns = [];
-  let reach = Infinity;
-  for (const [id, key] of TBTNS) {
-    const r = $(id).getBoundingClientRect();
-    if (r.width) btns.push({ key, x: r.left + r.width / 2, y: r.top + r.height / 2, side: r.left + r.width / 2 < half });
-    if (r.width) reach = Math.min(reach, (r.width * 1.1) ** 2);
-  }
-  for (const t of e.touches) {
-    const side = t.clientX < half;
-    let best = null, bestD = Infinity;
-    for (const b of btns) {
-      if (b.side !== side) continue;
-      const d = (t.clientX - b.x) ** 2 + (t.clientY - b.y) ** 2;
-      if (d < bestD) { bestD = d; best = b; }
-    }
-    if (best && bestD <= reach) touch[best.key] = true;
-  }
-  for (const [id, key] of TBTNS) $(id).classList.toggle('on', touch[key]);
-}
-// Pedals flag: GAS (right) and BRAKE (left) are vertical sliders. Where your thumb sits on the
-// track sets how hard the pedal is pressed, top = flat out. Both only press while your thumb is on
-// them: lift off and the pedal springs back to zero.
-// A touch counts if it's level with a track and within a thumb's width of it.
-const SLIDERS = [['sGas', 'gas'], ['sBrake', 'brake']];
-const PEDAL_DEAD = 0.06; // bottom of the track presses nothing
-function showPedal(id, v) {
-  const el = $(id);
-  el.style.setProperty('--v', v.toFixed(3));
-  el.classList.toggle('on', v > 0);
-}
-function readSliders(e) {
-  e.preventDefault();
-  touch.turbo = false;
-  if (flags.press) return readPress(e);
-  if (flags.zones) readZones(e);
-  for (const [id, key] of SLIDERS) {
-    if (flags.zones && key === 'gas') continue;
-    const r = $(id).getBoundingClientRect();
-    if (!r.width) continue;
-    const pad = r.width * 0.75;
-    let v = -1; // -1: no thumb on this pedal
-    for (const t of e.touches) {
-      if (t.clientX < r.left - pad || t.clientX > r.right + pad || t.clientY < r.top - pad || t.clientY > r.bottom + pad) continue;
-      const f = clamp((r.bottom - t.clientY) / r.height, 0, 1);
-      v = Math.max(v, f < PEDAL_DEAD ? 0 : (f - PEDAL_DEAD) / (1 - PEDAL_DEAD));
-    }
-    if (v >= 0) touch[key] = v;
-    else touch[key] = 0; // no thumb, no pedal
-    showPedal(id, touch[key]);
-  }
-}
-function resetPedals() {
-  touch.gas = touch.brake = 0;
-  for (const [id] of SLIDERS) showPedal(id, 0);
-  showZones();
-  for (const [id] of PBTNS) showPress(id, 0);
-}
-// Gas zones (GAS_ZONES): only a new press counts, sliding a thumb across the zones does
-// nothing. Zone 1 (bottom) is 1/5 gas, zone 5 (top) flat out. The gas stays set until you tap
-// another zone, or tap the current one again to lift off.
-function showZones() {
-  const lvl = Math.round(touch.gas * GAS_LEVELS);
-  for (const z of document.querySelectorAll('#gZones .zone')) {
-    z.classList.toggle('lit', +z.dataset.z <= lvl);
-    z.classList.toggle('cur', +z.dataset.z === lvl);
-  }
-}
-function readZones(e) {
-  if (e.type !== 'touchstart') return;
-  const r = $('gZones').getBoundingClientRect();
-  if (!r.width) return;
-  const pad = r.width * 0.75;
-  for (const t of e.changedTouches) {
-    if (t.clientX < r.left - pad || t.clientX > r.right + pad || t.clientY < r.top - pad || t.clientY > r.bottom + pad) continue;
-    const z = clamp(Math.floor((r.bottom - t.clientY) / r.height * GAS_LEVELS) + 1, 1, GAS_LEVELS);
-    touch.gas = Math.round(touch.gas * GAS_LEVELS) === z ? 0 : z / GAS_LEVELS;
-  }
-  showZones();
-}
-// Round pedals (PRESSURE_PEDALS): a thumb on a round button presses it fully; lift off and it
-// lets go. A touch counts within a little way of the button's edge.
+// Touch pedals: round GAS and BRAKE buttons stacked in the bottom-right corner, BRAKE under GAS.
+// A thumb on a button presses it fully; lift off and it lets go. A touch counts within a little
+// way of the button's edge.
 const PBTNS = [['pGas', 'gas'], ['pBrake', 'brake']];
 function showPress(id, v) {
   const el = $(id);
@@ -1103,6 +980,7 @@ function showPress(id, v) {
   el.classList.toggle('on', v > 0);
 }
 function readPress(e) {
+  e.preventDefault();
   // The buttons are stacked close together, so each thumb presses only the nearest one in reach.
   const btns = [];
   for (const [id, key] of PBTNS) {
@@ -1120,7 +998,11 @@ function readPress(e) {
   }
   for (const [id, key] of PBTNS) showPress(id, touch[key]);
 }
-for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) controls.addEventListener(ev, (e) => (flags.pedals ? readSliders(e) : readTouches(e)), { passive: false });
+function resetPedals() {
+  touch.gas = touch.brake = 0;
+  for (const [id] of PBTNS) showPress(id, 0);
+}
+for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) controls.addEventListener(ev, readPress, { passive: false });
 // Stop iOS pinch / double-tap zoom and rubber-band scrolling.
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || e.target === cvs) e.preventDefault(); }, { passive: false });
@@ -1199,10 +1081,8 @@ document.addEventListener('touchend', onFirstTap, true);
 document.addEventListener('click', onFirstTap, true);
 
 function readInput() {
-  // gas and brake run 0..1 (keys and buttons press fully, the pedal sliders anywhere between)
-  let steer = 0, gas = 0, brake = 0, boost = false;
-  if (keys.ShiftLeft || keys.ShiftRight || keys.KeyX || keys.KeyN) boost = true;
-  if (touch.turbo) boost = true;
+  // gas and brake run 0..1 (every input presses fully today; the speed model takes part throttle)
+  let steer = 0, gas = 0, brake = 0;
   if (keys.ArrowLeft || keys.KeyA) steer -= 1;
   if (keys.ArrowRight || keys.KeyD) steer += 1;
   if (keys.ArrowUp || keys.KeyW || keys.Space) gas = 1;
@@ -1218,11 +1098,8 @@ function readInput() {
     if (p.buttons[15] && p.buttons[15].pressed) steer += 1;
     if ((p.buttons[0] && p.buttons[0].pressed) || (p.buttons[7] && p.buttons[7].value > 0.2)) gas = 1;
     if ((p.buttons[1] && p.buttons[1].pressed) || (p.buttons[6] && p.buttons[6].value > 0.2)) brake = 1;
-    if ((p.buttons[2] && p.buttons[2].pressed) || (p.buttons[5] && p.buttons[5].pressed)) boost = true;
   }
-  if (flags.pedals) boost = false; // pedals: no turbo, the gas alone reaches turbo top speed
-  if (boost) gas = 1;
-  return { steer: clamp(steer, -1, 1), gas, brake, boost };
+  return { steer: clamp(steer, -1, 1), gas, brake };
 }
 
 // ---------------------------------------------------------------------------
@@ -1236,7 +1113,7 @@ function overlap(x1, w1, x2, w2, pct = 1) {
 function update(dt) {
   const inp = readInput();
   const playing = state === 'playing';
-  let { steer, gas, brake, boost } = inp;
+  let { steer, gas, brake } = inp;
   gas = +gas; brake = +brake;
 
   if (state === 'title') {
@@ -1245,7 +1122,6 @@ function update(dt) {
     steer = clamp((laneX(seg, 1, seg.n - 1) - playerX) * 2 + seg.curve * 0.5, -1, 1);
     gas = speed < MAX * 0.6 ? 1 : 0;
     brake = 0;
-    boost = false;
     if (position > Math.min(segments.length - DRAW - 50, stages[0].nose - 30) * SEG) { position = 0; playerX = laneX(segments[0], 1, 0); spawnTraffic(); }
   } else if (state === 'countdown') {
     countdown -= dt;
@@ -1260,7 +1136,6 @@ function update(dt) {
     return;
   } else if (state === 'timeup' || state === 'goal') {
     gas = 0;
-    boost = false;
     brake = state === 'goal' && speed > MAX * 0.3 ? 1 : 0;
     const seg = findSegment(position + PLAYER_Z);
     steer = clamp((laneX(seg, 1, 0) - playerX) * 1.5, -1, 1);
@@ -1273,7 +1148,6 @@ function update(dt) {
   if (crashTimer > 0) {
     crashTimer -= dt;
     gas = 0;
-    boost = false;
     steer = 0;
     if (crashTimer <= 0) {
       const s0 = findSegment(position + PLAYER_Z);
@@ -1282,21 +1156,11 @@ function update(dt) {
   }
   if (wipeT > 0) {
     wipeT -= dt;
-    gas = 0; boost = false; brake = 0; steer = 0;
+    gas = 0; brake = 0; steer = 0;
     speed = Math.max(0, speed - MAX * 1.1 * dt);
     if (wipeT <= 0) respawnAfterWipeout();
   }
   invuln = Math.max(0, invuln - dt);
-
-  // turbo: needs TURBO_READY to start, but a boost already running can drain to empty
-  boosting = boost && speed > MAX * 0.15 && (lastBoost ? turbo > 0.02 : turbo >= TURBO_READY);
-  if (boosting) {
-    if (!lastBoost) sound.turbo();
-    turbo = Math.max(0, turbo - TURBO_BURN * dt);
-  } else if (playing) {
-    turbo = Math.min(1, turbo + TURBO_REFILL * dt);
-  }
-  lastBoost = boosting;
 
   const seg = findSegment(position + PLAYER_Z);
   const sp = speed / MAX;
@@ -1311,19 +1175,12 @@ function update(dt) {
   playerX += dx * steerVal * 1.05 * (LANE / 0.7);
   playerX -= dx * sp * seg.curve * CENTRIFUGAL;
 
-  const top = boosting || flags.pedals ? TURBO_TOP : MAX;
-  // Everything picks up 50% quicker than it used to, and pedals a further 60% on top.
-  const accel = (boosting ? MAX * 0.55 : MAX * (0.34 - 0.24 * Math.min(sp, 1))) * 1.5 * (flags.pedals ? 1.6 : 1);
+  const accel = MAX * (0.34 - 0.24 * Math.min(sp, 1)) * 2.4;
+  // Gas and brake can both be on; the brake always wins, at full strength, whatever the gas.
   // Part throttle pulls less hard and settles at a lower speed; flat out is unchanged.
-  if (flags.pedals) {
-    // Gas and brake can both be on; the brake always wins, at full strength, whatever the gas.
-    if (brake > 0) speed -= BRAKE * brake * dt;
-    else if (gas > 0 && speed < top * gas) speed += accel * (0.35 + 0.65 * gas) * dt;
-    else speed -= DECEL * dt;
-  } else if (gas > 0 && speed < top * gas) speed += accel * (0.35 + 0.65 * gas) * dt;
-  else if (brake > 0) speed -= BRAKE * brake * dt;
+  if (brake > 0) speed -= BRAKE * brake * dt;
+  else if (gas > 0 && speed < TOP * gas) speed += accel * (0.35 + 0.65 * gas) * dt;
   else speed -= DECEL * dt;
-  if (speed > top) speed -= DECEL * 1.5 * dt; // bleed off after a boost
   braking = brake > 0.05 && speed > 0;
 
   // slope: lose a little speed uphill, gain downhill
@@ -1404,8 +1261,7 @@ function update(dt) {
       if (c.state !== 'drive') continue;
       const relNow = c.z - pz, relPrev = c.zp - pzPrev;
       if (relPrev > 0 && relNow <= 0) {
-        // Overtook a car going our way: a little turbo for the trouble, and points (once per car).
-        if (c.dir > 0 && Math.abs(c.offset - playerX) < 1.1) turbo = Math.min(1, turbo + 0.04);
+        // Overtook a car going our way: points (once per car).
         if (c.dir > 0 && !c.scored && Math.abs(c.offset - playerX) < 3) overtake(c);
         if (c.dir < 0 && Math.abs(c.offset - playerX) < 1.2) sound.swish();
         // Threaded past it with paint to spare: near miss.
@@ -1418,8 +1274,6 @@ function update(dt) {
       // Lorries don't give: hit one from any direction and you're the one who wipes out.
       if (c.dir < 0 || c.truck) { wipeout(c); break; }
       if (relPrev > PLEN * 0.4 && speed > c.speed) { rearEnd(c); break; }
-      // Side-swipe under turbo: you barge them out of the way and keep your speed.
-      if (boosting) { shove(c); continue; }
       // side-swipe: bounce apart
       crashPenalty(c);
       playerX += playerX < c.offset ? -0.06 : 0.06;
@@ -1432,7 +1286,7 @@ function update(dt) {
   nearT = Math.max(0, nearT - dt);
 
   playerX = clamp(playerX, seg.el - 2, seg.er + 2);
-  speed = clamp(speed, 0, TURBO_TOP);
+  speed = clamp(speed, 0, TOP);
 
   updateCars(dt);
 
@@ -1477,11 +1331,10 @@ function update(dt) {
   }
   particles = particles.filter((p) => p.life > 0);
   // a touch of shake at the very top end
-  if (state !== 'title' && speed > MAX * 0.9) shake = Math.max(shake, (speed / MAX - 0.9) * (boosting ? 9 : 4));
+  if (state !== 'title' && speed > MAX * 0.9) shake = Math.max(shake, (speed / MAX - 0.9) * 4);
   shake = Math.max(0, shake - dt * 20);
   flash = Math.max(0, flash - dt * 2);
 }
-let lastBoost = false;
 
 // Rear-ending a car going your way: you lose speed, they get shoved off the road.
 function rearEnd(c) {
@@ -1489,7 +1342,6 @@ function rearEnd(c) {
   const v = speed;
   // A heavy hit: you drop well below the speed of the car you ran into.
   speed = Math.min(speed * 0.2, c.speed * 0.35);
-  boosting = false;
   sound.bump();
   sound.crash();
   shake = 10;
@@ -1499,19 +1351,6 @@ function rearEnd(c) {
   const sd = c.offset >= playerX - 0.05 ? 1 : -1;
   c.vx = sd * (2.4 + Math.random() * 1.2);
   c.vr = sd * (2 + Math.random() * 2);
-}
-
-// Barging a car aside under turbo: it spins off the road, you carry on.
-function shove(c) {
-  const sd = c.offset >= playerX ? 1 : -1;
-  c.state = 'knocked';
-  c.kz = c.speed;
-  c.vx = sd * (2.2 + Math.random() * 1.2);
-  c.vr = sd * (1.5 + Math.random() * 1.5);
-  sound.bump();
-  shake = Math.max(shake, 6);
-  sparks(10, sd);
-  crashPenalty(c);
 }
 
 // Sideways clearance between the player's and a car's hitboxes (negative = touching).
@@ -1534,12 +1373,11 @@ function callout(text, cls, pri) {
   el.classList.add('pop');
 }
 
-// Near misses: turbo and points, more for oncoming cars and lorries, chained if you keep it up.
+// Near misses: points, more for oncoming cars and lorries, chained if you keep it up.
 const NEAR = 0.06;      // hitbox clearance (road units) that counts as a near miss: paint-swapping close
 function nearMiss(c) {
   if (state !== 'playing') return;
   const big = c.dir < 0 || c.truck;
-  turbo = Math.min(1, turbo + (big ? 0.12 : 0.07));
   nearChain = nearT > 0 ? Math.min(nearChain + 1, 9) : 1;
   nearT = 2.5;
   const pts = (big ? 1000 : 500) * nearChain;
@@ -1579,7 +1417,6 @@ function wipeout(c) {
   sparks(30);
   smoke(18);
   wipeT = 2.4;
-  boosting = false;
   if (!c.truck) {
     c.state = 'wreck';
     c.kz = speed * 0.25;
@@ -1632,7 +1469,6 @@ function checkProgress() {
       timeLeft += bonus;
       stageTime = 0;
       sound.checkpoint();
-      turbo = Math.min(1, turbo + 0.5);
       flash = 0.6;
       showMsg(`CHECKPOINT +${bonus}s`, 2200);
       setTimeout(() => {
@@ -2498,22 +2334,7 @@ function drawPlayer(pSeg) {
     return;
   }
   ctx.drawImage(img, dx, dy, dw, dh);
-  if (boosting) {
-    // exhaust flames
-    for (const [ex, ey] of PLAYER_EXHAUSTS) {
-      const fx = dx + dw * ex, fy = dy + dh * ey;
-      const r = (dw / PLAYER_OVERSCAN) * (0.05 + Math.random() * 0.03);
-      const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, r * 1.8);
-      g.addColorStop(0, 'rgba(255,255,255,0.95)');
-      g.addColorStop(0.3, 'rgba(120,200,255,0.9)');
-      g.addColorStop(0.6, 'rgba(255,140,40,0.6)');
-      g.addColorStop(1, 'rgba(255,60,0,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(fx, fy + r * 0.3, r * 1.8, r * 1.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
+
 }
 
 // ---------------------------------------------------------------------------
@@ -2563,7 +2384,7 @@ addEventListener('orientationchange', () => setTimeout(resize, 200));
 // ---------------------------------------------------------------------------
 // HUD + UI
 // ---------------------------------------------------------------------------
-const hud = { turbo: $('turboFill'), turboBox: $('turbo'), score: $('score'), time: $('time'), stage: $('stage'), lap: $('lap'), speed: $('speed'), gear: $('gear'), rev: $('revFill'), fork: $('fork'), forkL: $('forkL'), forkR: $('forkR') };
+const hud = { score: $('score'), time: $('time'), stage: $('stage'), lap: $('lap'), speed: $('speed'), gear: $('gear'), rev: $('revFill'), fork: $('fork'), forkL: $('forkL'), forkR: $('forkR') };
 const lastHud = {};
 function setText(el, key, v) {
   if (lastHud[key] !== v) {
@@ -2584,9 +2405,6 @@ function updateHud() {
   setText(hud.stage, 'stage', st ? `${st.row + 1}` : '1');
   setText(hud.lap, 'lap', fmtTime(stageTime));
   setText(hud.speed, 'speed', String(Math.round((speed / MAX) * 180)));
-  hud.turbo.style.transform = `scaleX(${clamp(turbo, 0, 1).toFixed(3)})`;
-  hud.turboBox.classList.toggle('on', boosting);
-  hud.turboBox.classList.toggle('ready', turbo >= TURBO_READY && !boosting);
   setText(hud.gear, 'gear', speed < 5 && state !== 'playing' ? 'N' : String(gear));
   hud.rev.style.transform = `scaleX(${clamp(rpm, 0, 1).toFixed(3)})`;
   // fork hint
@@ -2811,9 +2629,6 @@ function syncSettingsUI() {
   for (const b of document.querySelectorAll('[data-station]')) b.classList.toggle('sel', +b.dataset.station === settings.station);
   $('optMusic').textContent = 'MUSIC: ' + (settings.music ? 'ON' : 'OFF');
   $('optSfx').textContent = 'SOUND FX: ' + (settings.sfx ? 'ON' : 'OFF');
-  $('optPedals').parentElement.classList.toggle('hidden', flags.zones || flags.press);
-  $('optPedals').textContent = 'PEDALS (TEST): ' + (flags.pedals ? 'ON' : 'OFF');
-  $('kbHint').textContent = flags.pedals ? '← → steer · ↑ / SPACE gas · ↓ brake · P pause · M music' : '← → steer · ↑ / SPACE gas · ↓ brake · SHIFT / X turbo · P pause · M music';
   $('pMusic').textContent = 'MUSIC: ' + (settings.music ? 'ON' : 'OFF');
   $('best').textContent = 'BEST ' + String(best).padStart(7, '0');
   $('kbHint').classList.toggle('hidden', isTouch);
@@ -2837,7 +2652,6 @@ function bindUI() {
   }
   on('startBtn', requestStart);
   on('optMusic', () => setMusic(!settings.music));
-  on('optPedals', () => { setPedals(!flags.pedals); syncSettingsUI(); });
   on('optSfx', () => {
     settings.sfx = !settings.sfx;
     store.set('sfx', settings.sfx);
@@ -2921,7 +2735,7 @@ function frame(now) {
     acc -= STEP;
   }
   render();
-  postFrame(ctx, W, H, { speed: state === 'title' ? 0 : speed / MAX, boosting, cx: W / 2, cy });
+  postFrame(ctx, W, H, { speed: state === 'title' ? 0 : speed / MAX, cx: W / 2, cy });
   if (state !== 'title' && state !== 'results') updateHud();
   requestAnimationFrame(frame);
 }
@@ -2934,4 +2748,4 @@ requestAnimationFrame(frame);
 
 // expose for debugging/tests (tools/shots.js uses these). Setting position jumps the camera: the
 // cars in between aren't driven through.
-window.__offrun = { get state() { return state; }, get cars() { return cars; }, get speed() { return speed; }, get position() { return position; }, get stages() { return stages; }, get segments() { return segments; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get playerX() { return playerX; }, set playerX(v) { playerX = v; }, get turbo() { return turbo; }, get tilt() { return [tiltRaw, tiltSteer]; }, get horizon() { return [horizonAngle, horizonTarget, tiltListening, settings.tilt]; }, get wipeT() { return wipeT; }, segAt: (z) => findSegment(z), setRoad: (t) => { setRoad(0, segments.length, t, t); spawnTraffic(); }, setTheme: (t) => { for (const sg of segments) { sg.sprites.length = 0; sg.ta = sg.tb = t; } colorize(0, segments.length, t, t, 0, 1); decorate(0, segments.length, t, 1, 7); }, get pz() { return position + PLAYER_Z; }, set position(v) { position = v; pzPrev = v + PLAYER_Z; } };
+window.__offrun = { get state() { return state; }, get cars() { return cars; }, get speed() { return speed; }, get position() { return position; }, get stages() { return stages; }, get segments() { return segments; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get playerX() { return playerX; }, set playerX(v) { playerX = v; }, get tilt() { return [tiltRaw, tiltSteer]; }, get horizon() { return [horizonAngle, horizonTarget, tiltListening, settings.tilt]; }, get wipeT() { return wipeT; }, segAt: (z) => findSegment(z), setRoad: (t) => { setRoad(0, segments.length, t, t); spawnTraffic(); }, setTheme: (t) => { for (const sg of segments) { sg.sprites.length = 0; sg.ta = sg.tb = t; } colorize(0, segments.length, t, t, 0, 1); decorate(0, segments.length, t, 1, 7); }, get pz() { return position + PLAYER_Z; }, set position(v) { position = v; pzPrev = v + PLAYER_Z; } };
