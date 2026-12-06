@@ -72,6 +72,26 @@ The alpine's sky on a still, clear day, to sit with Crystal Lake's peaks, which 
 
 In a headless browser at phone density, the sky took about 85 to 90 ms to paint the first time and mostly 20 to 50 ms after that. Painted alongside the alpine's in the same runs, it took about as long the first time and a little less after that, as it has fewer clouds. At a density of 1 it took 8 to 27 ms, and 30 to 38 ms the first time.
 
+### Lagoon
+
+Painted the way anime backgrounds paint a hot summer sky over a tropical sea, to sit with Palm Lagoon's islands, palms and turquoise water (see [Style references](style-references.md)).
+
+- **Gradient:** made the alpine's way, from a deep blue overhead, deepened toward ultramarine, through the region's blues to a pale band along the horizon, here the haze of the humid sea air. Palm Lagoon's own blues are brighter than Pine Ridge's and lean toward cyan, and the stops sit a little lower, so the deeper blues reach a little further down. The sky glows white around the sun in a wider, stronger ellipse than the alpine's. On a screen stood on end the glow is sized for 0.6 of the screen's width instead of its height, so it doesn't wash the whole sky out to white.
+- **Sun:** high on the left, where the scene's light comes from, a little further in from the edge than the alpine's. It's a little larger than the alpine's: about a twelfth larger in landscape and a ninth on a screen stood on end. Its disc turns only a tenth of the way from white to pale yellow toward the bottom, and its bloom reaches seven radii, against the alpine's six, so the disc is lost in its own light.
+- **Clouds:** trade-wind cumulus, the fair-weather clouds of a tropical sea. They're small and flat-based, with their tops at much the same height, and they fill the lower third of the sky in six rows close together, from a tenth of the way up the sky to a third, out to the horizon. Each is 1.7 to 2.8 times as wide as it's tall.
+  - **Shape:** as for the desert, mounds without towers. The lumps are a little smaller for the cloud's height than the desert's, and the domes step down a little faster.
+  - **Light:** as for the desert.
+  - **Tones:** the alpine's cool tones, from Palm Lagoon's own colours, with the lit tone and the highlight turned three-tenths of the way toward the sun's pale yellow. It's the warmth of a summer sun, and the way anime painters set a summer cloud off against the blue: a very light yellow rather than plain white.
+  - **The lagoon's light:** the sunlight thrown back up off the shallow water tints the undersides of the clouds turquoise. It falls on the faces of the lumps that are turned down toward the water and a little toward you, low on each cloud, and fades as it goes up, gone a third of the way up. So along each base it rises in soft arches under the lumps, not as a flat band. Its tone is the shade turned nearly halfway to the region's water colour, lighter than the deep tone, as it's light, not shadow.
+  - **Brush** and **top edge:** as for the desert.
+  - **Haze:** the far rows sink further into the haze than the alpine's, into the humid haze over the sea.
+  - **Spacing:** as for the desert, with one change. Each cloud's base strays above or below its row by up to a tenth of the row's height, so the near rows scatter and the far ones, low in the sky, stay nearly level.
+  - **Portrait:** on a screen stood on end the clouds are sized for 0.7 of its width, between the desert's half and the alpine's 0.8.
+- **Tilt:** as for the sunset, the screen's corners are filled with the gradient and glow, and the clouds run on into them mirrored.
+- **Other regions:** like the alpine's, the style takes its colours from the region's own, and the lagoon's light takes its colour from the region's water. In `SKIES`, `heaps.sea` gives the clouds the water's light, `heaps.warm` warms their lit faces toward the sun's second colour, `heaps.spread` sets how far each row's bases stray, and `glow.narrow` sizes the glow for part of a portrait screen's width.
+
+In a headless browser at phone density, the sky took about 90 to 110 ms to paint the first time and mostly 35 to 85 ms after that, now and then up to about 165 ms. Timed in turn with the lake's, in the same way, the two took about as long, within the noise between runs. At a density of 1 it took 13 to 49 ms, and 55 to 68 ms the first time.
+
 ### Night city
 
 Painted the way anime backgrounds paint a clear night over a great city, to sit with the skyline in front of it (see [Style references](style-references.md)).
@@ -96,7 +116,7 @@ Helpers:
 - `skyBase` paints the gradient and glow, past the canvas's edges too. `skyStops` gives the gradient's colours.
 - `sunDisc` paints the sun, with the glare of the desert's, the alpine's and the lake's, `moonDisc` the full moon, and `skyStars` the stars.
 - `skyClouds` paints the sunset's clouds and the night city's. It uses `cloudGrid` for the deck's shape and the cirrus, `cloudLight` for the light on the deck and `paintClouds` for the tones.
-- `skyHeaps` paints the cumulus: the desert's, in warm tones, and the alpine's and the lake's towers, in a blue sky's cool tones.
+- `skyHeaps` paints the cumulus: the desert's, in warm tones, and the alpine's and the lake's towers and the lagoon's trade-wind cumulus, in a blue sky's cool tones.
 
 ### Regions
 
@@ -104,7 +124,7 @@ Helpers:
 - [x] **Desert Dunes:** the desert above (`skyStyle: 'desert'`)
 - [x] **Pine Ridge:** the alpine above (`skyStyle: 'alpine'`)
 - [x] **Neon City:** the night city above (`skyStyle: 'city'`)
-- [ ] **Palm Lagoon:** sun
+- [x] **Palm Lagoon:** the lagoon above (`skyStyle: 'lagoon'`)
 - [ ] **Autumn Valley:** sun
 - [ ] **Snow Pass:** sun
 - [ ] **Volcano Road:** stars
