@@ -20,6 +20,7 @@ Each finished style has its own file in `skies/`. Open only the one you are work
 - **[Winter](skies/winter.md)** (`'winter'`, Snow Pass): a clear winter day after snow: low sun, lens clouds (tsurushi-gumo) with iridescence. Builds on the alpine.
 - **[Canyon](skies/canyon.md)** (`'canyon'`, Red Canyon): a monsoon afternoon: high white sun, a far-off thunderstorm (cumulonimbus) with its anvil and virga, small cumulus, a milky band of dust low down. Builds on the alpine.
 - **[Volcano](skies/volcano.md)** (`'volcano'`, Volcano Road): an eruption at night: the plume's ash spread over the sky, heaped in pouches (mammatus) lit from below by the glow. Builds on the sunset.
+- **[Spring](skies/spring.md)** (`'spring'`, Cherry Hills): a spring dawn: the sun just up over the crest, thin purplish streaks trailing over the mountains' rim, as the Pillow Book's do (tanabiku), lit from below. Builds on the sunset.
 - **[Aurora](skies/aurora.md)** (`'aurora'`, Aurora Night): a clear night far north: the northern lights, curtains of green rays with magenta tops and a bright lower border, a crescent moon with earthshine, stars down to the peaks and the Big Dipper. Builds on the night city.
 
 Helpers:
@@ -27,7 +28,7 @@ Helpers:
 - `paintSky` paints a sky, and `SKIES` holds each style's settings.
 - `skyBase` paints the gradient, and the glow in the styles that have one, past the canvas's edges too. `skyStops` gives the gradient's colours, picked from those `skyNamed` mixes from the region's own. A style can name one of those for the glow, in place of the horizon's colour (the canyon's).
 - `sunDisc` paints the sun, with its glare in the styles that have one, `moonDisc` the full moon, or the aurora's crescent with `crescentDisc`, and `skyStars` the stars. `starGlint` gives the brightest a glint, and `bigDipper` adds the aurora's Big Dipper.
-- `skyClouds` paints the sunset's clouds, the night city's and the autumn's. It uses `cloudGrid` for the deck's shape and the cirrus, or `scaleGrid` for the autumn's fish scales, `cloudLight` for the light on the deck and `paintClouds` for the tones.
+- `skyClouds` paints the sunset's clouds, the night city's, the autumn's and the spring's. It uses `cloudGrid` for the deck's shape and the cirrus, `scaleGrid` for the autumn's fish scales or `trailGrid` for the spring's trailing streaks, `cloudLight` for the light on the deck (for the spring's, the light comes along the deck from the sun on the horizon) and `paintClouds` for the tones.
 - `skyHeaps` paints the cumulus: the desert's, in warm tones, and the alpine's and the lake's towers and the lagoon's trade-wind cumulus, in a blue sky's cool tones. It also paints the canyon's storm, with its anvil and rain, in a storm's tones.
 - `skyLens` paints the winter's lens clouds.
 - `skyAsh` paints the volcano's ash cloud.
@@ -45,7 +46,7 @@ Helpers:
 - [x] **Red Canyon:** [the canyon](skies/canyon.md) (`skyStyle: 'canyon'`)
 - [x] **Volcano Road:** [the volcano](skies/volcano.md) (`skyStyle: 'volcano'`)
 - [x] **Aurora Night:** [the aurora](skies/aurora.md) (`skyStyle: 'aurora'`)
-- [ ] **Cherry Hills:** sun
+- [x] **Cherry Hills:** [the spring](skies/spring.md) (`skyStyle: 'spring'`)
 - [ ] **Midnight Grid:** striped retro sun and stars
 - [ ] **Golden Plains:** sun
 - [x] **Crystal Lake:** [the lake](skies/lake.md) (`skyStyle: 'lake'`)
