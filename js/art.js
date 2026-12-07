@@ -70,7 +70,7 @@ export const THEMES = [
     far: { style: 'peaks', color: '#8aa0bf', snow: '#ffffff', snowline: 0.26 }, near: { style: 'hills', color: '#dfe8f2', cover: 0.22, conifer: true, crowns: ['#4d6b6e'] },
     grass: ['#f4f8fc', '#e6eef6'], road: ['#59606b', '#525862'], verge: ['#c9d2dc', '#c1cad5'], lane: '#ffffff',
     objects: [['snowpine', 7], ['rock:snowy', 1]], density: 0.6, fog: '#eef3fa' },
-  { name: 'VOLCANO ROAD', sky: ['#12030a', '#4a0a12', '#c2321c'], stars: 0.2,
+  { name: 'VOLCANO ROAD', sky: ['#12030a', '#4a0a12', '#c2321c'], stars: 0.2, skyStyle: 'volcano',
     far: { style: 'volcano', color: '#2a0f12', edge: '#ff5a1f' }, near: { style: 'hills', color: '#1a0a0c', cover: 0 },
     grass: ['#2a1a1a', '#241616'], road: ['#3a3436', '#343032'], verge: ['#3e3434', '#383030'], lane: '#ffb300',
     objects: [['rock:basalt', 4], ['lavarock', 2], ['deadtree', 2]], density: 0.5, fog: '#6a1410' },
@@ -8282,6 +8282,14 @@ const SKIES = {
       },
     },
   },
+  volcano: {
+    grad: [[0, 'soot'], [0.4, 's1'], [0.56, 'smolder'], [0.7, 's2'], [0.86, 'ember'], [1, 'ember']],
+    ash: {
+      from: 0.44, wander: 0.07, waves: 2.2, near: 0.12, size: 0.24, deep: 0.9, jitter: [0.2, 0.2], big: 0.5, vary: 0.35, long: 1, hang: 0.85, shape: [0.3, 0.3],
+      lumps: { n: [6, 9], lat: [0.3, 1], r: [0.28, 0.42], out: [0.1, 0.2], soft: 0.6, dim: 0.15 }, rag: 0.11, light: 0, amb: 0.1, tuck: 0.6, base: 0.15, flat: 0.2, each: 0.15, fall: 0.65, tones: [0.3, 0.55, 0.88], brush: 0.08, haze: [0.3, 0.5, 0.5], top: 0.88,
+      dark: [40, 14, 20], grey: [[96, 38, 40], [76, 30, 38]], glow: [[255, 140, 70], [210, 64, 40], [130, 40, 38]], pale: [255, 226, 160],
+    },
+  },
 };
 
 // A city's light on the sky and the clouds: sodium's orange, the white of LEDs and the region's
@@ -8315,6 +8323,9 @@ function skyNamed(theme) {
     frost: mixRgb(s0, [20, 66, 150], 0.55), cold: mixRgb(s0, [40, 100, 190], 0.35),
     // the canyon's: the sky low down turning milky with the dust the storms' winds raise
     milk: mixRgb(s1, [240, 244, 246], 0.45),
+    // the volcano's: the sky overhead deepened toward a dark plum (never black), and the
+    // eruption's glow on the haze along the horizon
+    soot: mixRgb(s0, [48, 16, 52], 0.5), smolder: mixRgb(s1, s2, 0.5), ember: mixRgb(s2, [255, 140, 60], 0.35),
   };
 }
 
@@ -8354,7 +8365,7 @@ export function skyBase(g, theme, w, h, x0 = 0, y0 = 0, x1 = w) {
   g.fillStyle = grad;
   g.fillRect(x0, y0, x1 - x0, h - y0);
   const S = SKIES[theme.skyStyle];
-  if (!S) return;
+  if (!S || !S.glow) return;
   // the glow around the sun, widest along the horizon: gold by the sun, through the sun's pink
   // to nothing
   const { x, y } = sunPlace(theme, w, h), G = S.glow, rx = G.rx * h, ry = G.ry * h;
@@ -8388,13 +8399,14 @@ function paintSky(theme, w, h) {
   const S = SKIES[theme.skyStyle];
   const [c, g] = canvas(w, h, true);
   skyBase(g, theme, w, h);
-  const sun = sunPlace(theme, w, h);
+  const sun = S.sun || S.moon ? sunPlace(theme, w, h) : null;
   if (S.stars) skyStars(g, S, w, h, sun);
   if (S.moon) moonDisc(g, S, sun);
-  else sunDisc(g, theme, S, sun);
+  else if (sun) sunDisc(g, theme, S, sun);
   if (S.deck) c.clouds = skyClouds(g, theme, S, w, h, sun);
   if (S.heaps) c.clouds = skyHeaps(g, theme, S, w, h, sun);
   if (S.lens) c.clouds = skyLens(g, theme, S, w, h, sun);
+  if (S.ash) c.clouds = skyAsh(g, theme, S, w, h);
   return c;
 }
 
@@ -8580,6 +8592,9 @@ function skyClouds(g, theme, S, w, h, sun) {
 // fraction of the sky's), the deck is 1 / (a + DECK_NEAR) away, or 1 / (a + deck.near) for a style
 // that sets it. Below DECK_CLEAR there's no cloud near enough to matter.
 const DECK_NEAR = 0.12, DECK_CLEAR = -0.3;
+// whether a pixel's four bytes, read as one number, start with the lowest (as on every machine the
+// game runs on, but checked)
+const LE32 = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 
 // The deck's density (den, cloud above 0), the brush (jit) and the cirrus (cir) on a grid
 // interpolated to the pixels: a point to the unit down the sky and every two units across it,
@@ -9674,6 +9689,308 @@ function skyLens(g, theme, S, w, h, sun) {
       PX[p + 2] = B2;
       PX[p + 3] = Math.min(1, cv) * (thin ? (f + 0.1 * br < 0.5 * C.thin ? A2 : A1) : 255);
     }
+  }
+  lg.putImageData(img, 0, 0);
+  g.drawImage(lc, 0, 0);
+  return lc;
+}
+
+// The ash cloud: the plume's ash spread over the sky from the eruption, its underside heaped in
+// rounded pouches lit from below by the eruption's glow, as mammatus are seen to hang under the
+// ash clouds of eruptions. Its base is a plane seen in perspective like the deck's: at a height a
+// above the horizon (a fraction of the sky's), it's 1 / (a + near) away, where the base is 1 above
+// the eye. The pouches hang from it on a staggered lattice, each nudged from its place and made
+// bigger or smaller: the lower half of an ellipsoid, with smaller lumps round its lower half
+// bulging out of it, so its outline is bumpy, the way the desert's clouds are built of balls. Each
+// pixel's ray finds the first pouch or lump it meets, or else the base, so overhead the pouches
+// are heaped bulges, and toward the horizon, where the rays run nearly level, they hang in rows,
+// each over the next. The base's far edge wanders across the sky, with the last pouches hanging
+// below it. The glow lights them from below, the faces turned down most, and each lump is shaded
+// partly as a ball and partly as part of its pouch, and never much darker than the pouch, so the
+// pouch reads as one mass. The glow is shaded off near the base by the pouches around, and fades
+// with the height. It's cut into the plume's flat tones: dark along the tops of the pouches and
+// between them, a reddish grey, the glow (orange low down, red, then a dull red overhead) and,
+// where the glow is strongest, the pale yellow of the hottest lava, their borders made ragged by
+// the brush. The clouds low down sink into the glow along the horizon, and overhead it all sinks
+// into the gradient's top colour, so where the tilt shows the sky past its top (fillSkyOverscan in
+// main.js) the base doesn't end in a hard edge. Returns the clouds' layer, which the tilt runs on
+// past the sky's sides.
+//
+// ash: from, the far edge's height (a fraction of the sky's height above the horizon), wander, how
+// far it wanders up and down, and waves, how often; near, as the deck's; size, the pouches'
+// spacing across (in heights of the base), and deep, the rows' spacing as a fraction of that;
+// jitter, how far they're nudged across and along (fractions of the spacing); big, their radius
+// as a fraction of the spacing, and vary, how much it varies; long, how much longer than wide they
+// are, and hang, how far they hang for their radius, and shape, how much each of those varies;
+// lumps: n, how many a pouch has (the fewest and the most), lat, how far down it they sit (from
+// its middle, 0, to its foot, 1), r, their radius for the pouch's, and out, how far they bulge
+// out of it (fractions of its radius); soft, how much of a lump's shading follows its pouch, and
+// dim, how much darker than the pouch it can be; rag, how far the brush roughens the outlines (a
+// fraction of the radius); light, how far the glow comes from ahead for each unit it comes up
+// (from behind if less than 0); amb, how much light the faces turned from it get; tuck, how far
+// down a pouch the shade of the pouches around reaches (a fraction of how far it hangs), and base,
+// the light there; flat, the base's own light; each, how much one pouch's light differs from the
+// next; fall, how much the glow fades from the far edge up to the top of the sky; tones, where the
+// light turns from dark to grey, grey to the glow and the glow to its pale edge; brush, how far
+// the brush moves the tones' borders; haze, from and to what height the clouds sink into the glow,
+// and how far at the most; top, from what height they sink into the gradient's top colour, all the
+// way by the top of the sky; dark, grey (low down and overhead), glow (low down, partway up and
+// overhead) and pale, the tones' colours.
+function skyAsh(g, theme, S, w, h) {
+  const A = S.ash, LU = A.lumps, BIG = 1 << 20, salt = 271, A0 = A.near ?? DECK_NEAR, cx = w / 2;
+  const RG = A.rag, KX = 1 + RG, KM = KX * KX, [VL, VH] = A.shape, LS = LU.soft, DIM = LU.dim;
+  const AMB = A.amb, BS = A.base, TK = A.tuck;
+  const sx = A.size, sz = A.size * A.deep, R = A.big * sx, JX = A.jitter[0] * sx, JZ = A.jitter[1] * sz;
+  // the farthest any pouch reaches from its centre across, down and along, its lumps and the
+  // brush included
+  const RM = R * (1 + A.vary / 2) * (1 + LU.out[1]) * KX, HM = RM * A.hang * (1 + VH / 2), LM = RM * A.long * (1 + VL / 2);
+  // the far edge's height on the screen, for a ray's slope across (x - cx) / h
+  const edge = (q) => A.from + A.wander * tnoise(q * A.waves + 5.3, 0.5, BIG, salt + 9);
+  const eLow = A.from - A.wander, Zf = 1 / (eLow + A0), q0 = -cx / h, q1 = (w - cx) / h;
+  // Every pouch in sight and every lump on one: each an ellipsoid, its centre, radii, the light it
+  // gets for its place, the rows it covers on the screen, whether it's a lump and, for a lump, the
+  // centre (across and along) of the pouch it bulges out of; then the inverse squares of its radii
+  // and its pouch's, and its pouch's inverse height
+  const NP = 19;
+  let cap = 1024, buf = new Float32Array(cap * NP), np = 0, rMax = 0;
+  const add = (X, Y, Z, rx, ry, rz, f, Xp, Zp, rxp, ryp, rzp) => {
+    const kx = rx * KX, kz = rz * KX, za = Math.max(Z - kz, 0.05), zb = Z + kz;
+    const r0 = Math.max(0, Math.floor(h * (1 + A0 - Math.min(1, Y + ry * KX) / za)) - 1), r1 = Math.min(h - 1, Math.ceil(h * (1 + A0 - (Y - ry * KX) / zb)) + 1);
+    if (r0 > r1 || Math.max((X + kx) / za, (X + kx) / zb) < q0 || Math.min((X - kx) / za, (X - kx) / zb) > q1) return;
+    if (np === cap) {
+      const nb = new Float32Array(cap * 2 * NP);
+      nb.set(buf);
+      buf = nb;
+      cap *= 2;
+    }
+    const o = NP * np++, lump = rxp > 0;
+    buf[o] = X;
+    buf[o + 1] = Y;
+    buf[o + 2] = Z;
+    buf[o + 3] = rx;
+    buf[o + 4] = ry;
+    buf[o + 5] = rz;
+    buf[o + 6] = f;
+    buf[o + 7] = r0;
+    buf[o + 8] = r1;
+    buf[o + 9] = Xp;
+    buf[o + 10] = Zp;
+    buf[o + 11] = lump ? 1 : 0;
+    buf[o + 12] = 1 / (rx * rx);
+    buf[o + 13] = 1 / (ry * ry);
+    buf[o + 14] = 1 / (rz * rz);
+    if (lump) {
+      buf[o + 15] = 1 / (rxp * rxp);
+      buf[o + 16] = 1 / (ryp * ryp);
+      buf[o + 17] = 1 / (rzp * rzp);
+    }
+    buf[o + 18] = 1 / (lump ? ryp : ry);
+    rMax = Math.max(rMax, r1);
+  };
+  // the pouches hang on a staggered lattice, each nudged from its place and sized, its lumps round
+  // its lower half
+  const zLo = (1 - HM) / (1 + A0) - LM, zHi = Zf + LM;
+  for (let n = Math.max(0, Math.floor(zLo / sz - 0.5)); n <= Math.ceil(zHi / sz); n++) {
+    const sh = 0.5 * (n & 1), zr = (n + 0.5) * sz, zx = zr + JZ + LM;
+    for (let m = Math.floor((q0 * zx - RM - JX) / sx - sh) - 1, me = Math.ceil((q1 * zx + RM + JX) / sx - sh) + 1; m <= me; m++) {
+      const hh = ihash(m, n, salt), h1 = ihash(m, n, salt + 1), h2 = ihash(m, n, salt + 2);
+      const Zc = zr + JZ * (((hh >>> 10) & 1023) / 511.5 - 1), Xc = (m + 0.5 + sh) * sx + JX * ((hh & 1023) / 511.5 - 1);
+      if (Zc < 0.1 || 1 / Zc - A0 < edge(Xc / Zc)) continue; // beyond the far edge
+      const rx = R * (1 + A.vary * (((hh >>> 20) & 1023) / 1023 - 0.5));
+      const rz = rx * A.long * (1 + VL * (((h1 >>> 10) & 1023) / 1023 - 0.5)), ry = rx * A.hang * (1 + VH * (((h1 >>> 20) & 1023) / 1023 - 0.5));
+      const f = 1 + A.each * ((h1 & 1023) / 1023 - 0.5);
+      add(Xc, 1, Zc, rx, ry, rz, f, 0, 0, 0, 0, 0);
+      // the lumps: round it at about even steps, below its middle, each a ball in its own
+      // proportions bulging out of it
+      const nl = LU.n[0] + ((h2 & 1023) % (LU.n[1] - LU.n[0] + 1)), turn = (((h2 >>> 10) & 1023) / 1024) * 2 * Math.PI;
+      for (let i = 0; i < nl; i++) {
+        const hl = ihash(m * 16 + i, n, salt + 3), hm = ihash(m * 16 + i, n, salt + 4);
+        const az = turn + ((i + 0.7 * ((hl & 1023) / 1023)) / nl) * 2 * Math.PI;
+        const dy = -(LU.lat[0] + (LU.lat[1] - LU.lat[0]) * (((hl >>> 10) & 1023) / 1023)), dr = Math.sqrt(1 - dy * dy);
+        const rl = LU.r[0] + (LU.r[1] - LU.r[0]) * (((hl >>> 20) & 1023) / 1023);
+        const c = 1 + LU.out[0] + (LU.out[1] - LU.out[0]) * ((hm & 1023) / 1023) - rl;
+        add(Xc + dr * Math.cos(az) * c * rx, 1 + dy * c * ry, Zc + dr * Math.sin(az) * c * rz, rl * rx, rl * ry, rl * rz, f, Xc, Zc, rx, ry, rz);
+      }
+    }
+  }
+  const P = buf;
+  // the layer runs down to the lowest pouch or the lowest the far edge comes, whichever is lower
+  const y1 = Math.min(h, Math.max(rMax + 2, Math.ceil(h * (1 - eLow)) + 2));
+  const stops = skyStops(theme), [T0, T1, T2] = A.tones, [G0, G1, G2] = A.glow, DK = A.dark, PL = A.pale;
+  const ln = Math.hypot(1, A.light), Ly = -1 / ln, Lz = A.light / ln;
+  const [lc, lg] = canvas(w, y1, true);
+  const img = lg.createImageData(w, y1), PX = new Uint32Array(img.data.buffer), FL = A.flat, BRU = A.brush;
+  // each column's slope across, and the far edge's height there
+  const QH = new Float32Array(w), edges = new Float32Array(w);
+  for (let px = 0; px < w; px++) {
+    QH[px] = (px + 0.5 - cx) / h;
+    edges[px] = edge(QH[px]);
+  }
+  // the order they come in down the screen
+  const order = new Int32Array(np);
+  for (let i = 0; i < np; i++) order[i] = i;
+  order.sort((i, j) => P[NP * i + 7] - P[NP * j + 7]);
+  const act = new Int32Array(np);
+  let na = 0, nx0 = 0;
+  // the brush on a grid, a point every two units, worked out a row at a time and filled in between
+  const gs = 2 * RES, gw = Math.ceil(w / gs) + 2, JIT = new Float32Array(gw * (Math.ceil(y1 / gs) + 2)).fill(9), BR = new Float32Array(gw), JP = new Float32Array(w);
+  const jitRow = (j) => {
+    if (JIT[j * gw] !== 9) return;
+    for (let i = 0, y = ((j * gs) / h) * 40, y2 = ((j * gs) / h) * 95; i < gw; i++) {
+      JIT[j * gw + i] = tnoise(((i * gs) / h) * 40, y, BIG, salt + 30) + 0.5 * tnoise(((i * gs) / h) * 95, y2, BIG, salt + 31);
+    }
+  };
+  // for each pixel of a row: the nearest pouch or lump its ray meets, where, how far out (for its
+  // radius) its outline stands there, and whether the ray meets another; near the far edge, the
+  // one it passes closest to if it meets none, how close (for its outline there) and how far out
+  // that is
+  const bestT = new Float32Array(w), bestK = new Int32Array(w), bestR = new Float32Array(w), more = new Uint8Array(w), LR = new Float32Array(w);
+  const missM = new Float32Array(w), missK = new Int32Array(w), missR = new Float32Array(w);
+  // how far a ray (slope q across, pp up) passes from o's centre at its closest (in its radii)
+  const close = (o, q, pp) => {
+    const iX = 1 / P[o + 3], iY = 1 / P[o + 4], iZ = 1 / P[o + 5];
+    const Ox = -P[o] * iX, Oy = -P[o + 1] * iY, Oz = -P[o + 2] * iZ, Dx = q * iX, Dy = pp * iY;
+    const DD = Dx * Dx + Dy * Dy + iZ * iZ, OD = Ox * Dx + Oy * Dy + Oz * iZ;
+    return Math.sqrt(Math.max(0, Ox * Ox + Oy * Oy + Oz * Oz - (OD * OD) / DD));
+  };
+  // how far inside o's outline a pixel is, in pixels, where its outline stands k radii out
+  const inside = (o, q, pp, k) => {
+    const s = close(o, q, pp), dx = close(o, q + 1 / h, pp) - s, dy = close(o, q, pp + 1 / h) - s;
+    return (k - s) / (Math.sqrt(dx * dx + dy * dy) + 1e-6);
+  };
+  // the glow on o where the ray (q, pp) is t along: lit from below, a lump partly as a ball and
+  // partly as part of its pouch and never much darker than the pouch, and shaded near the base by
+  // the pouches around it
+  const light = (o, q, pp, t) => {
+    const X = q * t, Y = Math.min(1, pp * t);
+    const nx = (X - P[o]) * P[o + 12], ny = (Y - P[o + 1]) * P[o + 13], nz = (t - P[o + 2]) * P[o + 14];
+    let d = (ny * Ly + nz * Lz) / Math.sqrt(nx * nx + ny * ny + nz * nz + 1e-12);
+    if (P[o + 11] > 0) {
+      const mx = (X - P[o + 9]) * P[o + 15], my = (Y - 1) * P[o + 16], mz = (t - P[o + 10]) * P[o + 17];
+      const dp = (my * Ly + mz * Lz) / Math.sqrt(mx * mx + my * my + mz * mz + 1e-12);
+      d = Math.max(dp + (d - dp) * (1 - LS), dp - DIM);
+    }
+    const u = Math.min(1, ((1 - Y) * P[o + 18]) / TK);
+    return P[o + 6] * (AMB + (1 - AMB) * Math.max(0, d)) * (BS + (1 - BS) * u * u * (3 - 2 * u));
+  };
+  // where a row's rays (pp up, as far as tHi along) meet o, each pixel keeping the nearest
+  const meet = (o, pp, tHi, low) => {
+    const X = P[o], Y = P[o + 1], Z = P[o + 2], rx = P[o + 3], ry = P[o + 4], rz = P[o + 5];
+    // the nearest it comes: past whatever a pixel's ray has met already, it can't show there
+    // (except near the far edge, where a pixel needs to know whether its ray meets another)
+    const tm = low ? 0 : Math.max(Z - rz * KX, 0.05);
+    // whether the row's rays reach it level with it, in its depth and below the base
+    if (Math.max((Y - ry * KX) / pp, Z - rz * KX, 0.05) > Math.min(Math.min(1, Y + ry * KX) / pp, Z + rz * KX)) return;
+    // the pixels whose rays pass within its roughened outline: those where the ray's closest
+    // approach, OO - OD² / DD in its radii, is under KM, a quadratic in the ray's slope across
+    const iX = 1 / rx, iY = 1 / ry, iZ = 1 / rz, Ox = -X * iX, Oy = -Y * iY, Oz = -Z * iZ, Dy = pp * iY;
+    const DD0 = Dy * Dy + iZ * iZ, OD0 = Oy * Dy + Oz * iZ, OO = Ox * Ox + Oy * Oy + Oz * Oz;
+    const qa = OO - KM - Ox * Ox, qb = -2 * OD0 * Ox, qc = (OO - KM) * DD0 - OD0 * OD0, disc = qb * qb - 4 * qa * qc;
+    if (disc <= 0 || qa <= 0) return;
+    const sq = Math.sqrt(disc), pa = Math.max(0, Math.ceil(cx + ((-qb - sq) / (2 * qa)) * rx * h - 0.5)), pb = Math.min(w - 1, Math.floor(cx + ((-qb + sq) / (2 * qa)) * rx * h - 0.5));
+    for (let px = pa; px <= pb; px++) {
+      if (tm >= bestT[px]) continue;
+      const Dx = QH[px] * iX, DD = DD0 + Dx * Dx, OD = OD0 + Ox * Dx, mm = OO - (OD * OD) / DD;
+      // its outline, roughened by the brush
+      const k = 1 + RG * JP[px], kk = k * k;
+      if (mm < kk) {
+        // where the ray goes in, if that's below the base
+        const t = (-OD - Math.sqrt(Math.max(0, OD * OD - DD * (OO - kk)))) / DD;
+        if (t > 0 && t < tHi) {
+          if (t < bestT[px]) {
+            if (bestK[px] >= 0) more[px] = 1;
+            bestT[px] = t;
+            bestK[px] = o;
+            bestR[px] = k;
+          } else more[px] = 1;
+        }
+      } else if (low && mm < missM[px] * kk) {
+        missM[px] = mm / kk;
+        missK[px] = o;
+        missR[px] = k;
+      }
+    }
+  };
+  // a row's tones
+  const tones = (py, a, pp, low) => {
+    const kh = sstep(A.from, 1, a), fade = 1 - A.fall * kh;
+    const kg = Math.max(0, Math.min(1, (a - eLow) / (1 - eLow)));
+    const GL = kg < 0.35 ? mixRgb(G0, G1, sstep(0, 0.35, kg)) : mixRgb(G1, G2, sstep(0.35, 1, kg));
+    const GR = mixRgb(A.grey[0], A.grey[1], kh), HP = mixRgb(GL, PL, 0.5);
+    // each sunk into the haze, the lit ones less, and packed as a pixel's four bytes
+    const sky = skyAt(stops, py + 0.5, h), haze = A.haze[2] * (1 - sstep(A.haze[0], A.haze[1], a)), top = sstep(A.top, 1, a);
+    const pack = (c, v) => {
+      const k0 = haze * (1 - 0.4 * Math.min(1, v / fade)), k = k0 + (1 - k0) * top, [r, gg, b] = c.map((x, i) => Math.round(x + (sky[i] - x) * k));
+      return LE32 ? r | (gg << 8) | (b << 16) : (r << 24) | (gg << 16) | (b << 8);
+    };
+    const C0 = pack(DK, T0 / 2), C1 = pack(GR, (T0 + T1) / 2), C2 = pack(GL, (T1 + T2) / 2), C3 = pack(HP, (T2 + 1) / 2), AS = LE32 ? 24 : 0;
+    // the light at every other pixel, and between two that show the same pouch or lump, halfway
+    for (let px = 0; px < w; px += 2) if (bestK[px] >= 0) LR[px] = light(bestK[px], QH[px], pp, bestT[px]);
+    for (let px = 1; px < w; px += 2) {
+      const o = bestK[px];
+      if (o >= 0) LR[px] = px + 1 < w && bestK[px - 1] === o && bestK[px + 1] === o ? (LR[px - 1] + LR[px + 1]) / 2 : light(o, QH[px], pp, bestT[px]);
+    }
+    for (let px = 0; px < w; px++) {
+      const q = QH[px], bc = Math.max(0, Math.min(1, (a - edges[px]) * h + 0.5));
+      let o = bestK[px], cov = 1, l;
+      if (o >= 0) {
+        l = LR[px];
+        // against the sky past the far edge, the outline is smoothed
+        if (bc < 1 && !more[px]) cov = Math.max(bc, Math.min(1, 0.5 + inside(o, q, pp, bestR[px])));
+      } else if (bc >= 1) l = FL;
+      else if (low) {
+        o = missK[px];
+        const e = o >= 0 && missM[px] < 2.25 ? 0.5 + inside(o, q, pp, missR[px]) : 0;
+        if (e > bc) {
+          // just past an outline: lit as the outline is
+          const iX = 1 / P[o + 3], iY = 1 / P[o + 4], iZ = 1 / P[o + 5], Dx = q * iX, Dy = pp * iY;
+          const t = (P[o] * iX * Dx + P[o + 1] * iY * Dy + P[o + 2] * iZ * iZ) / (Dx * Dx + Dy * Dy + iZ * iZ);
+          l = light(o, q, pp, t);
+          cov = Math.min(1, e);
+        } else if (bc > 0) {
+          l = FL;
+          cov = bc;
+        } else continue;
+      } else continue;
+      const v = l * fade + BRU * JP[px];
+      PX[py * w + px] = (v > T2 ? C3 : v > T1 ? C2 : v > T0 ? C1 : C0) | (Math.round(cov * 255) << AS);
+    }
+  };
+  for (let py = 0; py < y1; py++) {
+    const a = (h - py - 0.5) / h, pp = a + A0;
+    if (pp < 0.05) break;
+    const tHi = 1 / pp, low = a < A.from + A.wander + 2 / h;
+    bestT.fill(tHi);
+    bestK.fill(-1);
+    more.fill(0);
+    if (low) {
+      missM.fill(9);
+      missK.fill(-1);
+    }
+    // this row's brush, which roughens the outlines as well as the tones' borders
+    const gj = py / gs, j0 = Math.floor(gj), tj = gj - j0;
+    jitRow(j0);
+    jitRow(j0 + 1);
+    for (let i = 0, o0 = j0 * gw, o1 = o0 + gw; i < gw; i++) BR[i] = JIT[o0 + i] + (JIT[o1 + i] - JIT[o0 + i]) * tj;
+    for (let px = 0; px < w; px++) {
+      const gi = px / gs, i0 = gi | 0;
+      JP[px] = BR[i0] + (BR[i0 + 1] - BR[i0]) * (gi - i0);
+    }
+    // the ones this row crosses, nearest first, so that those hidden behind are passed over
+    while (nx0 < np && P[NP * order[nx0] + 7] <= py) act[na++] = NP * order[nx0++];
+    let kept = 0;
+    for (let i = 0; i < na; i++) {
+      const o = act[i];
+      if (P[o + 8] < py) continue;
+      let j = kept++;
+      for (; j > 0 && P[act[j - 1] + 2] - P[act[j - 1] + 5] > P[o + 2] - P[o + 5]; j--) act[j] = act[j - 1];
+      act[j] = o;
+    }
+    na = kept;
+    // kept in two small functions, which the browser optimises sooner than one long loop: that
+    // halved the first paint
+    for (let i = 0; i < na; i++) meet(act[i], pp, tHi, low);
+    tones(py, a, pp, low);
   }
   lg.putImageData(img, 0, 0);
   g.drawImage(lc, 0, 0);
