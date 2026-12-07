@@ -78,7 +78,7 @@ export const THEMES = [
     far: { style: 'mesa', color: '#a8452a' }, near: { style: 'mesa', color: '#7e2f1d' },
     grass: ['#c45a32', '#b8522c'], road: ['#6b5a55', '#63534f'], verge: ['#a2563a', '#9a5036'], lane: '#ffffff',
     objects: [['rock:redstone', 4], ['cactus', 2], ['bush', 1]], density: 0.45 },
-  { name: 'AURORA NIGHT', sky: ['#020814', '#07203a', '#0f3b4a'], stars: 1, aurora: true, moon: true,
+  { name: 'AURORA NIGHT', sky: ['#020814', '#07203a', '#0f3b4a'], stars: 1, aurora: true, moon: true, skyStyle: 'aurora',
     far: { style: 'peaks', color: '#0d2233', snow: '#9fd6e0', snowline: 0.3 }, near: { style: 'forest', color: '#061a1c' },
     grass: ['#0d2a26', '#0b2420'], road: ['#2c3338', '#272d32'], verge: ['#3a4a4c', '#354446'], lane: '#bfffee',
     objects: [['snowpine', 5], ['pine', 3]], density: 0.7, fog: '#0f3b4a' },
@@ -8188,6 +8188,16 @@ export function drawSky(theme, w, h) {
 // downwind from behind its crown, dark underneath by the tower and pale toward its frayed tip;
 // and rain hanging from the base and fading before it reaches the ground, virga. Small
 // fair-weather cumulus dot the rest of the sky, white, shaded in the sky's blue.
+// The aurora, over Aurora Night: a clear night far in the north, the northern lights out. The
+// gradient runs from a deep blue overhead (never black) through the region's blues to the
+// aurora's green glow on the sky along the horizon. A thin crescent moon stands up on the left in
+// clear sky, lit from below by the sun under the horizon, the rest of its disc faint with
+// earthshine, in a cold blue glow of moonlight. Stars fill the sky down to the peaks, the bigger
+// ones tinted from blue-white to pale orange, the Big Dipper between the moon and the middle. The
+// aurora (skyAurora) is one long curtain sweeping from far off and low on the left to near and
+// high on the right, falling away again past the edge, its rays green and their tops a magenta
+// red, its lower border a bright band; and far off, low in the middle, a dimmer curtain in patches
+// glows behind the peaks.
 //
 // The spring, over Cherry Hills: a spring dawn, as the Pillow Book has it, haru wa akebono: the
 // sky along the mountains' rim growing pale and a little bright, and purplish clouds trailing
@@ -8204,8 +8214,10 @@ export function drawSky(theme, w, h) {
 // Each style: grad, the gradient's stops top to bottom ([where, as a fraction of the sky's
 // height; colour, one of skyNamed's]); sun, where its centre is (fractions of the width
 // across, the middle if not given, and of the height from the top) and its radius (a fraction of
-// the height, but at most that fraction of the width); moon, the same for a full moon in its
-// place, with its colours: c1 where it's lit, c2 toward its lower edge and sea its seas; disc, how far the sun turns from its first
+// the height, but at most that fraction of the width); moon, the same for a moon in its
+// place: a full moon, with its colours c1 where it's lit, c2 toward its lower edge and sea its
+// seas, or with phase a crescent (see crescentDisc), and wash, how near it the stars are washed
+// out (see skyStars); disc, how far the sun turns from its first
 // colour to its second toward the bottom (all the way if not given); tint, one of skyNamed's
 // colours for its second, in place of the region's (the spring's peach, its lower edge reddened
 // in the haze); bloom, how far the bloom around it reaches (radii); glare, how strongly a white glare blurs its edge; stripes, the first
@@ -8218,7 +8230,8 @@ export function drawSky(theme, w, h) {
 // above the horizon), how much of the sky they cover and how strong they are; stars, how many to
 // 10,000 square units of the darkest part of the sky; star, where the brightest is (fractions of
 // the width across and the height down; the evening star's place, up to the side of the sun, if
-// not given); heaps, the cumulus (see skyHeaps); lens, the lens clouds (see skyLens).
+// not given), and band, tints and dipper (see skyStars); heaps, the cumulus (see skyHeaps); lens,
+// the lens clouds (see skyLens); aurora, the northern lights (see skyAurora).
 const SKIES = {
   sunset: {
     grad: [[0, 's0'], [0.16, 's01'], [0.31, 's1'], [0.43, 'magenta'], [0.54, 'coral'], [0.68, 's2'], [1, 's2']],
@@ -8303,6 +8316,23 @@ const SKIES = {
       dark: [40, 14, 20], grey: [[96, 38, 40], [76, 30, 38]], glow: [[255, 140, 70], [210, 64, 40], [130, 40, 38]], pale: [255, 226, 160],
     },
   },
+  aurora: {
+    grad: [[0, 'polar'], [0.32, 's01'], [0.58, 's1'], [0.84, 's2'], [1, 'airglow']],
+    moon: { x: 0.13, y: 0.16, r: 0.042, rw: 0.032, c1: '#fffbea', c2: '#d6e2ee', ash: '#41557a', earth: 0.55, phase: 0.22, turn: 2.3, bloom: 2.6, wash: [2, 4.5] },
+    glow: { k: 0.16, rx: 0.3, ry: 0.28, c: 'moonlit' },
+    stars: 24, band: 0.66, tints: ['#d2deff', '#fff6f0', '#ffefd2', '#ffdcbc'], star: [0.84, 0.07],
+    dipper: { x: 0.31, y: 0.15, deg: 0.0073, turn: 0.4 },
+    aurora: {
+      span: 1.45, dense: 1, edge: 3, base: 0.45, rays: [18, 60], patch: 0.6, dim: 0.7, ragged: 0.008, vary: 0.3, band: 0.14,
+      fade: [0.1, 0.45, 0.45], pink: [-0.02, 0.02, 0.35], red: [0.4, 0.75, 1.1, 1.7, 0.35],
+      curtains: [
+        { k: 0.75, span: 1.6, at: [[-1.7, 0.36, 0], [-1.1, 0.385, 0.9], [-0.6, 0.4, 0.35], [-0.1, 0.41, 1], [0.5, 0.405, 0.4], [1.1, 0.39, 0.9], [1.8, 0.37, 0]] },
+        { k: 1, at: [[-3.2, 0.44, 0.6], [-2.4, 0.46], [-1.7, 0.49], [-1.15, 0.52], [-0.7, 0.55], [-0.45, 0.565, 1.2], [-0.3, 0.61, 1.3], [-0.1, 0.63], [0.3, 0.66], [0.75, 0.7], [1.15, 0.715], [1.55, 0.7], [2, 0.67], [2.6, 0.62], [3.2, 0.58]] },
+      ],
+      gain: 2, tones: [0.5, 1.5], mix: [0.6, 0.9], pinkAt: 0.6, brush: 0.25, veil: [0.3, 0.35], top: 0.86,
+      veilC: [24, 150, 110], redC: [150, 30, 110], green: [60, 210, 100], bright: [130, 255, 190], pinkC: [255, 96, 176],
+    },
+  },
   spring: {
     grad: [[0, 'dawn'], [0.2, 's0'], [0.42, 's1'], [0.58, 'rim'], [0.8, 's2'], [1, 's2']],
     sun: { x: 0.27, y: 0.5, r: 0.08, rw: 0.06 },
@@ -8354,6 +8384,9 @@ function skyNamed(theme) {
     // the volcano's: the sky overhead deepened toward a dark plum (never black), and the
     // eruption's glow on the haze along the horizon
     soot: mixRgb(s0, [48, 16, 52], 0.5), smolder: mixRgb(s1, s2, 0.5), ember: mixRgb(s2, [255, 140, 60], 0.35),
+    // the aurora's: the sky overhead deepened toward a deep blue (never black), the cold blue of
+    // the moonlight around the moon, and the aurora's green glow on the sky along the horizon
+    polar: mixRgb(s0, [14, 26, 78], 0.45), moonlit: mixRgb(s1, [96, 140, 220], 0.5), airglow: mixRgb(s2, [40, 140, 120], 0.3),
     // the spring's: the sky overhead deepened toward the night's last violet as the dawn comes on,
     // the mountains' rim paling and growing a little bright, and the new sun's colours: beam, its
     // pale gold in the glow and on the clouds' undersides near it, peach, its disc's lower edge in
@@ -8407,8 +8440,9 @@ export function skyBase(g, theme, w, h, x0 = 0, y0 = 0, x1 = w) {
   const { x, y } = sunPlace(theme, w, h), G = S.glow, rx = G.rx * h, ry = G.ry * h;
   const gl = g.createRadialGradient(0, 0, 0, 0, 0, 1);
   if (S.moon) {
-    // the moon's: its pale lavender by it, through the blue of moonlight to nothing
-    const m2 = hex(S.moon.c2), s1 = hex(theme.sky[1]), blue = [120, 112, 226];
+    // the moon's: its second colour by it (the city's pale lavender), through the blue of moonlight
+    // to nothing (or a colour the style names in place of that blue)
+    const m2 = hex(S.moon.c2), s1 = hex(theme.sky[1]), blue = G.c ? skyNamed(theme)[G.c] : [120, 112, 226];
     gl.addColorStop(0, rgbaCss(m2, G.k));
     gl.addColorStop(0.16, rgbaCss(mixRgb(m2, blue, 0.5), G.k * 0.55));
     gl.addColorStop(0.5, rgbaCss(mixRgb(blue, s1, 0.3), G.k * 0.2));
@@ -8436,7 +8470,14 @@ function paintSky(theme, w, h) {
   const [c, g] = canvas(w, h, true);
   skyBase(g, theme, w, h);
   const sun = S.sun || S.moon ? sunPlace(theme, w, h) : null;
-  if (S.stars) skyStars(g, S, w, h, sun);
+  // an aurora goes behind the stars and the moon, which shine through it
+  let veil = null;
+  if (S.aurora) {
+    const au = skyAurora(g, theme, S, w, h);
+    c.clouds = au.layer;
+    veil = au.veil;
+  }
+  if (S.stars) skyStars(g, S, w, h, sun, veil);
   if (S.moon) moonDisc(g, S, sun);
   else if (sun) sunDisc(g, theme, S, sun);
   if (S.deck) c.clouds = skyClouds(g, theme, S, w, h, sun);
@@ -8448,43 +8489,82 @@ function paintSky(theme, w, h) {
 
 // The first stars, overhead where the sky is darkest and fading toward the glow, and the evening
 // star, brightest of them, up to the side of the sun (Venus is never far from it). Under a moon,
-// the stars near it are washed out, and the brightest is where the style puts it.
-function skyStars(g, S, w, h, sun) {
-  const u = RES, band = h * 0.3, r = rng(31);
+// the stars near it are washed out (moon.wash: they start to fade that many of its radii away,
+// the second, and are gone by the first; 7 and 3 if not given), and the brightest is where the
+// style puts it. A style with
+// band fills that much of the sky's height with stars, spread evenly down it rather than crowded
+// overhead, as on a dark night far from any town; tints colours the bigger ones, and dipper adds
+// the Big Dipper. veil, if given, says how far an aurora hides a star at a point (0 to 1).
+function skyStars(g, S, w, h, sun, veil) {
+  const u = RES, band = h * (S.band ?? 0.3), r = rng(31), [w0, w1] = (S.moon && S.moon.wash) || [3, 7];
   const n = Math.round((S.stars * (w / u) * (band / u)) / 10000);
   g.save();
   g.fillStyle = '#fff6f0';
   for (let i = 0; i < n; i++) {
-    const y = band * r() * r(), x = r() * w, big = r() < 0.2;
-    const a = (0.45 + 0.55 * r()) * (1 - y / band) ** 1.5;
-    // a moon washes out the stars near it
-    g.globalAlpha = S.moon ? a * sstep(3, 7, Math.hypot(x - sun.x, y - sun.y) / sun.r) : a;
+    const y = band * (S.band ? r() : r() * r()), x = r() * w, big = r() < 0.2;
+    let a = (0.45 + 0.55 * r()) * (1 - y / band) ** 1.5;
+    // a moon washes out the stars near it, and a bright aurora hides the faint ones
+    if (S.moon) a *= sstep(w0, w1, Math.hypot(x - sun.x, y - sun.y) / sun.r);
+    if (veil) a *= 1 - veil(x, y);
+    if (S.tints) g.fillStyle = big ? S.tints[(r() * S.tints.length) | 0] : '#fff6f0';
+    g.globalAlpha = a;
     g.beginPath();
     g.arc(x, y, u * (big ? 0.85 : 0.55), 0, TAU);
     g.fill();
   }
+  if (S.dipper) bigDipper(g, S.dipper, w, h, veil);
   // the evening star, with a glint, or a style's brightest star where it puts it
-  const vx = S.star ? w * S.star[0] : sun.x + Math.min(0.78 * h, 0.4 * w), vy = S.star ? h * S.star[1] : h * 0.12, vr = 3.4 * u;
-  g.globalAlpha = 1;
+  const vx = S.star ? w * S.star[0] : sun.x + Math.min(0.78 * h, 0.4 * w), vy = S.star ? h * S.star[1] : h * 0.12;
+  g.globalAlpha = veil ? 1 - veil(vx, vy) : 1;
+  starGlint(g, vx, vy, 3.4 * u, u);
+  g.restore();
+}
+
+// A bright star's glint: a soft glow, four thin spikes and a round core.
+function starGlint(g, x, y, vr, u) {
+  g.save();
   g.globalCompositeOperation = 'lighter';
-  const gl = g.createRadialGradient(vx, vy, 0, vx, vy, vr * 1.6);
+  const gl = g.createRadialGradient(x, y, 0, x, y, vr * 1.6);
   gl.addColorStop(0, 'rgba(255,240,230,0.5)');
   gl.addColorStop(1, 'rgba(255,200,220,0)');
   g.fillStyle = gl;
-  g.fillRect(vx - vr * 1.6, vy - vr * 1.6, vr * 3.2, vr * 3.2);
+  g.fillRect(x - vr * 1.6, y - vr * 1.6, vr * 3.2, vr * 3.2);
   g.fillStyle = '#fff8f2';
   g.beginPath();
   for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
-    g.moveTo(vx, vy);
-    g.lineTo(vx + (dx * vr - dy * 0.22 * u), vy + (dy * vr + dx * 0.22 * u));
-    g.lineTo(vx + (dx * vr + dy * 0.22 * u), vy + (dy * vr - dx * 0.22 * u));
+    g.moveTo(x, y);
+    g.lineTo(x + (dx * vr - dy * 0.22 * u), y + (dy * vr + dx * 0.22 * u));
+    g.lineTo(x + (dx * vr + dy * 0.22 * u), y + (dy * vr - dx * 0.22 * u));
     g.closePath();
   }
   g.fill();
   g.beginPath();
-  g.arc(vx, vy, 0.8 * u, 0, TAU);
+  g.arc(x, y, 0.8 * u, 0, TAU);
   g.fill();
   g.restore();
+}
+
+// The Big Dipper's seven stars, Dubhe, Merak, Phecda, Megrez, Alioth, Mizar and Alkaid: where each
+// is on the sky (right ascension and declination, degrees) and how bright (magnitude).
+const DIPPER = [
+  [165.93, 61.75, 1.8], [165.46, 56.38, 2.4], [178.46, 53.69, 2.4], [183.86, 57.03, 3.3],
+  [193.51, 55.96, 1.8], [200.98, 54.93, 2.2], [206.89, 49.31, 1.9],
+];
+
+// The Big Dipper, laid out as it is on the sky (projected from its middle, east to the left, as
+// it's seen looking up), centred at x and y (fractions of the width and height), turned by turn
+// (radians) and deg wide for each degree (a fraction of the width, the game's field of view): each
+// with a small glint, the brighter the bigger, as they're all brighter than the stars around them.
+function bigDipper(g, D, w, h, veil) {
+  const u = RES, rad = Math.PI / 180, k = (D.deg * w) / rad, cs = Math.cos(D.turn), sn = Math.sin(D.turn);
+  const ra0 = 186 * rad, de0 = 55.5 * rad;
+  for (const [ra, de, mag] of DIPPER) {
+    const dr = ra * rad - ra0, d = de * rad, cc = Math.sin(de0) * Math.sin(d) + Math.cos(de0) * Math.cos(d) * Math.cos(dr);
+    const xi = (Math.cos(d) * Math.sin(dr)) / cc, eta = (Math.cos(de0) * Math.sin(d) - Math.sin(de0) * Math.cos(d) * Math.cos(dr)) / cc;
+    const px = -xi * k, py = -eta * k, x = w * D.x + px * cs - py * sn, y = h * D.y + px * sn + py * cs;
+    g.globalAlpha = veil ? 1 - 0.5 * veil(x, y) : 1;
+    starGlint(g, x, y, u * (2.9 - 0.5 * mag), u * (1.05 - 0.12 * mag));
+  }
 }
 
 // The sun: a bloom around it, then the disc, its first colour at the top turning to its second
@@ -8545,6 +8625,7 @@ const MOON_SEAS = [
 // lavender toward its lower edge, with its seas in one flat tone, their edges ragged, and a soft
 // glare over its edge.
 function moonDisc(g, S, sun) {
+  if (S.moon.phase !== undefined) return crescentDisc(g, S.moon, sun);
   const M = S.moon, { x, y, r } = sun, B = S.bloom || 2.6, rr = rng(43);
   const c1 = hex(M.c1), c2 = hex(M.c2), sea = hex(M.sea);
   g.save();
@@ -8591,6 +8672,45 @@ function moonDisc(g, S, sun) {
   g.fillStyle = gl;
   g.fillRect(x - r * 1.45, y - r * 1.45, r * 2.9, r * 2.9);
   g.restore();
+}
+
+// A crescent moon (moon.phase, how much of the disc is lit): the sliver lit from the side the sun
+// is on, below the horizon (turn, its direction from the moon, in radians clockwise from the
+// right), a warm white at the lit limb turning greyer toward the terminator, a curve that bulges
+// toward the limb. The rest of the disc is lit faintly by the earth (earthshine), in the ashen blue
+// ash, as strong as earth, and a soft bloom lies around it, leaning toward the lit side, reaching
+// bloom of its radii (2.2 if not given).
+function crescentDisc(g, M, sun) {
+  const { x, y, r } = sun, B = M.bloom ?? 2.2, c1 = hex(M.c1), c2 = hex(M.c2);
+  const lx = Math.cos(M.turn), ly = Math.sin(M.turn), bx = x + lx * r * 0.4, by = y + ly * r * 0.4;
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  const bl = g.createRadialGradient(bx, by, r * 0.6, bx, by, r * B);
+  bl.addColorStop(0, rgbaCss(mixRgb(c1, c2, 0.5), 0.3));
+  bl.addColorStop(0.3, rgbaCss(c2, 0.1));
+  bl.addColorStop(1, rgbaCss(c2, 0));
+  g.fillStyle = bl;
+  g.fillRect(bx - r * B, by - r * B, 2 * r * B, 2 * r * B);
+  g.restore();
+  const o = 2, m = o + r, D = Math.ceil(2 * m), b = r * (1 - 2 * M.phase);
+  const [mc, mg] = canvas(D, D, true);
+  mg.translate(m, m);
+  mg.rotate(M.turn);
+  mg.fillStyle = rgbaCss(hex(M.ash), M.earth);
+  mg.beginPath();
+  mg.arc(0, 0, r, 0, TAU);
+  mg.fill();
+  const gr = mg.createLinearGradient(-r, 0, r, 0);
+  gr.addColorStop(0, rgbCss(c2));
+  gr.addColorStop(0.55, rgbCss(mixRgb(c1, c2, 0.4)));
+  gr.addColorStop(0.85, rgbCss(c1));
+  gr.addColorStop(1, rgbCss(mixRgb(c1, WHITE, 0.5)));
+  mg.fillStyle = gr;
+  mg.beginPath();
+  mg.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+  mg.ellipse(0, 0, Math.max(0.01, Math.abs(b)), r, 0, Math.PI / 2, -Math.PI / 2, b > 0);
+  mg.fill();
+  g.drawImage(mc, x - m, y - m);
 }
 
 // The cloud deck and the cirrus, painted pixel by pixel onto a layer laid over the sky. The deck is
@@ -10168,6 +10288,260 @@ function skyAsh(g, theme, S, w, h) {
   lg.putImageData(img, 0, 0);
   g.drawImage(lc, 0, 0);
   return lc;
+}
+
+// The aurora: curtains of light hanging in the sky, as anime backgrounds paint the northern
+// lights. Each curtain is a sheet of light hanging from a lower border about 100 km up, folded
+// along its length, its green rays reaching about half as high again and its red glow higher
+// still. Its lower border is a curve on the ground plan at a height of 1, given by where its
+// points show on the sky, so a point that shows a up the sky is 1 / a away. The curtain is laid on
+// the sky a sliver at a time along that curve, each sliver a ray from the border up. Where the
+// curtain runs toward the eye, its slivers pile up and it glows brighter, as a curtain does where
+// it's folded and seen edge on, and where it turns back on itself the folds overlap. Up each ray
+// the green (oxygen's, the commonest colour) is brightest just above the sharp lower border and
+// fades upward. A pink fringe (nitrogen's) runs under the border, showing only where the curtain
+// is brightest, and a faint red (oxygen's again, higher up) glows above the green. The red is
+// diffuse, as its light comes slowly and the rays' detail is lost in it, so it's laid on a coarse
+// grid and blurred, as is a soft glow of the green. Along the curtain, rays come and go and it
+// brightens and dims in patches, and its lower border is a little ragged.
+// It's all light, so it's added to the sky, as a painter lays a glow on a layer of its own, and
+// where the curtains pile up their green levels off rather than burning out. Over it, flat tones
+// in the game's way are cut from a band along the lower border: a brighter green and, where it's
+// brightest, a paler core from the region's lane colour. The band goes with the curtain's patches
+// and folds but not its rays, so the tones' upper borders run along the curtain, made ragged only
+// by the brush in strokes up the rays. Toward the top of the sky it all fades into the gradient,
+// so where the tilt shows the sky past its top (fillSkyOverscan in main.js) the rays don't end in
+// a hard edge. Returns the aurora's layer, which the tilt runs on past the sky's sides, and how
+// far it hides the stars at each point.
+//
+// aurora: span, how high the tops of the rays are for the lower border (a curtain can have its
+// own), and vary, how much that varies from ray to ray (the brighter rays the taller); dense, how
+// many slivers to the pixel the curve moves across the sky; edge, how much brighter than face on a
+// curtain can be where it's seen edge on; base, how bright a curtain is between its rays; rays,
+// how many rays (two sizes of them) to each unit along the curtain; patch, how often it brightens
+// and dims along its length (to the unit), and dim, how dim it gets; ragged, how far its lower
+// border wanders up and down; band, how thick the band the tones are cut from is (a share of the
+// rays' height); fade, how fast the green fades up a ray, near the border and then in the long
+// tail (fractions of the ray), and how much of it is the tail; pink, where the fringe lies (the
+// border is 0 and the top of the rays 1), how thick it is, and how strong; red, where it starts,
+// where it's whole, where it starts to fade and where it's gone (on the same scale), and how
+// strong; curtains, each one's points ([how far across the sky, in heights of the sky from its
+// middle; how far up, as a fraction of its height above the horizon; how bright, 1 if not given])
+// and how bright it is overall (k); gain, how fast the green's light levels off as it piles up;
+// tones, how strong the band has to be for each flat tone, and mix, how far each covers what's
+// behind it; pinkAt, how strong the fringe has to be to show; brush, how far the brush moves the
+// tones' borders; veil, how strong the green's soft glow is, and how strong at most; top, from
+// what height it all fades into the gradient, all the way by the top; veilC, redC and green, the
+// colours of the glow, the red and the curtains' light, and bright and pinkC, the brighter green's
+// and the fringe's.
+// A point on a centripetal Catmull-Rom curve (one coordinate) at t between t1 and t2, with p0 to p3
+// at 0, t1, t2 and t3.
+function crPoint(t, t1, t2, t3, p0, p1, p2, p3) {
+  const a1 = ((t1 - t) * p0 + t * p1) / t1, a2 = ((t2 - t) * p1 + (t - t1) * p2) / (t2 - t1);
+  const a3 = ((t3 - t) * p2 + (t - t2) * p3) / (t3 - t2);
+  const b1 = ((t2 - t) * a1 + t * a2) / t2, b2 = ((t3 - t) * a2 + (t - t1) * a3) / (t3 - t1);
+  return ((t2 - t) * b1 + (t - t1) * b2) / (t2 - t1);
+}
+
+function skyAurora(g, theme, S, w, h) {
+  const A = S.aurora, BIG = 1 << 20, salt = 523, cx = w / 2, N = w * h;
+  const G = new Float32Array(N), P = new Float32Array(N), B = new Float32Array(N);
+  // the coarse grids the green's glow and the red are laid on, a cell to cs pixels each way
+  const cs = 8, cw = Math.ceil(w / cs) + 2, ch = Math.ceil(h / cs) + 2;
+  const GC = new Float32Array(cw * ch), RC = new Float32Array(cw * ch);
+  // up a curtain, from just under its lower border (U0) to well past the tops of its rays (U1),
+  // where the border is 0 and the tops 1: the green, the pink and the red
+  const LN = 1024, U0 = -0.12, U1 = 1.9, du = (U1 - U0) / (LN - 1);
+  const GP = new Float32Array(LN), PP = new Float32Array(LN), RP = new Float32Array(LN);
+  const [f1, f2, fq] = A.fade, [pu, pw, pk] = A.pink, [r0, r1, r2, r3, rk] = A.red;
+  for (let k = 0; k < LN; k++) {
+    const t = U0 + k * du, tp = Math.max(0, t);
+    GP[k] = ((1 - fq) * Math.exp(-tp / f1) + fq * Math.exp(-tp / f2)) * (1 - sstep(0.65, 1, tp));
+    PP[k] = pk * Math.exp(-(((t - pu) / pw) ** 2));
+    RP[k] = rk * sstep(r0, r1, t) * (1 - sstep(r2, r3, t));
+  }
+  const LN1 = LN - 1, at = (t) => { const k = ((t - U0) / du + 0.5) | 0; return k < 0 ? 0 : k > LN1 ? LN1 : k; };
+  const [ray1, ray2] = A.rays, { dim, patch, edge, base, ragged, vary, band } = A;
+  // every fourth sliver goes on the coarse grids; yLow is the lowest row anything reaches
+  let every = 0, yLow = 0;
+  // a sliver's green, from row y0 to y1 (its border at yb), in columns i0 and i0 + 1 by w0 and w1:
+  // the table's place moves down it by k1 each row from k0, and the last row is only partly covered
+  const green = (i0, y0, y1, yb, k0, k1, w0, w1) => {
+    const e = i0 + 1 < w ? 1 : 0, o0 = i0 < 0 ? 1 : 0;
+    for (let y = y0; y <= y1; y++) {
+      const d = yb - y - 0.5;
+      let q = (k0 - y * k1) | 0;
+      q = q < 0 ? 0 : q > LN1 ? LN1 : q;
+      const v = d >= 0.5 ? GP[q] : GP[q] * (d + 0.5), o = y * w + i0;
+      if (!o0) G[o] += v * w0;
+      if (e) G[o + 1] += v * w1;
+    }
+  };
+  // one sliver of a curtain, at X across and Z away on the plan, dX and dZ on from the last, dl
+  // long, L along the curtain from its start
+  const sliver = (X, Z, dX, dZ, dl, L, k, span, s) => {
+    const xp = cx + (h * X) / Z - 0.5, i0 = Math.floor(xp), fx = xp - i0;
+    if (i0 < -1 || i0 >= w) return;
+    const R = Math.hypot(X, Z);
+    const ray = Math.max(0, Math.min(1, 0.5 + 0.8 * tnoise(L * ray1, 1.5, BIG, s) + 0.45 * tnoise(L * ray2, 2.5, BIG, s + 1))) ** 1.5;
+    const act = 1 - dim * sstep(-0.3, 0.3, tnoise(L * patch, 0.5, BIG, s + 2));
+    // how big the sliver looks for how much light it gives: each is weighed so that a curtain seen
+    // face on is as bright wherever it is, and brighter seen at a slant, up to edge times
+    const geo = ((R * h) / (Z * Z)) * Math.min(dl, (edge * Math.abs(dX * Z - dZ * X)) / R);
+    const wg = k * act * (base + (1 - base) * ray) * geo;
+    const hb = 1 + ragged * tnoise(L * 30, 3.5, BIG, s + 3), top = span * (1 + vary * (ray - 0.5));
+    const yb = h - (h * hb) / Z, yt = h - (h * hb * top) / Z, H = yb - yt, inv = 1 / H;
+    const w0 = wg * (1 - fx), w1 = wg * fx, a0 = i0 >= 0, a1 = i0 + 1 < w;
+    if (yb + 0.1 * H > yLow) yLow = yb + 0.1 * H;
+    // the green, from the tops of the rays down to the border, its last pixel only partly covered;
+    // the table's place moves down it by the same step each row
+    green(i0, Math.max(0, Math.floor(yt)), Math.min(h - 1, Math.floor(yb)), yb, ((yb - 0.5) * inv - U0) / du + 0.5, inv / du, a0 ? w0 : 0, a1 ? w1 : 0);
+    // the pink fringe along the border
+    for (let y = Math.max(0, Math.floor(yb - (pu + 2.5 * pw) * H)), ye = Math.min(h - 1, Math.floor(yb - (pu - 2.5 * pw) * H)); y <= ye; y++) {
+      const v = PP[at((yb - y - 0.5) * inv)], o = y * w + i0;
+      if (a0) P[o] += v * w0;
+      if (a1) P[o + 1] += v * w1;
+    }
+    // the band along the border the flat tones are cut from, a share of the rays' height thick,
+    // fading up from the border: it goes with the patches and the folds but not the rays, so the
+    // tones' upper borders run along the curtain, ragged only where the brush makes them
+    const bt = (band * h * hb * (span - 1)) / Z, wb = k * act * geo, b0 = wb * (1 - fx), b1 = wb * fx;
+    for (let y = Math.max(0, Math.floor(yb - bt)), ye = Math.min(h - 1, Math.floor(yb)); y <= ye; y++) {
+      const v = Math.max(0, Math.min(y + 1, yb) - Math.max(y, yb - bt)) * Math.max(0, 1 - (yb - y - 0.5) / bt), o = y * w + i0;
+      if (a0) B[o] += v * b0;
+      if (a1) B[o + 1] += v * b1;
+    }
+    // every fourth sliver, four times as strong, on the coarse grids: the green's glow, and the
+    // red, which goes with the patches but not the rays
+    if (++every & 3) return;
+    const cx0 = xp / cs - 0.5, c0 = Math.floor(cx0), cf = cx0 - c0;
+    if (c0 < -1 || c0 >= cw - 1) return;
+    const kg = (4 * wg) / cs, kr = (4 * k * act * geo) / cs;
+    if ((Math.floor(yb / cs) + 2) * cs > yLow) yLow = (Math.floor(yb / cs) + 2) * cs;
+    for (let j = Math.max(0, Math.floor((yb - U1 * H) / cs)), je = Math.min(ch - 1, Math.floor(yb / cs) + 1); j <= je; j++) {
+      const t = (yb - (j + 0.5) * cs) * inv, vg = kg * GP[at(t)] * (t >= -0.05 ? 1 : 0), vr = kr * RP[at(t)], o = j * cw + c0;
+      if (c0 >= 0) { GC[o] += vg * (1 - cf); RC[o] += vr * (1 - cf); }
+      GC[o + 1] += vg * cf;
+      RC[o + 1] += vr * cf;
+    }
+  };
+  // each curtain's border on the plan: a centripetal Catmull-Rom curve through its points (which
+  // doesn't loop or kink between them), walked in steps of less than a pixel on the sky
+  A.curtains.forEach((C, c) => {
+    const Q = C.at.map(([x, a]) => [x / a, 1 / a]), n = Q.length, s = salt + 10 * c, span = C.span || A.span;
+    const kat = C.at.map((p) => C.k * (p[2] ?? 1));
+    const ext = (p, q) => [2 * p[0] - q[0], 2 * p[1] - q[1]];
+    let px = 0, pz = 0, L = 0;
+    for (let k = 0; k < n - 1; k++) {
+      const p0 = k ? Q[k - 1] : ext(Q[0], Q[1]), p1 = Q[k], p2 = Q[k + 1], p3 = k + 2 < n ? Q[k + 2] : ext(Q[n - 1], Q[n - 2]);
+      const t1 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) ** 0.5, t2 = t1 + Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) ** 0.5;
+      const t3 = t2 + Math.hypot(p3[0] - p2[0], p3[1] - p2[1]) ** 0.5;
+      const steps = Math.ceil(A.dense * h * (Math.abs(p2[0] / p2[1] - p1[0] / p1[1]) + Math.abs(1 / p2[1] - 1 / p1[1]))) + 2;
+      for (let i = k ? 1 : 0; i <= steps; i++) {
+        const t = t1 + ((t2 - t1) * i) / steps;
+        const X = crPoint(t, t1, t2, t3, p0[0], p1[0], p2[0], p3[0]), Z = crPoint(t, t1, t2, t3, p0[1], p1[1], p2[1], p3[1]);
+        if (k || i) {
+          const dX = X - px, dZ = Z - pz, dl = Math.hypot(dX, dZ);
+          L += dl;
+          if (dl > 0 && Z > 0.05) sliver(X, Z, dX, dZ, dl, L, kat[k] + ((kat[k + 1] - kat[k]) * i) / steps, span, s);
+        }
+        px = X;
+        pz = Z;
+      }
+    }
+  });
+  // the coarse grids blurred
+  for (const M of [GC, RC]) {
+    const T = new Float32Array(M.length);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+        const o = j * cw + i;
+        T[o] = 0.25 * (M[i ? o - 1 : o] + M[i < cw - 1 ? o + 1 : o]) + 0.5 * M[o];
+      }
+      for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+        const o = j * cw + i;
+        M[o] = 0.25 * (T[j ? o - cw : o] + T[j < ch - 1 ? o + cw : o]) + 0.5 * T[o];
+      }
+    }
+  }
+  // the brush: strokes up the rays, worked out every three pixels across and eight down
+  const jw = Math.ceil(w / 3) + 2, jh = Math.ceil(h / 8) + 2, J = new Float32Array(jw * jh);
+  for (let j = 0; j < jh; j++) for (let i = 0; i < jw; i++) {
+    const x = (3 * i) / h, y = (8 * j) / h;
+    J[j * jw + i] = tnoise(x * 36, y * 5, BIG, salt + 30) + 0.5 * tnoise(x * 80, y * 9, BIG, salt + 31);
+  }
+  const stops = skyStops(theme), [T1, T2] = A.tones, [M1, M2] = A.mix, [vk, vm] = A.veil, gain = A.gain;
+  const VC = A.veilC, RCc = A.redC, CG = A.green, C1 = A.bright, C2 = mixRgb(hex(theme.lane), WHITE, 0.3), CP = A.pinkC;
+  const [lc, lg] = canvas(w, h, true);
+  const img = lg.createImageData(w, h), D = img.data, seen = new Uint8Array(N);
+  const rowG = new Float32Array(cw), rowR = new Float32Array(cw), rowJ = new Float32Array(jw);
+  // where each column falls on the coarse grids and the brush's, and how much of the green's light
+  // shows for how much there is (LT, a table over 0 to 8)
+  const ci = new Int32Array(w), ct = new Float32Array(w), ji = new Int32Array(w), jt = new Float32Array(w);
+  for (let x = 0; x < w; x++) {
+    const f = Math.max(0, (x + 0.5) / cs - 0.5), i = Math.min(cw - 2, f | 0), fj = x / 3, ij = Math.min(jw - 2, fj | 0);
+    ci[x] = i;
+    ct[x] = f - i;
+    ji[x] = ij;
+    jt[x] = fj - ij;
+  }
+  const LTN = 4096, LTk = LTN / 8, LT = new Float32Array(LTN + 1);
+  for (let k = 0; k <= LTN; k++) LT[k] = 1 - Math.exp((-gain * k) / LTk);
+  const brush = A.brush, pinkAt = A.pinkAt, top = A.top;
+  // below the lowest row the curtains, their glow and the red reach there's nothing to do (the
+  // glow is blurred over two cells and blended over one more)
+  const yEnd = Math.min(h - 1, Math.ceil(yLow) + 3 * cs);
+  // a row at a time, in a small function the browser optimises sooner
+  const [vr, vg, vb] = VC, [rr, rg, rb] = RCc, [gr, gG, gb] = CG, [b1r, b1g, b1b] = C1, [b2r, b2g, b2b] = C2, [pr, pg, pb] = CP;
+  const PX = new Uint32Array(D.buffer);
+  const row = (y) => {
+    const a = (h - y - 0.5) / h, fade = 1 - sstep(top, 1, a);
+    if (fade <= 0) return;
+    const [kr, kg, kb] = skyAt(stops, y + 0.5, h);
+    const fy = Math.max(0, (y + 0.5) / cs - 0.5), j0 = Math.min(ch - 2, fy | 0), ty = fy - j0;
+    for (let i = 0; i < cw; i++) {
+      const o = j0 * cw + i;
+      rowG[i] = GC[o] + (GC[o + cw] - GC[o]) * ty;
+      rowR[i] = RC[o] + (RC[o + cw] - RC[o]) * ty;
+    }
+    const jy = y / 8, jj0 = Math.min(jh - 2, jy | 0), jty = jy - jj0;
+    for (let i = 0; i < jw; i++) rowJ[i] = J[jj0 * jw + i] + (J[(jj0 + 1) * jw + i] - J[jj0 * jw + i]) * jty;
+    for (let x = 0, p = y * w; x < w; x++, p++) {
+      const gi = G[p], bi = B[p], pp = P[p], i0 = ci[x], tx = ct[x];
+      let sv = vk * (rowG[i0] + (rowG[i0 + 1] - rowG[i0]) * tx);
+      if (sv > vm) sv = vm;
+      const rv = rowR[i0] + (rowR[i0 + 1] - rowR[i0]) * tx;
+      if (gi < 0.004 && sv < 0.004 && rv < 0.004 && pp < 0.004 && bi < 0.004) continue;
+      // the glows and the curtains' light, added to the sky as light is, the green levelling off
+      // where it piles up
+      const lq = gi * LTk, lt = lq < LTN ? LT[lq | 0] : LT[LTN];
+      let r = kr + vr * sv + rr * rv + gr * lt, gg = kg + vg * sv + rg * rv + gG * lt, b = kb + vb * sv + rb * rv + gb * lt;
+      // the flat tones over them, where the curtains are brightest, and the pink fringe
+      if (bi > 0.004 || pp > 0.004) {
+        const ij = ji[x], bj = 1 + brush * (rowJ[ij] + (rowJ[ij + 1] - rowJ[ij]) * jt[x]), I = bi * bj;
+        if (I > T2) { r += (b2r - r) * M2; gg += (b2g - gg) * M2; b += (b2b - b) * M2; }
+        else if (I > T1) { r += (b1r - r) * M1; gg += (b1g - gg) * M1; b += (b1b - b) * M1; }
+        if (pp * bj > pinkAt) { r += (pr - r) * 0.85; gg += (pg - gg) * 0.85; b += (pb - b) * 0.85; }
+      }
+      // as a layer over the sky: as much of it covers the sky as it's brighter than it, and all
+      // of it once it's brighter by a tenth
+      const dr = ((r < 255 ? r : 255) - kr) * fade, dg = ((gg < 255 ? gg : 255) - kg) * fade, db = ((b < 255 ? b : 255) - kb) * fade;
+      let m = dr > dg ? dr : dg;
+      if (db > m) m = db;
+      if (m < 0.5) continue;
+      const al = m < 24 ? m / 24 : 1, ia = 1 / al;
+      // (packed four bytes at a time, so each kept to a byte)
+      const cr = Math.max(0, Math.min(255, kr + dr * ia + 0.5)) | 0, cg = Math.max(0, Math.min(255, kg + dg * ia + 0.5)) | 0;
+      const cb = Math.max(0, Math.min(255, kb + db * ia + 0.5)) | 0;
+      PX[p] = (((al * 255 + 0.5) | 0) << 24) | (cb << 16) | (cg << 8) | cr;
+      seen[p] = m < 255 ? m : 255;
+    }
+  };
+  for (let y = 0; y <= yEnd; y++) row(y);
+  lg.putImageData(img, 0, 0);
+  g.drawImage(lc, 0, 0);
+  const veil = (x, y) => sstep(14, 80, seen[Math.min(h - 1, Math.max(0, y | 0)) * w + Math.min(w - 1, Math.max(0, x | 0))]);
+  return { layer: lc, veil };
 }
 
 function hexA(h, a) {
