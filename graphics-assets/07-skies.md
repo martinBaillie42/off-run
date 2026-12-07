@@ -18,15 +18,17 @@ Each finished style has its own file in `skies/`. Open only the one you are work
 - **[Night city](skies/city.md)** (`'city'`, Neon City): a clear night: full moon, few stars, altocumulus lit from below by the city. Builds on the sunset.
 - **[Autumn](skies/autumn.md)** (`'autumn'`, Autumn Valley): an autumn evening: low sun, fish-scale cirrocumulus (uroko-gumo) lit from the side. Builds on the sunset.
 - **[Winter](skies/winter.md)** (`'winter'`, Snow Pass): a clear winter day after snow: low sun, lens clouds (tsurushi-gumo) with iridescence. Builds on the alpine.
+- **[Volcano](skies/volcano.md)** (`'volcano'`, Volcano Road): an eruption at night: the plume's ash spread over the sky, heaped in pouches (mammatus) lit from below by the glow. Builds on the sunset.
 
 Helpers:
 
 - `paintSky` paints a sky, and `SKIES` holds each style's settings.
-- `skyBase` paints the gradient and glow, past the canvas's edges too. `skyStops` gives the gradient's colours, picked from those `skyNamed` mixes from the region's own.
+- `skyBase` paints the gradient, and the glow in the styles that have one, past the canvas's edges too. `skyStops` gives the gradient's colours, picked from those `skyNamed` mixes from the region's own.
 - `sunDisc` paints the sun, with its glare in the styles that have one, `moonDisc` the full moon, and `skyStars` the stars.
 - `skyClouds` paints the sunset's clouds, the night city's and the autumn's. It uses `cloudGrid` for the deck's shape and the cirrus, or `scaleGrid` for the autumn's fish scales, `cloudLight` for the light on the deck and `paintClouds` for the tones.
 - `skyHeaps` paints the cumulus: the desert's, in warm tones, and the alpine's and the lake's towers and the lagoon's trade-wind cumulus, in a blue sky's cool tones.
 - `skyLens` paints the winter's lens clouds.
+- `skyAsh` paints the volcano's ash cloud.
 
 ### Regions
 
@@ -37,7 +39,7 @@ Helpers:
 - [x] **Palm Lagoon:** [the lagoon](skies/lagoon.md) (`skyStyle: 'lagoon'`)
 - [x] **Autumn Valley:** [the autumn](skies/autumn.md) (`skyStyle: 'autumn'`)
 - [x] **Snow Pass:** [the winter](skies/winter.md) (`skyStyle: 'winter'`)
-- [ ] **Volcano Road:** stars
+- [x] **Volcano Road:** [the volcano](skies/volcano.md) (`skyStyle: 'volcano'`)
 - [ ] **Red Canyon:** sun
 - [ ] **Aurora Night:** moon, stars and aurora bands
 - [ ] **Cherry Hills:** sun
