@@ -82,7 +82,7 @@ export const THEMES = [
     far: { style: 'peaks', color: '#0d2233', snow: '#9fd6e0', snowline: 0.3 }, near: { style: 'forest', color: '#061a1c' },
     grass: ['#0d2a26', '#0b2420'], road: ['#2c3338', '#272d32'], verge: ['#3a4a4c', '#354446'], lane: '#bfffee',
     objects: [['snowpine', 5], ['pine', 3]], density: 0.7, fog: '#0f3b4a' },
-  { name: 'CHERRY HILLS', sky: ['#ffb3c7', '#ffd6e0', '#fff0f3'], sun: { c1: '#ffffff', c2: '#fff0f5', r: 0.1 },
+  { name: 'CHERRY HILLS', sky: ['#ffb3c7', '#ffd6e0', '#fff0f3'], sun: { c1: '#ffffff', c2: '#fff0f5', r: 0.1 }, skyStyle: 'spring',
     far: { style: 'mountains', color: '#b58ac9' }, near: { style: 'hills', color: '#7fbf6a', crowns: ['#f0a6c2', '#f7cfdd'] },
     grass: ['#8fd06f', '#84c464'], road: ['#6e6670', '#676069'], verge: ['#a59a8c', '#9e9385'], lane: '#ffffff',
     objects: [['tree:#ff9ec4', 6], ['tree:#ffd1e3', 2], ['bush', 2]], density: 0.65 },
@@ -8189,13 +8189,26 @@ export function drawSky(theme, w, h) {
 // and rain hanging from the base and fading before it reaches the ground, virga. Small
 // fair-weather cumulus dot the rest of the sky, white, shaded in the sky's blue.
 //
+// The spring, over Cherry Hills: a spring dawn, as the Pillow Book has it, haru wa akebono: the
+// sky along the mountains' rim growing pale and a little bright, and purplish clouds trailing
+// thinly across it. The gradient runs from the rose overhead, turned toward the night's last
+// violet, through the region's pinks to a pale peach band where the rim pales, then the region's
+// palest pink along the horizon. The sun has just risen over the crest on the left: a soft disc,
+// white at the top and peach toward the bottom in the spring haze, in a wide, pale gold glow, with
+// little glare. The clouds trail thinly, tanabiku, as the book has it (see trailGrid): long, thin
+// streaks lying across the sky, close together low over the rim and higher, longer and farther
+// apart overhead, their bottoms level and their tops lumpy. They're purple, and the sun on the
+// horizon lights their undersides wherever they are (see cloudLight): gold near it, then salmon
+// and the dawn's pink, with a pale rim along their bottom edges.
+//
 // Each style: grad, the gradient's stops top to bottom ([where, as a fraction of the sky's
 // height; colour, one of skyNamed's]); sun, where its centre is (fractions of the width
 // across, the middle if not given, and of the height from the top) and its radius (a fraction of
 // the height, but at most that fraction of the width); moon, the same for a full moon in its
 // place, with its colours: c1 where it's lit, c2 toward its lower edge and sea its seas; disc, how far the sun turns from its first
-// colour to its second toward the bottom (all the way if not given); bloom, how far the bloom
-// around it reaches (radii); glare, how strongly a white glare blurs its edge; stripes, the first
+// colour to its second toward the bottom (all the way if not given); tint, one of skyNamed's
+// colours for its second, in place of the region's (the spring's peach, its lower edge reddened
+// in the haze); bloom, how far the bloom around it reaches (radii); glare, how strongly a white glare blurs its edge; stripes, the first
 // gap through the sun (a fraction of the radius from its centre, up negative), the step between
 // gaps, the first gap's width and how much wider each is than the last; glow, its colour's
 // strength by the sun and its reach across and up (fractions of the height), and c, one of
@@ -8290,6 +8303,21 @@ const SKIES = {
       dark: [40, 14, 20], grey: [[96, 38, 40], [76, 30, 38]], glow: [[255, 140, 70], [210, 64, 40], [130, 40, 38]], pale: [255, 226, 160],
     },
   },
+  spring: {
+    grad: [[0, 'dawn'], [0.2, 's0'], [0.42, 's1'], [0.58, 'rim'], [0.8, 's2'], [1, 's2']],
+    sun: { x: 0.27, y: 0.5, r: 0.08, rw: 0.06 },
+    disc: 1, tint: 'peach', bloom: 2.2, glare: 0.1,
+    glow: { k: 0.5, rx: 1.5, ry: 0.5, c: 'beam' },
+    deck: {
+      from: 0.3, top: 0.95, reach: 0.05, steps: 5, absorb: 2.5, own: true, lit: 0.42, rim: 0.92, brush: 0.12, body: 'murasaki', shade: 0.75,
+      light: ['beam', 'salmon', 'blossom'], haze: [0.3, 0.45, 0.3], dim: [0.3, 0.5, 0.1],
+      trails: {
+        seed: 5, from: 0.34, top: 0.92, narrow: 0.9, lane: [0.035, 0.16], jit: 0.02, long: [0.45, 1.6], span: [1.7, 1], thick: [0.02, 0.045], min: 1.6, thin: [0.6, 2],
+        gap: [-0.3, 1.4], fill: [0.95, 0.45], ends: [[2, 3], [0.6, 1], [1.2, 1.6], [1.8, 2.8]], tips: 0.65, off: 0.35, low: 0.7,
+        tilt: 0.02, wave: 0.5, swell: 0.6, lump: [0.6, 7], rag: 0.12, breaks: [3, -0.3, 0], twin: 0.35, hole: [1, 2.2],
+      },
+    },
+  },
 };
 
 // A city's light on the sky and the clouds: sodium's orange, the white of LEDs and the region's
@@ -8326,6 +8354,14 @@ function skyNamed(theme) {
     // the volcano's: the sky overhead deepened toward a dark plum (never black), and the
     // eruption's glow on the haze along the horizon
     soot: mixRgb(s0, [48, 16, 52], 0.5), smolder: mixRgb(s1, s2, 0.5), ember: mixRgb(s2, [255, 140, 60], 0.35),
+    // the spring's: the sky overhead deepened toward the night's last violet as the dawn comes on,
+    // the mountains' rim paling and growing a little bright, and the new sun's colours: beam, its
+    // pale gold in the glow and on the clouds' undersides near it, peach, its disc's lower edge in
+    // the haze, and salmon and blossom, the dawn's pinks on the clouds farther from it; and
+    // murasaki, the purple of the clouds trailing over the rim, the far mountains' violet deepened
+    dawn: mixRgb(s0, [120, 70, 150], 0.3), rim: mixRgb(s2, [255, 196, 170], 0.5), beam: mixRgb(s2, [255, 210, 150], 0.7),
+    peach: mixRgb(c2, [255, 196, 170], 0.6), salmon: mixRgb(s1, [255, 130, 120], 0.45), blossom: mixRgb(s1, s0, 0.5),
+    murasaki: mixRgb(theme.far ? hex(theme.far.color) : s1, [150, 80, 160], 0.3),
   };
 }
 
@@ -8457,7 +8493,7 @@ function skyStars(g, S, w, h, sun) {
 // edge of a blazing sun.
 function sunDisc(g, theme, S, sun) {
   const s = theme.sun, { x, y, r } = sun;
-  const c1 = hex(s.c1), c2 = hex(s.c2), B = S.bloom || 2.3, k = S.disc ?? 1;
+  const c1 = hex(s.c1), c2 = S.tint ? skyNamed(theme)[S.tint] : hex(s.c2), B = S.bloom || 2.3, k = S.disc ?? 1;
   g.save();
   g.globalCompositeOperation = 'screen';
   const bl = g.createRadialGradient(x, y, r * 0.85, x, y, r * B);
@@ -8572,10 +8608,14 @@ function moonDisc(g, S, sun) {
 // background painter's brush leaves them. body: the body's colour (named as the gradient's are; the
 // far mountains' if not given), and shade, how far the sky's colour behind it is turned toward that
 // (0.62 if not given); tint: the light's colour far from the sun (named the same way; the sun's
-// pink if not given). haze: from and to what height (fractions of the height above the horizon) the
-// clouds sink into the sky behind them, and how far at the most (the sunset's, level with the sun,
-// if not given). near: how near the deck comes (DECK_NEAR if not given). scales: fish scales
-// instead of the noise (see scaleGrid). below: lit from below by a city's light instead, so the
+// pink if not given); light: its three colours, named the same way, near the sun, farther off and
+// farthest, in place of tint and the ones taken from the sun. haze: from and to what height
+// (fractions of the height above the horizon) the clouds sink into the sky behind them, and how
+// far at the most (the sunset's, level with the sun, if not given); dim: from and to what height
+// the light on them dims, and how far at the most ([0.4, 0.78, 0.4] if not given). near: how near
+// the deck comes (DECK_NEAR if not given). scales: fish scales instead of the noise (see
+// scaleGrid). trails: the trailing clouds of a spring dawn instead (see trailGrid), lit along the
+// deck from the sun's place on its horizon (see cloudLight). below: lit from below by a city's light instead, so the
 // march goes straight down and the light's colour goes by the height; silver, the moon's light on
 // the edges turned to it: whole within the first many of its radii, gone by the second, and at most
 // the third wide (units), with a moonlit band inside it. The cirrus is the same kind of noise
@@ -8583,7 +8623,7 @@ function moonDisc(g, S, sun) {
 function skyClouds(g, theme, S, w, h, sun) {
   const y1 = Math.min(h, Math.ceil(h * (1 - S.deck.from)));
   if (y1 <= 0) return;
-  const grid = S.deck.scales ? scaleGrid(S, w, h, y1, sun) : cloudGrid(S, w, h, y1, sun);
+  const grid = S.deck.scales ? scaleGrid(S, w, h, y1, sun) : S.deck.trails ? trailGrid(S, w, h, y1, sun) : cloudGrid(S, w, h, y1, sun);
   cloudLight(S.deck, h, sun, grid);
   return paintClouds(g, theme, S, w, h, sun, y1, grid);
 }
@@ -8731,9 +8771,116 @@ function scaleGrid(S, w, h, y1, sun) {
   return { ux, gw, gh, den, lit, jit, cir };
 }
 
+// The trailing clouds of a spring dawn (deck.trails): long, thin streaks lying across the sky over
+// the mountains' rim (tanabiku, to trail), in lanes on a plane seen in perspective like the
+// deck's: the far ones low over the rim, thin and close together, the near ones higher, longer,
+// thicker and farther apart. Each streak is thickest a little off its middle, and each end is
+// either drawn out into a long, thin tip or left fuller. Its bottom edge is straight and its top
+// ragged, in lumps, the way a painter lays a cloud's underside in level strokes and its top in
+// slanting ones. It swells and thins along its length and can break, and some have a thinner
+// strand beside them. They thin out toward the sun, so its disc stays clear. The density is the
+// depth into a streak, less toward its tips, so they're lit through. The same grid as cloudGrid's,
+// with the clouds' scale on the deck (graze) for their light (see cloudLight).
+//
+// trails: seed; from and top, the heights of the lowest and highest lanes (fractions of the sky's
+// height above its foot); narrow, how much of a sky's width sizes them when it's stood on end;
+// lane, the step from one lane to the next, at the least and the most (on the deck, where 1 is the
+// distance overhead); jit, how far a streak can stand from its lane (the same); long, how long a
+// streak is (half its length, the same), and span, how much longer they are in the lowest lane and
+// in the highest; thick, how thick it is (half its depth, the same); min, how thin it can look at
+// the least (half its thickness on the screen, units); thin, how thick a tip looks where it ends,
+// and from what thickness it's whole (all of its thickness on the screen, units), so it ends
+// rather than running on as a hairline; gap, the step from one streak to the next in a lane, after
+// its own length (half-lengths); fill, the chance that a place in a lane has a streak, low over
+// the rim and overhead; ends, the shapes of a streak's ends, a fuller end's and then a tip's, as
+// for the lens clouds (see skyLens); tips, the chance that an end is a tip; off, how far its
+// thickest point can stand from its middle (half-lengths); low, how much of its thickness lies
+// below its middle line (out of 2); tilt, how far it can slant (depth across the deck); wave, how
+// far its middle line waves (half-thicknesses); swell, how much it swells and thins along its
+// length; lump, how big the lumps along its top are (for its thickness) and how long
+// (half-thicknesses, on the screen); rag, how ragged its edges are; breaks, how many places along
+// it can break, and from where on their noise it's broken to where it's whole; twin, the chance
+// that it has a thinner strand beside it; hole, how far the streaks thin out toward the sun, and
+// how far from it they start to (radii).
+function trailGrid(S, w, h, y1, sun) {
+  const D = S.deck, F = D.trails, u = RES, BIG = 1 << 20, salt = 811, r = rng(F.seed);
+  const ux = 2 * u, gw = Math.ceil(w / ux) + 2, gh = Math.ceil(y1 / u) + 2, N = gw * gh;
+  const den = new Float32Array(N).fill(DECK_CLEAR), lit = new Float32Array(N).fill(1), jit = new Float32Array(N), cir = new Float32Array(N);
+  const A0 = D.near ?? DECK_NEAR, cx = w / 2, { x: sx, y: sy, r: sr } = sun;
+  const lerp = (a, b, t) => a + (b - a) * t, pick = (A) => lerp(A[0], A[1], r());
+  // a sky stood on end: the streaks are sized for part of its width
+  const k = Math.min(1, (w * F.narrow) / h), list = [];
+  const end = (tip) => (tip ? [pick(F.ends[2]), pick(F.ends[3])] : [pick(F.ends[0]), pick(F.ends[1])]);
+  const add = (X, Z, L, T, tips) => {
+    const pp = 1 / Z;
+    T = Math.max(T, (F.min * u) / (h * pp * pp));
+    list.push({ X, Z, L, T, m: (2 * r() - 1) * F.off, EL: end(r() < tips), ER: end(r() < tips), tilt: (2 * r() - 1) * F.tilt, n: r() * 512 });
+  };
+  for (let Z = 1 / (F.from + A0) - r() * F.lane[0] * k; Z > 1 / (F.top + A0); Z -= pick(F.lane) * k) {
+    const pp = 1 / Z, up = sstep(F.from, F.top, pp - A0), fill = lerp(F.fill[0], F.fill[1], up), span = lerp(F.span[0], F.span[1], up) * k;
+    const Xb = (w - cx) / (h * pp);
+    for (let X = -cx / (h * pp) - r() * F.long[1] * span; X < Xb; ) {
+      const L = pick(F.long) * span, Zs = Z + (2 * r() - 1) * F.jit * k, T = pick(F.thick) * k;
+      if (r() < fill) {
+        add(X + L, Zs, L, T, F.tips);
+        // a thinner strand beside it, above or below, drawn out at both ends
+        if (r() < F.twin) add(X + L + (2 * r() - 1) * 0.4 * L, Zs + (r() < 0.5 ? -1 : 1) * T * pick([2.4, 3.4]), L * pick([0.35, 0.7]), T * pick([0.4, 0.65]), 1);
+      }
+      X += L * (2 + pick(F.gap));
+    }
+  }
+  // the profile along a streak, from 0 at its tips to 1 at its thickest
+  const prof = (P, q) => {
+    const left = q < P.m, z = Math.abs(q - P.m) / (left ? 1 + P.m : 1 - P.m);
+    if (z >= 1) return 0;
+    const E = left ? P.EL : P.ER;
+    return Math.pow(1 - Math.pow(z, E[0]), E[1]);
+  };
+  const hk = 1 / (sr * F.hole[1]), lo = F.low, hi = 2 - F.low;
+  for (const P of list) {
+    const pc = 1 / P.Z, sway = Math.abs(P.tilt) * P.L + F.wave * P.T * 0.7;
+    const zA = P.Z - P.T * hi * (1 + F.lump[0]) * 1.3 - sway, zB = P.Z + P.T * lo * 1.3 + sway;
+    if (zA <= 0) continue;
+    const yA = h * (1 - (1 / zA - A0)) - 2 * u, yB = h * (1 - (1 / zB - A0)) + 2 * u;
+    const j0 = Math.max(0, Math.floor(yA / u)), j1 = Math.min(gh - 1, Math.ceil(yB / u));
+    const lumpX = 1 / (F.lump[1] * P.T * pc), ragX = 1 / (2.5 * P.T * pc), ragZ = 0.6 / P.T;
+    for (let j = j0; j <= j1; j++) {
+      const y = j * u, pp = (h - y) / h + A0;
+      if (pp <= 0.02) continue;
+      const Zp = 1 / pp, row = j * gw, hy = (y - sy) * hk * 1.3;
+      const i0 = Math.max(0, Math.floor((cx + (P.X - P.L) * h * pp) / ux)), i1 = Math.min(gw - 1, Math.ceil((cx + (P.X + P.L) * h * pp) / ux));
+      for (let i = i0; i <= i1; i++) {
+        const x = i * ux, X = (x - cx) / (h * pp), q = (X - P.X) / P.L;
+        let f = prof(P, q);
+        if (f <= 0) continue;
+        f *= (1 + F.swell * tnoise(q * 1.7 + P.n, 0.5, BIG, salt + 1)) * sstep(F.breaks[1], F.breaks[2], tnoise(q * F.breaks[0] + P.n, 1.5, BIG, salt + 2));
+        const hx = (x - sx) * hk;
+        f *= 1 - F.hole[0] * Math.exp(-(hx * hx + hy * hy));
+        if (f <= 0.002) continue;
+        const dz = Zp - P.Z - P.tilt * (X - P.X) - F.wave * P.T * tnoise(q * 1.3 + P.n, 2.5, BIG, salt + 3), t = P.T * f;
+        let e = dz >= 0 ? dz / (t * lo) : -dz / (t * hi * (1 + F.lump[0] * tnoise(X * lumpX + P.n, 3.5, BIG, salt + 4)));
+        e += F.rag * tnoise(X * ragX + P.n, Zp * ragZ, BIG, salt + 5) * (dz >= 0 ? 0.35 : 1);
+        // a tip ends where it would look thinner than a pixel or two, rather than as a hairline
+        e += 1 - sstep(F.thin[0], F.thin[1], (2 * t * h * pp * pp) / u);
+        const v = Math.max(-1, 1 - e), d = v > 0 ? 0.3 * v * Math.min(1, 0.35 + f) : 0.3 * v;
+        if (d > den[row + i]) den[row + i] = d;
+      }
+    }
+  }
+  // the brush, as for the deck
+  for (let j = 0; j < gh; j++) {
+    const y = j * u;
+    for (let i = 0, o = j * gw; i < gw; i++, o++) {
+      if (den[o] > DECK_CLEAR) jit[o] = tnoise(((i * ux) / h) * 30, (y / h) * 80, BIG, salt + 30) + 0.45 * tnoise(((i * ux) / h) * 45, (y / h) * 160, BIG, salt + 31);
+    }
+  }
+  return { ux, gw, gh, den, lit, jit, cir, cx, graze: k };
+}
+
 // The light on the deck: how much cloud lies between each point of the grid and the sun, or for
-// a city's light, the city below it.
-function cloudLight(D, h, sun, { ux, gw, gh, den, lit }) {
+// a city's light, the city below it. With graze (the trailing clouds' scale on the deck), the
+// sun is on the horizon and its light comes along the deck.
+function cloudLight(D, h, sun, { ux, gw, gh, den, lit, cx, graze }) {
   const u = RES, A0 = D.near ?? DECK_NEAR, OUT = DECK_CLEAR, { x: sx, y: sy } = sun;
   const at = (qx, qy) => {
     if (qx < 0 || qy < 0 || qx >= gw - 1 || qy >= gh - 1) return 0;
@@ -8741,6 +8888,31 @@ function cloudLight(D, h, sun, { ux, gw, gh, den, lit }) {
     const top = den[o] + (den[o + 1] - den[o]) * tx, bot = den[o + gw] + (den[o + gw + 1] - den[o + gw]) * tx;
     return top + (bot - top) * ty;
   };
+  if (graze) {
+    // A thin deck's light, with the sun on the horizon: it comes along the deck from the sun's place
+    // on its horizon, so it enters each cloud by its far edge, the bottom one on the screen,
+    // wherever the cloud is. The steps are taken on the deck (where 1 is the distance overhead,
+    // and reach is how far they go, times graze, the clouds' scale) and looked up on the screen.
+    const st = (D.reach * graze) / D.steps, vx = (sx - cx) / h, nk = st / Math.hypot(vx, 1), dX = vx * nk;
+    for (let j = 0; j < gh; j++) {
+      const y = j * u, pp = Math.max(0.02, (h - y) / h + A0), Z = 1 / pp;
+      for (let i = 0; i < gw; i++) {
+        const o = j * gw + i;
+        if (den[o] <= OUT) continue;
+        const X = (i * ux - cx) / (h * pp);
+        let tau = Math.max(0, den[o]) * 0.6;
+        for (let s = 1; s <= D.steps; s++) {
+          const ps = 1 / (Z + nk * s), as = ps - A0;
+          if (as <= 0) break;
+          const v = at((cx + (X + dX * s) * h * ps) / ux, (h * (1 - as)) / u);
+          if (v > 0) tau += v;
+          else if (D.own) break;
+        }
+        lit[o] = Math.exp(-D.absorb * tau);
+      }
+    }
+    return;
+  }
   for (let j = 0; j < gh; j++) {
     const y = j * u, a = (h - y) / h, step = (D.reach * h * Math.max(0.15, a + A0)) / D.steps;
     for (let i = 0; i < gw; i++) {
@@ -8787,8 +8959,9 @@ function paintClouds(g, theme, S, w, h, sun, y1, { ux, gw, gh, den, lit, jit, ci
     cream = mixRgb(hex(S.moon.c2), WHITE, 0.4);
     glow = mixRgb(DOME, WHITE, 0.55);
   } else {
-    const c1 = hex(theme.sun.c1), c2 = hex(theme.sun.c2);
-    const gold = mixRgb(c1, s2, 0.45), orange = mixRgb(s2, c2, 0.25), pink = D.tint ? skyNamed(theme)[D.tint] : mixRgb(c2, s2, 0.2);
+    const c1 = hex(theme.sun.c1), c2 = hex(theme.sun.c2), named = skyNamed(theme);
+    let gold = mixRgb(c1, s2, 0.45), orange = mixRgb(s2, c2, 0.25), pink = D.tint ? named[D.tint] : mixRgb(c2, s2, 0.2);
+    if (D.light) [gold, orange, pink] = D.light.map((k) => named[k]);
     cream = mixRgb(c1, WHITE, 0.3);
     lk = (LN - 1) / (2 * h);
     for (let k = 0; k < LN; k++) {
@@ -8812,7 +8985,7 @@ function paintClouds(g, theme, S, w, h, sun, y1, { ux, gw, gh, den, lit, jit, ci
     const [dr, dg, db] = coolRgb(mixRgb([kr, kg, kb], body, D.shade ?? 0.62), 0.3);
     // low clouds, level with the sun, are darker and sink into the glow; a city's light keeps them
     // lit, and sinks them into it lower down
-    const lite = below ? 1 : 0.6 + 0.4 * sstep(0.4, 0.78, a);
+    const dim = D.dim || [0.4, 0.78, 0.4], lite = below ? 1 : 1 - dim[2] + dim[2] * sstep(dim[0], dim[1], a);
     const haze = D.haze ? D.haze[2] * (1 - sstep(D.haze[0], D.haze[1], a)) : 0.85 * (1 - sstep(0.4, 0.62, a));
     const ddy = (py - sy) * (below ? 1 : 1.3), ri = below ? Math.round(Math.max(0, Math.min(1, a)) * lk) * 3 : 0;
     for (let i0 = 0, o = j0 * gw; i0 * ux < w; i0++, o++) {
