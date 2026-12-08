@@ -2623,8 +2623,10 @@ function renderRouteMap(el) {
     + `<svg viewBox="${-rows / 2} 0 ${rows} ${rows}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${nodes}</div>`;
 }
 
-// The mini map, top left while you drive: the stage you're on and where its fork leads. It lights
-// the branch you're lined up for as the fork comes up, and keeps only the one you took after it.
+// The mini map, top left while you drive: the stage you're on and where its fork leads, the same
+// way up as the full map. The stage you're on is at the bottom; the left road carries straight on
+// to the stage right above it, the right road bends away to the one beside that. It lights the
+// branch you're lined up for as the fork comes up, and keeps only the one you took after it.
 // Tap it to pause and see the full map.
 const minimap = { el: $('minimap'), key: '' };
 function updateMinimap(right) {
@@ -2637,23 +2639,30 @@ function updateMinimap(right) {
       const T = THEMES[theme];
       return `<div class="mm-node ${cls}" style="--s0:${T.sky[0]};--s1:${T.sky[1]};--s2:${T.sky[2]};--g:${T.grass[0]}">${tag ? `<b>${tag}</b>` : ''}<span>${T.name}</span></div>`;
     };
-    let next;
-    if (final) next = '<div class="mm-node goal"><span>GOAL</span></div>';
-    else {
+    let next, roads;
+    if (final) {
+      next = '<div class="mm-node goal"><span>GOAL</span></div>';
+      roads = '<line class="mm-l" x1="0.5" y1="1" x2="0.5" y2="0"/>';
+    } else {
       const nr = PYRAMID[cur.row + 1];
       const st = (c) => (!chosen ? '' : chosen.col === c ? 'took' : 'off');
       next = plate(nr[cur.col], `mm-l ${st(cur.col)}`, 'L') + plate(nr[cur.col + 1], `mm-r ${st(cur.col + 1)}`, 'R');
+      roads = `<line class="mm-l ${st(cur.col)}" x1="0.5" y1="1" x2="0.5" y2="0"/>`
+        + `<line class="mm-r ${st(cur.col + 1)}" x1="0.5" y1="1" x2="1.5" y2="0"/>`;
     }
-    minimap.el.innerHTML = `<div class="mm-lbl">STAGE ${cur.row + 1}<i>MAP</i></div>${plate(cur.theme, 'cur')}<div class="mm-next">${next}</div>`;
-    minimap.l = minimap.el.querySelector('.mm-l');
-    minimap.r = minimap.el.querySelector('.mm-r');
+    minimap.el.innerHTML = `<div class="mm-lbl">STAGE ${cur.row + 1}<i>MAP</i></div>`
+      + `<div class="mm-next">${next}</div>`
+      + `<svg class="mm-roads" viewBox="0 0 2 1" preserveAspectRatio="none" aria-hidden="true">${roads}</svg>`
+      + plate(cur.theme, 'cur');
+    minimap.l = [...minimap.el.querySelectorAll('.mm-l')];
+    minimap.r = [...minimap.el.querySelectorAll('.mm-r')];
     minimap.side = null;
   }
   const side = chosen || right === null ? null : right ? 'r' : 'l';
-  if (minimap.side !== side && minimap.l) {
+  if (minimap.side !== side && minimap.r.length) {
     minimap.side = side;
-    minimap.l.classList.toggle('sel', side === 'l');
-    minimap.r.classList.toggle('sel', side === 'r');
+    for (const e of minimap.l) e.classList.toggle('sel', side === 'l');
+    for (const e of minimap.r) e.classList.toggle('sel', side === 'r');
   }
 }
 

@@ -486,14 +486,15 @@ button.a2hs { border: 0; background: none; line-height: inherit; }
 .res-side .big-btn { padding-left: 34px; padding-right: 34px; }
 #pause .panel, #results .panel { max-width: 900px; }
 
-/* Mini map, top left under the score: the stage you're on and where its fork leads. A button:
-   tapping it pauses on the full map. */
+/* Mini map, top left under the score: the stage you're on and where its fork leads, the same way
+   up as the full map: the stage you're on at the bottom, the left stage straight above it and the
+   right stage beside that, joined by the roads. A button: tapping it pauses on the full map. */
 #minimap {
   pointer-events: auto;
   position: absolute;
   top: calc(var(--sat) + 72px);
   left: calc(var(--sal) + 14px);
-  width: 150px;
+  width: 196px;
   padding: 5px 8px 7px 10px;
   text-align: left;
   color: var(--paper);
@@ -509,17 +510,22 @@ button.a2hs { border: 0; background: none; line-height: inherit; }
 .mm-lbl i { font-style: inherit; padding: 0 3px; letter-spacing: 1px; color: var(--ink); background: var(--amber); text-shadow: none; }
 .mm-node {
   position: relative;
-  display: flex; align-items: center; gap: 4px;
-  height: 17px; padding: 0 5px;
+  display: flex; align-items: center; gap: 3px;
+  width: calc(50% - 2px); box-sizing: border-box;
+  height: 17px; padding: 0 3px;
   background: linear-gradient(180deg, var(--s0), var(--s1) 40%, var(--s2) 68%, var(--g) 68%);
   border: 2px solid var(--ink);
   white-space: nowrap; overflow: hidden;
 }
-.mm-node span { font-size: 9px; letter-spacing: .3px; text-shadow: var(--outline), 1px 1px 2px var(--ink); }
-.mm-node b { font-size: 8px; padding: 0 2px; color: var(--ink); background: var(--paper); text-shadow: none; }
+.mm-node span { font-size: 8px; letter-spacing: 0; text-shadow: var(--outline), 1px 1px 2px var(--ink); }
+.mm-node b { font-size: 7px; padding: 0 2px; color: var(--ink); background: var(--paper); text-shadow: none; }
 .mm-node.cur { border-color: var(--amber); }
-.mm-next { position: relative; margin: 3px 0 0 9px; padding-left: 7px; display: flex; flex-direction: column; gap: 3px; border-left: 2px solid rgba(246, 241, 231, .5); }
-.mm-next .mm-node::before { content: none; }
+.mm-next { display: flex; gap: 4px; }
+.mm-roads { display: block; width: 100%; height: 9px; overflow: visible; }
+.mm-roads line { vector-effect: non-scaling-stroke; stroke: rgba(246, 241, 231, .5); stroke-width: 2; }
+.mm-roads line.sel { stroke: var(--amber); stroke-width: 3; }
+.mm-roads line.took { stroke: var(--paper); stroke-width: 3; }
+.mm-roads line.off { stroke: rgba(246, 241, 231, .15); }
 .mm-node.goal { justify-content: center; background: repeating-conic-gradient(var(--paper) 0 25%, var(--ink) 0 50%) 0 0 / 8px 8px; }
 .mm-node.goal span { padding: 0 4px; background: var(--red); }
 .mm-node.sel { border-color: var(--amber); box-shadow: 0 0 6px var(--amber); }
