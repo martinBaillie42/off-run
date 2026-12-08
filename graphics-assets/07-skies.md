@@ -23,6 +23,7 @@ Each finished style has its own file in `skies/`. Open only the one you are work
 - **[Spring](skies/spring.md)** (`'spring'`, Cherry Hills): a spring dawn: the sun just up over the crest, thin purplish streaks trailing over the mountains' rim, as the Pillow Book's do (tanabiku), lit from below. Builds on the sunset.
 - **[Aurora](skies/aurora.md)** (`'aurora'`, Aurora Night): a clear night far north: the northern lights, curtains of green rays with magenta tops and a bright lower border, a crescent moon with earthshine, stars down to the peaks and the Big Dipper. Builds on the night city.
 - **[Midnight](skies/midnight.md)** (`'midnight'`, Midnight Grid): a synthwave night: the striped retro sun, big and lifted so its stripes show above the crest, the summer Milky Way (Amanogawa) arcing up on the left with its dark rift, stars tinted in neon colours and two Perseid meteors. Builds on the sunset and the aurora.
+- **[Plains](skies/plains.md)** (`'plains'`, Golden Plains): a clear summer day: white cirrus streaks (sujigumo) swept across the deep blue as if with a brush, fanning out in perspective, and a contrail. Builds on the alpine.
 
 Helpers:
 
@@ -35,6 +36,7 @@ Helpers:
 - `skyAsh` paints the volcano's ash cloud.
 - `skyAurora` paints the aurora's northern lights, each curtain along a curve that `crPoint` gives.
 - `skyMilkyWay` paints the midnight's Milky Way, and `skyMeteors` its meteors.
+- `skyWisps` paints the plains' cirrus and contrail.
 
 ### Regions
 
@@ -50,7 +52,7 @@ Helpers:
 - [x] **Aurora Night:** [the aurora](skies/aurora.md) (`skyStyle: 'aurora'`)
 - [x] **Cherry Hills:** [the spring](skies/spring.md) (`skyStyle: 'spring'`)
 - [x] **Midnight Grid:** [the midnight](skies/midnight.md) (`skyStyle: 'midnight'`)
-- [ ] **Golden Plains:** sun
+- [x] **Golden Plains:** [the plains](skies/plains.md) (`skyStyle: 'plains'`)
 - [x] **Crystal Lake:** [the lake](skies/lake.md) (`skyStyle: 'lake'`)
 - [ ] **Storm Coast:** overcast, in the rain
 

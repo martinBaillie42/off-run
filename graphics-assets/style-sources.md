@@ -692,3 +692,40 @@ The sources used for the [target look](style-references.md), in the order they w
   - none of the pages said anything about stars
 
   With the outrun entry above, the basis for the midnight's gradient from a violet-black through purple to hot pink, and for tinting the stars and the Milky Way's pale core from the region's cyan.
+
+- WMO International Cloud Atlas: [Cirrus](https://cloudatlas.wmo.int/en/cirrus-ci.html), [explanatory remarks on cirrus](https://cloudatlas.wmo.int/en/explanatory-remarks-and-special-clouds-cirrus.html), [the species of cirrus](https://cloudatlas.wmo.int/en/species-cirrus-ci.html), [Cirrus uncinus](https://cloudatlas.wmo.int/en/species-cirrus-uncinus-ci-unc.html), [Cirrus radiatus](https://cloudatlas.wmo.int/en/varieties-cirrus-radiatus-ci-ra.html) and [aircraft condensation trails](https://cloudatlas.wmo.int/en/aircraft-condensation-trails.html). These pages have been read, but not the photographs on them:
+  - cirrus are detached clouds in the form of white, delicate filaments, or white or mostly white patches or narrow bands, with a fibrous (hair-like) look, or a silky sheen, or both (the definition)
+  - fibratus is nearly straight or more or less irregularly curved white filaments, always fine, that don't end in hooks or tufts and are mostly distinct from one another (the species). Uncinus is cirrus without grey parts, often shaped like a comma, ending at the top in a hook or a tuft
+  - radiatus is cirrus in parallel bands that, owing to perspective, seem to converge toward one point on the horizon, or toward two opposite points
+  - at all times of day, cirrus not too close to the horizon is white, whiter than any other cloud in the same part of the sky. Near the horizon it often takes a yellowish or orange tint, from the great thickness of air its light crosses on its way to the observer (the explanatory remarks)
+  - a contrail that has lasted at least 10 minutes is called Cirrus homogenitus. New contrails may change fairly fast and take all sorts of passing shapes, so they're given no species or variety (the page on contrails). Under strong upper winds a lasting one can, over time, take on the form of species and varieties of cirrus, and then takes their names, with homomutatus after them (the explanatory remarks)
+
+  The basis for the plains' cirrus: white wisps with no shade, drawn out in parallel bands that seem to meet on the horizon, a third of them with hooked heads, turning yellowish low down. Also for the contrail spreading and fraying into fibres as it ages. Painting each wisp as a sweep of a brush comes from the Japanese pages below.
+- [3rd-in pedia: 巻雲 (cirrus)](https://pedia.3rd-in.co.jp/wiki/%E5%B7%BB%E9%9B%B2) and [Yahoo! Weather: cloud names and how to tell them apart](https://weather.yahoo.co.jp/weather/promo/column/knowledge/cloud-name.html) (both Japanese). From a search summary only:
+  - cirrus, ken'un (巻雲), is also written kinugumo (絹雲, "silk cloud"), and is popularly called sujigumo (すじ雲, "streak clouds"), hanegumo (はね雲, "feather clouds") and shirasugumo (しらす雲). It shows as thin clouds scattered over the sky as if swept with a brush (刷毛で掃いたような), or fibrous (3rd-in)
+  - sujigumo look like thin lines or feathers: ice crystals lined up about 10,000 m up, in white streaks like unravelled silk thread, often seen before the weather turns (Yahoo! Weather)
+
+  The pages themselves haven't been read. The basis for painting each wisp as one sweep of a brush. That the brush is a flat one, touching down at the head and running dry toward the end, is our own reading.
+- Japanese articles on contrails and weather lore: [Traffic News](https://trafficnews.jp/post/672046/2) and [another post there](https://trafficnews.jp/post/125324/2), Yahoo! Weather's column above, [a weather forecaster's column for Sagamihara City](https://www.city.sagamihara.kanagawa.jp/kurashi/1026529/shobo/1013048/1009067/1009040/index.html) and [Mynavi News](https://news.mynavi.jp/article/20220124-2252895/), among others. From a search summary only, in Japanese, which doesn't make clear which page each point came from:
+  - a contrail made by a plane mostly runs in a straight line, where natural streak clouds often meander
+  - a contrail lasts when the air up high is cold and moist, and a forecaster says one that hasn't gone after half an hour or more tends to mean rain the next day. One that vanishes quickly is a sign of settled weather
+
+  The pages themselves haven't been read. The basis for the contrail as a straight line where the cirrus are turned and bowed. Letting it fade out behind, rather than spread over the sky, is our own choice for a fine summer day.
+- [Wikipedia: Crow instability](https://en.wikipedia.org/wiki/Crow_instability), with [an EGUsphere preprint on contrails (PDF)](https://egusphere.copernicus.org/preprints/2025/egusphere-2025-1865/egusphere-2025-1865.pdf) and [a report from Stanford's Center for Turbulence Research (PDF)](https://web.stanford.edu/group/ctr/ctrsp24/i02_FERREIRA.pdf) among the results. From a search summary only, which leans mostly on the Wikipedia article and doesn't make clear which point came from which page:
+  - contrails are the long ice clouds seen in planes' wakes on clear days, and ice starts to form in the engines' plume as it cools
+  - the vortex sheet behind the wing rolls up into a pair of counter-rotating vortices, and the engines' plumes are caught up in them. The vortices visibly distort the contrail's shape (Wikipedia)
+  - after several tens of seconds the Crow instability deforms the pair of vortices until they link up and break into a chain of rings spaced along the flight path, which can often be seen in the sky on clear days
+  - none of the pages found speaks of puffs or loops
+
+  The pages themselves haven't been read. The basis for the contrail showing a little way behind the plane, as two trails that merge, and pinched further back into a row of puffs that then break apart. Spacing and sizing the puffs unevenly is our own choice.
+- Clip Studio's lessons on skies above, again ([the page on brushes and perspective](https://www.clipstudio.net/oekaki/archives/152583), [the background lesson on basic clouds and summer clouds](https://www.clipstudio.net/oekaki/archives/152876) and [the page on skies in all weathers](https://www.clipstudio.net/oekaki/archives/163019), all Japanese), with Clip Studio Tips' [Sky: Perspective and NonPerspective](https://tips.clip-studio.com/ja-jp/articles/3539). From a search summary only, in Japanese, which doesn't make clear which page each point came from:
+  - on a windy day clouds aren't heaps of balls but blurred lines
+  - clouds spread over the sky look flat, with no depth, unless they're drawn in perspective, and the farther off they are, the closer to parallel their lines should run
+  - the summary found no lesson on painting streak clouds or contrails
+
+  The pages themselves haven't been read: www.clipstudio.net couldn't be reached from the cloud environment. The basis for the cirrus as lines on a plane in perspective, closer together and flatter toward the horizon.
+- [pixivision: Drawings of contrails, white lines across the sky](https://www.pixivision.net/ko/a/6483) and [a karapaia post with photographs of a contrail](https://karapaia.com/?p=32379) (Japanese). From a search summary only:
+  - pixivision gathers illustrations of contrails, the streaks of water vapour from a plane's engine exhaust, which may vanish in seconds or, as conditions allow, become cloud
+  - karapaia's photographs show a big contrail high up, and the photographer notes that toward the sun, against the light, the trail looks dark
+
+  The pages themselves haven't been read: www.pixivision.net couldn't be reached from the cloud environment. With the pages above, the basis for a contrail across the summer sky. It's on the far side of the sky from the sun, so it's painted lit, white.
