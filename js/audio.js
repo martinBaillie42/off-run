@@ -231,10 +231,13 @@ export class AudioSys {
     f.type = 'bandpass';
     f.frequency.value = (truck ? 700 : 1400) * pitch;
     f.Q.value = 0.9;
+    // Peak level sits about level with the engine at full throttle: the car horn's reedy squares
+    // land where the ear is keenest, so it gets a touch less than the lorry's lower blast.
+    const peak = (truck ? 0.1 : 0.08) * vol;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.22 * vol, t + 0.02);
-    g.gain.setValueAtTime(0.22 * vol, t + dur);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.02);
+    g.gain.setValueAtTime(peak, t + dur);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.08);
     f.connect(g);
     g.connect(this.sfxGain);
