@@ -640,7 +640,7 @@ function resetRun() {
   position = 0; speed = 0; playerX = 0; steerVal = 0; sideV = 0;
   timeLeft = TIME_START; score = 0; stageIdx = 0; stageTime = 0; totalTime = 0; stageTimes = [];
   crashTimer = 0; shake = 0; particles = []; bgOff = [0, 0];
-  wipeT = 0; invuln = 0;
+  wipeT = 0; invuln = 0; wrongRun = null;
   playerX = laneX(segments[0], 1, 0);
   pzPrev = PLAYER_Z;
   spawnTraffic();
@@ -1387,6 +1387,7 @@ function update(dt) {
     stageTime += dt;
     totalTime += dt;
     score += speed * dt * 0.012;
+    trackWrongRun(findSegment(position + PLAYER_Z));
     if (timeLeft <= 10 && Math.ceil(timeLeft) !== Math.ceil(timeLeft + dt)) sound.tick();
     if (timeLeft <= 0) {
       timeLeft = 0;
@@ -1434,6 +1435,30 @@ const hitGap = (c) => Math.abs(c.offset - playerX) - PLAYER_W * 0.4 - c.w * (c.t
 
 // Points: near miss 500 (1000 for oncoming cars and lorries) x chain, overtake +100, any collision -1000.
 const PTS_PASS = 100, PTS_HIT = -1000;
+// Wrong-way run: get to the end of a stretch of divided road (a central reservation) driving
+// on the oncoming side of it, without hitting a vehicle. Scores per segment of it you drove the
+// wrong way; short stretches don't count.
+const PTS_WRONG_SEG = 10, WRONG_MIN = 150;
+let wrongRun = null; // { from: start segment, clean } while on the wrong side of a reservation
+// On the oncoming carriageway, beyond a central reservation.
+const wrongSide = (seg) => seg.barrier && seg.el < seg.sl - seg.med && playerX < seg.sl;
+function trackWrongRun(seg) {
+  const at = Math.floor((position + PLAYER_Z) / SEG);
+  if (seg.barrier) {
+    if (wrongSide(seg)) { if (!wrongRun) wrongRun = { from: at, clean: true }; }
+    else wrongRun = null;
+    return;
+  }
+  if (!wrongRun) return;
+  const len = at - wrongRun.from;
+  if (wrongRun.clean && len >= WRONG_MIN) {
+    const pts = Math.round((len * PTS_WRONG_SEG) / 100) * 100;
+    score += pts;
+    sound.beep(true);
+    callout(`WRONG WAY RUN +${pts}`, 'good', 3);
+  }
+  wrongRun = null;
+}
 let nearT = 0, nearChain = 0;
 let popAt = -1e9, popPri = 0, hitCool = 0;
 // Score callout. A callout doesn't replace a more important one still showing.
@@ -1478,6 +1503,7 @@ function crashPenalty(c) {
     hitCool = 1;
   }
   score += PTS_HIT;
+  if (c && wrongRun) wrongRun.clean = false;
   callout(`CRASH ${PTS_HIT}`, 'bad', 2);
 }
 const fmtScore = (v) => (v < 0 ? '-' : '') + String(Math.abs(Math.trunc(v))).padStart(7, '0');

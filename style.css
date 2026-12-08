@@ -190,6 +190,7 @@ body { position: fixed; inset: 0; }
 }
 #near.pop { animation: nearPop 1.1s ease-out forwards; }
 #near.bad { color: var(--red); }
+#near.good { color: var(--cool); }
 @keyframes nearPop {
   0% { opacity: 0; transform: translateY(-3px); }
   12% { opacity: 1; transform: translateY(0); }
