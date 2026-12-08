@@ -8224,7 +8224,8 @@ export function drawSky(theme, w, h) {
 // Each style: grad, the gradient's stops top to bottom ([where, as a fraction of the sky's
 // height; colour, one of skyNamed's]); sun, where its centre is (fractions of the width
 // across, the middle if not given, and of the height from the top) and its radius (a fraction of
-// the height, but at most that fraction of the width); moon, the same for a moon in its
+// the height), and rw, at most what fraction of the width it may be (the midnight's big sun, so
+// it doesn't grow on the tallest skies); moon, the same for a moon in its
 // place: a full moon, with its colours c1 where it's lit, c2 toward its lower edge and sea its
 // seas, or with phase a crescent (see crescentDisc), and wash, how near it the stars are washed
 // out (see skyStars); disc, how far the sun turns from its first
@@ -8247,7 +8248,7 @@ export function drawSky(theme, w, h) {
 const SKIES = {
   sunset: {
     grad: [[0, 's0'], [0.16, 's01'], [0.31, 's1'], [0.43, 'magenta'], [0.54, 'coral'], [0.68, 's2'], [1, 's2']],
-    sun: { y: 0.5, r: 0.27, rw: 0.15 },
+    sun: { y: 0.5, r: 0.27 },
     stripes: { from: -0.4, step: 0.15, gap: 0.03, grow: 1.32 },
     glow: { k: 0.85, rx: 1.7, ry: 0.62 },
     deck: { from: 0.34, top: 0.97, f: 2.1, stretch: 3.2, warp: 0.45, oct: 5, cover: -0.06, bank: 0.32, hole: 0.75, reach: 0.14, steps: 5, absorb: 1.6, lit: 0.48, rim: 0.9, brush: 0.14 },
@@ -8256,42 +8257,42 @@ const SKIES = {
   },
   desert: {
     grad: [[0, 'ember'], [0.2, 's0'], [0.42, 'amber'], [0.62, 's1'], [0.82, 'dust'], [1, 's2']],
-    sun: { x: 0.2, y: 0.22, r: 0.075, rw: 0.09 },
+    sun: { x: 0.2, y: 0.22, r: 0.075 },
     disc: 0.25, bloom: 4, glare: 0.5,
     glow: { k: 0.8, rx: 0.95, ry: 0.85 },
     heaps: { seed: 57, rows: [0.3, 0.4, 0.5], tall: [0.45, 0.7], wide: [2, 3], gap: [1.4, 2.4], fall: [0.35, 0.6], lump: 0.28, clear: 4.2, front: 0.42, soft: 0.65, mass: 0.5, reach: 0.4, tones: [0.24, 0.4, 0.56, 0.84], brush: 0.05, far: 0.3, haze: 0.55 },
   },
   alpine: {
     grad: [[0, 'zenith'], [0.22, 's0'], [0.5, 's1'], [0.74, 'pale'], [1, 's2']],
-    sun: { x: 0.16, y: 0.17, r: 0.06, rw: 0.045 },
+    sun: { x: 0.16, y: 0.17, r: 0.06 },
     disc: 0.15, bloom: 6, glare: 1,
     glow: { k: 0.75, rx: 0.8, ry: 0.7 },
-    heaps: { seed: 23, palette: 'cool', narrow: 0.8, rows: [0.27, 0.31], tall: [1.2, 1.6], wide: [1.2, 1.7], gap: [1.4, 2.4], fall: [0.5, 0.9], cap: 0.5, half: [0.4, 0.5], lump: 0.17, clear: 4.2, front: 0.4, soft: 0.6, mass: 0.5, reach: 0.4, tones: [0.2, 0.36, 0.52, 0.82], brush: 0.05, far: 0.35, haze: 0.5 },
+    heaps: { seed: 23, palette: 'cool', rows: [0.27, 0.31], tall: [1.2, 1.6], wide: [1.2, 1.7], gap: [1.4, 2.4], fall: [0.5, 0.9], cap: 0.5, half: [0.4, 0.5], lump: 0.17, clear: 4.2, front: 0.4, soft: 0.6, mass: 0.5, reach: 0.4, tones: [0.2, 0.36, 0.52, 0.82], brush: 0.05, far: 0.35, haze: 0.5 },
   },
   lake: {
     grad: [[0, 'zenith'], [0.22, 's0'], [0.5, 's1'], [0.74, 'pale'], [1, 's2']],
-    sun: { x: 0.16, y: 0.17, r: 0.06, rw: 0.045 },
+    sun: { x: 0.16, y: 0.17, r: 0.06 },
     disc: 0.15, bloom: 6, glare: 1,
     glow: { k: 0.75, rx: 0.8, ry: 0.7 },
-    heaps: { seed: 59, palette: 'cool', narrow: 0.8, rows: [0.42, 0.48], tall: [0.7, 0.95], wide: [1.2, 1.7], gap: [1.8, 3], fall: [0.5, 0.9], cap: 0.5, half: [0.4, 0.5], lump: 0.17, clear: 4.2, front: 0.4, soft: 0.6, mass: 0.5, reach: 0.4, tones: [0.2, 0.36, 0.52, 0.82], brush: 0.05, far: 0.2, haze: 0.5 },
+    heaps: { seed: 59, palette: 'cool', rows: [0.42, 0.48], tall: [0.7, 0.95], wide: [1.2, 1.7], gap: [1.8, 3], fall: [0.5, 0.9], cap: 0.5, half: [0.4, 0.5], lump: 0.17, clear: 4.2, front: 0.4, soft: 0.6, mass: 0.5, reach: 0.4, tones: [0.2, 0.36, 0.52, 0.82], brush: 0.05, far: 0.2, haze: 0.5 },
   },
   lagoon: {
     grad: [[0, 'zenith'], [0.24, 's0'], [0.52, 's1'], [0.76, 'pale'], [1, 's2']],
-    sun: { x: 0.2, y: 0.16, r: 0.065, rw: 0.05 },
+    sun: { x: 0.2, y: 0.16, r: 0.065 },
     disc: 0.1, bloom: 7, glare: 1,
     glow: { k: 0.85, rx: 1.1, ry: 0.8 },
     heaps: { seed: 41, palette: 'cool', warm: 0.3, sea: { tint: 0.45, up: 0.35, at: 0.45 }, rows: [0.1, 0.13, 0.16, 0.2, 0.25, 0.32], spread: 0.2, tall: [0.45, 0.75], wide: [1.7, 2.8], gap: [1.3, 2.4], fall: [0.4, 0.7], lump: 0.24, clear: 4.2, front: 0.42, soft: 0.6, mass: 0.5, reach: 0.4, tones: [0.2, 0.36, 0.52, 0.82], brush: 0.05, far: 0.45, haze: 0.5 },
   },
   city: {
     grad: [[0, 'ink'], [0.4, 's1'], [0.62, 's12'], [0.8, 's2'], [0.93, 'dome'], [1, 'domeHot']],
-    moon: { x: 0.78, y: 0.22, r: 0.065, rw: 0.05, c1: '#fffaf0', c2: '#dcd6fa', sea: '#c4bee4' },
+    moon: { x: 0.78, y: 0.22, r: 0.065, c1: '#fffaf0', c2: '#dcd6fa', sea: '#c4bee4' },
     glow: { k: 0.3, rx: 0.65, ry: 0.55 },
     deck: { from: 0.3, top: 0.86, f: 1.6, stretch: 3.2, warp: 0.45, oct: 5, cover: 0, bank: 0.3, hole: 1.1, reach: 0.14, steps: 5, absorb: 2.4, lit: 0.5, rim: 0.9, brush: 0.14, below: true, silver: [2.5, 7, 3], haze: [0.2, 0.42, 0.7] },
     stars: 5, star: [0.18, 0.09],
   },
   autumn: {
     grad: [[0, 'dusk'], [0.17, 's0'], [0.32, 'rose'], [0.47, 's1'], [0.62, 'apricot'], [0.8, 's2'], [1, 's2']],
-    sun: { x: 0.22, y: 0.4, r: 0.085, rw: 0.055 },
+    sun: { x: 0.22, y: 0.4, r: 0.085 },
     disc: 0.65, bloom: 3.4, glare: 0.4,
     glow: { k: 0.85, rx: 1.2, ry: 0.55 },
     deck: {
@@ -8301,18 +8302,18 @@ const SKIES = {
   },
   winter: {
     grad: [[0, 'frost'], [0.28, 'cold'], [0.5, 's0'], [0.76, 's1'], [1, 's2']],
-    sun: { x: 0.18, y: 0.24, r: 0.055, rw: 0.042 },
+    sun: { x: 0.18, y: 0.24, r: 0.055 },
     disc: 0.1, bloom: 5, glare: 1,
     glow: { k: 0.6, rx: 0.6, ry: 0.5 },
     lens: { seed: 11, hero: { x: 0.66, row: 0.64, long: 1.5, layers: 4 }, rows: [0.56, 0.62, 0.7], spread: 0.04, long: [0.35, 1], thick: [0.08, 0.12], ends: [[2, 2.6], [0.7, 1], [2, 2.4], [1.6, 2.8]], tips: [[0.65, 0.35], [0.75, 0.6]], upper: [[0.75, 1.15], [0.6, 1]], cap: [[0.7, 1.05], [0.45, 0.75]], lean: [0, 0.06], sway: 0.15, nest: [0.7, 1], bow: 0.25, gap: [1.1, 1.9], stack: [0.1, 0.5], layers: [2, 4], room: [0.05, 0.4], clear: 2.4, lift: 0.5, front: 0.2, round: 1.2, tones: [0.22, 0.4, 0.56, 0.72], crease: 1.2, rim: 1.6, back: [3, 9], dim: 0.2, iris: [4, 10, 2, 0.8], thin: 0.3, glass: [170, 90], brush: 0.05, far: 0.4 },
   },
   canyon: {
     grad: [[0, 'zenith'], [0.26, 's0'], [0.55, 's1'], [0.8, 'milk'], [1, 's2']],
-    sun: { x: 0.16, y: 0.17, r: 0.06, rw: 0.045 },
+    sun: { x: 0.16, y: 0.17, r: 0.06 },
     disc: 0.15, bloom: 6, glare: 1,
     glow: { k: 0.7, rx: 0.8, ry: 0.7, c: 'milk' },
     heaps: {
-      seed: 31, palette: 'storm', narrow: 0.8, rows: [0.58, 0.7], tall: [0.13, 0.2], wide: [1.3, 1.9], gap: [2, 3.2], fall: [0.5, 0.9], cap: 0.5, half: [0.4, 0.5], lump: 0.17, clear: 4.2, front: 0.4, soft: 0.6, mass: 0.5, reach: 0.4, tones: [0.2, 0.36, 0.52, 0.82], brush: 0.05, far: 0.35, haze: 0.5,
+      seed: 31, palette: 'storm', rows: [0.58, 0.7], tall: [0.13, 0.2], wide: [1.3, 1.9], gap: [2, 3.2], fall: [0.5, 0.9], cap: 0.5, half: [0.4, 0.5], lump: 0.17, clear: 4.2, front: 0.4, soft: 0.6, mass: 0.5, reach: 0.4, tones: [0.2, 0.36, 0.52, 0.82], brush: 0.05, far: 0.35, haze: 0.5,
       storm: {
         x: 0.6, base: 0.5, top: 0.88, wide: 0.8, fall: 0.8, peak: 0, lump: 0.12, flank: [[-0.62, 0.66, 0.85], [-1.1, 0.42, 1]], far: 0.25, lift: 0.5, dark: 0.2,
         anvil: { top: 0.91, foot: 0.71, up: 0.55, long: 2.6, end: 0.95, tip: 0.5, droop: 0, lump: 0.8, squash: 0.4, z: -1.2, soft: 1, brush: 0.1, fray: 0.6 },
@@ -8330,7 +8331,7 @@ const SKIES = {
   },
   aurora: {
     grad: [[0, 'polar'], [0.32, 's01'], [0.58, 's1'], [0.84, 's2'], [1, 'airglow']],
-    moon: { x: 0.13, y: 0.16, r: 0.042, rw: 0.032, c1: '#fffbea', c2: '#d6e2ee', ash: '#41557a', earth: 0.55, phase: 0.22, turn: 2.3, bloom: 2.6, wash: [2, 4.5] },
+    moon: { x: 0.13, y: 0.16, r: 0.042, c1: '#fffbea', c2: '#d6e2ee', ash: '#41557a', earth: 0.55, phase: 0.22, turn: 2.3, bloom: 2.6, wash: [2, 4.5] },
     glow: { k: 0.16, rx: 0.3, ry: 0.28, c: 'moonlit' },
     stars: 24, band: 0.66, tints: ['#d2deff', '#fff6f0', '#ffefd2', '#ffdcbc'], star: [0.84, 0.07],
     dipper: { x: 0.31, y: 0.15, deg: 0.0073, turn: 0.4 },
@@ -8347,14 +8348,14 @@ const SKIES = {
   },
   spring: {
     grad: [[0, 'dawn'], [0.2, 's0'], [0.42, 's1'], [0.58, 'rim'], [0.8, 's2'], [1, 's2']],
-    sun: { x: 0.27, y: 0.5, r: 0.08, rw: 0.06 },
+    sun: { x: 0.27, y: 0.5, r: 0.08 },
     disc: 1, tint: 'peach', bloom: 2.2, glare: 0.1,
     glow: { k: 0.5, rx: 1.5, ry: 0.5, c: 'beam' },
     deck: {
       from: 0.3, top: 0.95, reach: 0.05, steps: 5, absorb: 2.5, own: true, lit: 0.42, rim: 0.92, brush: 0.12, body: 'murasaki', shade: 0.75,
       light: ['beam', 'salmon', 'blossom'], haze: [0.3, 0.45, 0.3], dim: [0.3, 0.5, 0.1],
       trails: {
-        seed: 5, from: 0.34, top: 0.92, narrow: 0.9, lane: [0.035, 0.16], jit: 0.02, long: [0.45, 1.6], span: [1.7, 1], thick: [0.02, 0.045], min: 1.6, thin: [0.6, 2],
+        seed: 5, from: 0.34, top: 0.92, lane: [0.035, 0.16], jit: 0.02, long: [0.45, 1.6], span: [1.7, 1], thick: [0.02, 0.045], min: 1.6, thin: [0.6, 2],
         gap: [-0.3, 1.4], fill: [0.95, 0.45], ends: [[2, 3], [0.6, 1], [1.2, 1.6], [1.8, 2.8]], tips: 0.65, off: 0.35, low: 0.7,
         tilt: 0.02, wave: 0.5, swell: 0.6, lump: [0.6, 7], rag: 0.12, breaks: [3, -0.3, 0], twin: 0.35, hole: [1, 2.2],
       },
@@ -8362,7 +8363,7 @@ const SKIES = {
   },
   plains: {
     grad: [[0, 'zenith'], [0.24, 's0'], [0.5, 's1'], [0.7, 'azure'], [0.86, 'straw'], [1, 's2']],
-    sun: { x: 0.17, y: 0.19, r: 0.06, rw: 0.045 },
+    sun: { x: 0.17, y: 0.19, r: 0.06 },
     disc: 0.2, bloom: 6, glare: 1,
     glow: { k: 0.75, rx: 0.85, ry: 0.7 },
     wisps: {
@@ -8463,7 +8464,7 @@ function skyAt(stops, y, h) {
 // Where the sun is in a painted sky w by h, and its radius.
 function sunPlace(theme, w, h) {
   const S = SKIES[theme.skyStyle].sun || SKIES[theme.skyStyle].moon;
-  return { x: S.x === undefined ? w / 2 : w * S.x, y: h * S.y, r: Math.min(h * S.r, w * S.rw) };
+  return { x: S.x === undefined ? w / 2 : w * S.x, y: h * S.y, r: S.rw ? Math.min(h * S.r, w * S.rw) : h * S.r };
 }
 
 // The sky's gradient, and for a painted sky the glow around the sun, from x0 to x1 across and
@@ -8956,11 +8957,10 @@ function scaleGrid(S, w, h, y1, sun) {
 // slanting ones. It swells and thins along its length and can break, and some have a thinner
 // strand beside them. They thin out toward the sun, so its disc stays clear. The density is the
 // depth into a streak, less toward its tips, so they're lit through. The same grid as cloudGrid's,
-// with the clouds' scale on the deck (graze) for their light (see cloudLight).
+// with graze set for their light (see cloudLight).
 //
 // trails: seed; from and top, the heights of the lowest and highest lanes (fractions of the sky's
-// height above its foot); narrow, how much of a sky's width sizes them when it's stood on end;
-// lane, the step from one lane to the next, at the least and the most (on the deck, where 1 is the
+// height above its foot); lane, the step from one lane to the next, at the least and the most (on the deck, where 1 is the
 // distance overhead); jit, how far a streak can stand from its lane (the same); long, how long a
 // streak is (half its length, the same), and span, how much longer they are in the lowest lane and
 // in the highest; thick, how thick it is (half its depth, the same); min, how thin it can look at
@@ -8984,19 +8984,18 @@ function trailGrid(S, w, h, y1, sun) {
   const den = new Float32Array(N).fill(DECK_CLEAR), lit = new Float32Array(N).fill(1), jit = new Float32Array(N), cir = new Float32Array(N);
   const A0 = D.near ?? DECK_NEAR, cx = w / 2, { x: sx, y: sy, r: sr } = sun;
   const lerp = (a, b, t) => a + (b - a) * t, pick = (A) => lerp(A[0], A[1], r());
-  // a sky stood on end: the streaks are sized for part of its width
-  const k = Math.min(1, (w * F.narrow) / h), list = [];
+  const list = [];
   const end = (tip) => (tip ? [pick(F.ends[2]), pick(F.ends[3])] : [pick(F.ends[0]), pick(F.ends[1])]);
   const add = (X, Z, L, T, tips) => {
     const pp = 1 / Z;
     T = Math.max(T, (F.min * u) / (h * pp * pp));
     list.push({ X, Z, L, T, m: (2 * r() - 1) * F.off, EL: end(r() < tips), ER: end(r() < tips), tilt: (2 * r() - 1) * F.tilt, n: r() * 512 });
   };
-  for (let Z = 1 / (F.from + A0) - r() * F.lane[0] * k; Z > 1 / (F.top + A0); Z -= pick(F.lane) * k) {
-    const pp = 1 / Z, up = sstep(F.from, F.top, pp - A0), fill = lerp(F.fill[0], F.fill[1], up), span = lerp(F.span[0], F.span[1], up) * k;
+  for (let Z = 1 / (F.from + A0) - r() * F.lane[0]; Z > 1 / (F.top + A0); Z -= pick(F.lane)) {
+    const pp = 1 / Z, up = sstep(F.from, F.top, pp - A0), fill = lerp(F.fill[0], F.fill[1], up), span = lerp(F.span[0], F.span[1], up);
     const Xb = (w - cx) / (h * pp);
     for (let X = -cx / (h * pp) - r() * F.long[1] * span; X < Xb; ) {
-      const L = pick(F.long) * span, Zs = Z + (2 * r() - 1) * F.jit * k, T = pick(F.thick) * k;
+      const L = pick(F.long) * span, Zs = Z + (2 * r() - 1) * F.jit, T = pick(F.thick);
       if (r() < fill) {
         add(X + L, Zs, L, T, F.tips);
         // a thinner strand beside it, above or below, drawn out at both ends
@@ -9050,11 +9049,11 @@ function trailGrid(S, w, h, y1, sun) {
       if (den[o] > DECK_CLEAR) jit[o] = tnoise(((i * ux) / h) * 30, (y / h) * 80, BIG, salt + 30) + 0.45 * tnoise(((i * ux) / h) * 45, (y / h) * 160, BIG, salt + 31);
     }
   }
-  return { ux, gw, gh, den, lit, jit, cir, cx, graze: k };
+  return { ux, gw, gh, den, lit, jit, cir, cx, graze: true };
 }
 
 // The light on the deck: how much cloud lies between each point of the grid and the sun, or for
-// a city's light, the city below it. With graze (the trailing clouds' scale on the deck), the
+// a city's light, the city below it. With graze (the trailing clouds'), the
 // sun is on the horizon and its light comes along the deck.
 function cloudLight(D, h, sun, { ux, gw, gh, den, lit, cx, graze }) {
   const u = RES, A0 = D.near ?? DECK_NEAR, OUT = DECK_CLEAR, { x: sx, y: sy } = sun;
@@ -9068,8 +9067,8 @@ function cloudLight(D, h, sun, { ux, gw, gh, den, lit, cx, graze }) {
     // A thin deck's light, with the sun on the horizon: it comes along the deck from the sun's place
     // on its horizon, so it enters each cloud by its far edge, the bottom one on the screen,
     // wherever the cloud is. The steps are taken on the deck (where 1 is the distance overhead,
-    // and reach is how far they go, times graze, the clouds' scale) and looked up on the screen.
-    const st = (D.reach * graze) / D.steps, vx = (sx - cx) / h, nk = st / Math.hypot(vx, 1), dX = vx * nk;
+    // and reach is how far they go) and looked up on the screen.
+    const st = D.reach / D.steps, vx = (sx - cx) / h, nk = st / Math.hypot(vx, 1), dX = vx * nk;
     for (let j = 0; j < gh; j++) {
       const y = j * u, pp = Math.max(0.02, (h - y) / h + A0), Z = 1 / pp;
       for (let i = 0; i < gw; i++) {
@@ -9263,7 +9262,7 @@ function paintClouds(g, theme, S, w, h, sun, y1, { ux, gw, gh, den, lit, jit, ci
 // heaps: seed; palette, 'cool' for a blue sky's tones, or 'storm' for a storm's, with a slate deep
 // tone and a greyed shade, so its base and the anvil's underside stand out from a deep blue sky
 // (the desert's warm ones if not given);
-// narrow, how much of a sky's width sizes them when it's stood on end (half if not given); rows,
+// rows,
 // the height of each row's bases, far to near (fractions of the sky's height above its foot);
 // spread, how far apart the bases in a row can be (a fraction of the row's height; 0.06 of the
 // sky's if not given); tall, how tall a cloud is for the height of its base; wide, how wide it is
@@ -9299,20 +9298,15 @@ function paintClouds(g, theme, S, w, h, sun, y1, { ux, gw, gh, den, lit, jit, ci
 // clouds; fray, how far along it it starts to fray, from the tower's middle to its tip. rain: at,
 // where it hangs from, from and to (for the tower's height, from its middle); long, how far its
 // shortest and longest streaks reach (fractions of the sky's height); slant, how far they lean for
-// how far they fall; k, how thick it is; and haze, how far it fades toward the sky behind it. In a
-// sky stood on end, the fractions of the sky's height are of the part of its width the clouds are
-// sized for instead, so the storm still fits across it.
+// how far they fall; k, how thick it is; and haze, how far it fades toward the sky behind it.
 function skyHeaps(g, theme, S, w, h, sun) {
   const Hp = S.heaps, r = rng(Hp.seed), u = RES;
   const lerp = (a, b, t) => a + (b - a) * t;
   // The clouds, a row at a time from near to far, across the sky with sky between them, the first
   // and last of a row reaching a little past the sides. One right in front of a nearer one is left
   // out, as the two would stack up like a tower. Each is kept clear of the sun: its top is lowered
-  // a little until it is, or it's left out, leaving the sky open below the sun. In a sky stood on
-  // end they're sized for part of its width instead of its height: half, so a few still fit across
-  // it, unless the style takes more (the alpine's and the lake's, to stand over peaks sized for the
-  // screen's height).
-  const heaps = [], clear = Hp.clear * sun.r, NR = Hp.rows.length, hs = Math.min(h, (Hp.narrow ?? 0.5) * w);
+  // a little until it is, or it's left out, leaving the sky open below the sun.
+  const heaps = [], clear = Hp.clear * sun.r, NR = Hp.rows.length;
   const place = (x, yb, tall, wide, far) => {
     const dx = Math.max(0, Math.abs(x - sun.x) - wide * 0.45);
     const room = dx < clear ? yb - (sun.y + Math.sqrt(clear * clear - dx * dx)) : tall;
@@ -9323,18 +9317,16 @@ function skyHeaps(g, theme, S, w, h, sun) {
   // base. A cloud of a row is left out wherever it would stand in front of any of them or behind.
   // Each part carries its own settings in place of the style's: how close a row's cloud may come
   // (room), its lumps' size, its top and fall, the light from above (lift), its base's darkness,
-  // and for the anvil the shading's softness and brush. In a sky stood on end it's sized for the
-  // same part of its width as the rows' clouds, its base and anvil set by that too, so it still
-  // fits across and stands down among the land.
+  // and for the anvil the shading's softness and brush.
   const ST = Hp.storm;
   let MAIN = -1, AN = -1;
   if (ST) {
-    const yb = h - ST.base * hs, tall = (ST.top - ST.base) * hs, xt = ST.x * w;
+    const yb = h - ST.base * h, tall = (ST.top - ST.base) * h, xt = ST.x * w;
     const part = (x, k, asp, more) => ({ x, yb, tall: k * tall, wide: k * tall * asp, far: ST.far, lift: ST.lift, dark: ST.dark, room: 1.1, lump: ST.lump, ...more });
     for (const [dx, k, asp] of ST.flank) heaps.push(part(xt + dx * tall, k, asp));
     MAIN = heaps.length;
     heaps.push(part(xt, 1, ST.wide, { peak: ST.peak, fall: ST.fall }));
-    const A = ST.anvil, top = h - A.top * hs, foot = h - A.foot * hs;
+    const A = ST.anvil, top = h - A.top * h, foot = h - A.foot * h;
     const x0 = xt - A.up * tall, x1 = Math.min(xt + A.long * tall, A.end * w);
     AN = heaps.length;
     heaps.push({ x: (x0 + x1) / 2, yb: foot, tall: foot - top, wide: x1 - x0, far: ST.far, lift: ST.lift, room: 1.1, soft: A.soft, mass: 0, brush: A.brush, anvil: { x0, x1, xt } });
@@ -9343,7 +9335,7 @@ function skyHeaps(g, theme, S, w, h, sun) {
     const ab = Hp.rows[i], far = NR > 1 ? 1 - i / (NR - 1) : 0, near = heaps.length;
     for (let x; ; ) {
       const asp = lerp(Hp.wide[0], Hp.wide[1], r()), base = ab + (r() - 0.5) * (Hp.spread === undefined ? 0.06 : Hp.spread * ab);
-      const tall = base * hs * lerp(Hp.tall[0], Hp.tall[1], r()), wide = tall * asp;
+      const tall = base * h * lerp(Hp.tall[0], Hp.tall[1], r()), wide = tall * asp;
       if (x === undefined) x = -r() * 0.35 * wide;
       if (x + wide * 0.65 > w) break;
       const cx = x + wide / 2;
@@ -9481,7 +9473,7 @@ function skyHeaps(g, theme, S, w, h, sun) {
   if (!NS) return;
   // The layer reaches down to the lowest base, or the ends of a storm's rain.
   let low = Math.max(...heaps.map((T) => T.yb));
-  if (ST && ST.rain) low = Math.max(low, heaps[MAIN].yb + ST.rain.long[1] * hs);
+  if (ST && ST.rain) low = Math.max(low, heaps[MAIN].yb + ST.rain.long[1] * h);
   const y1 = Math.min(h, Math.ceil(low));
   const N = w * y1, ZB = new Float32Array(N).fill(-1e9), ID = new Int16Array(N).fill(-1), CV = new Float32Array(N);
   const HI = new Int8Array(N).fill(-1); // the cloud each pixel shows
@@ -9572,7 +9564,7 @@ function skyHeaps(g, theme, S, w, h, sun) {
   // smoother than a heap's, and its brush stronger
   const SB = heaps.map((T) => T.soft ?? Hp.soft), SM = heaps.map((T) => T.mass ?? Hp.mass), BRU = heaps.map((T) => T.brush ?? Hp.brush);
   // long, thin strands along an anvil, about -1 to 1
-  const streak = (x, y) => tnoise((x / hs) * 5, (y / hs) * 55, BIG, salt + 21) + 0.5 * tnoise((x / hs) * 12, (y / hs) * 130, BIG, salt + 22);
+  const streak = (x, y) => tnoise((x / h) * 5, (y / h) * 55, BIG, salt + 21) + 0.5 * tnoise((x / h) * 12, (y / h) * 130, BIG, salt + 22);
   // An anvil frays toward its tip, as its ice spreads thin downwind: from part way along it the
   // strands thin and the gaps between them widen, until only wisps are left past its tip.
   if (ST) {
@@ -9713,7 +9705,7 @@ function skyHeaps(g, theme, S, w, h, sun) {
   // further than others. The sky shows through them, so they're paler than the base.
   if (ST && ST.rain) {
     const RN = ST.rain, T = heaps[MAIN], yb = T.yb, xa = T.x + RN.at[0] * T.tall, xb = T.x + RN.at[1] * T.tall;
-    const L0 = RN.long[0] * hs, L1 = RN.long[1] * hs, ed = (xb - xa) * 0.2, rc = mixRgb(TONES[0], TONES[1], 0.5);
+    const L0 = RN.long[0] * h, L1 = RN.long[1] * h, ed = (xb - xa) * 0.2, rc = mixRgb(TONES[0], TONES[1], 0.5);
     for (let py = Math.max(0, Math.floor(yb)); py < y1; py++) {
       const dy = py + 0.5 - yb, sx = RN.slant * dy;
       if (dy <= 0) continue;
@@ -9722,8 +9714,8 @@ function skyHeaps(g, theme, S, w, h, sun) {
         // where its streak leaves the base
         const xr = px + 0.5 + sx, e = sstep(xa, xa + ed, xr) * (1 - sstep(xb - ed, xb, xr));
         if (e <= 0) continue;
-        const d = 0.55 + 1.2 * (tnoise((xr / hs) * 60, (dy / hs) * 5, BIG, salt + 31) + 0.5 * tnoise((xr / hs) * 150, (dy / hs) * 10, BIG, salt + 32));
-        const L = L0 + (L1 - L0) * Math.max(0, Math.min(1, 0.5 + 1.3 * tnoise((xr / hs) * 12, 0.5, BIG, salt + 33)));
+        const d = 0.55 + 1.2 * (tnoise((xr / h) * 60, (dy / h) * 5, BIG, salt + 31) + 0.5 * tnoise((xr / h) * 150, (dy / h) * 10, BIG, salt + 32));
+        const L = L0 + (L1 - L0) * Math.max(0, Math.min(1, 0.5 + 1.3 * tnoise((xr / h) * 12, 0.5, BIG, salt + 33)));
         const a = RN.k * e * Math.max(0, Math.min(1, d)) * (1 - sstep(0.2 * L, L, dy));
         if (a <= 0.004) continue;
         const p = (py * w + px) * 4, ae = P[p + 3] / 255;

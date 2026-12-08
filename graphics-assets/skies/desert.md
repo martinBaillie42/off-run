@@ -15,7 +15,6 @@ Painted the way anime backgrounds paint a hot afternoon sky, to sit with the mes
   - **Brush:** the borders between the tones and the edges of the shadows are ragged.
   - **Haze:** the far clouds, and any cloud low in the sky, sink into the haze.
   - **Spacing:** each row reaches a little past the screen's sides, with sky between its clouds. A cloud right in front of a nearer one is left out, so clouds don't stack up into a tower. The sky is kept open below the sun: a cloud there has its top lowered a little or is left out.
-  - **Portrait:** on a screen stood on end the clouds are sized for half its width, so a few still fit across.
   - **Top edge:** a cloud that would reach out of the top of the sky is shrunk toward its base, so it never ends in a flat cut when the scene tilts.
 - **Tilt:** as for the sunset, the screen's corners are filled with the gradient and glow, and the clouds run on into them mirrored.
 

@@ -5,7 +5,7 @@
 Painted the way anime backgrounds paint a sunset sky, to sit with the MF Ghost look and the mountains in front of it (see [Style references](../style-references.md)).
 
 - **Gradient:** soft, as if airbrushed, from the deep violet overhead through magenta and coral to the orange along the horizon. Its warm colours sit higher than in the old sky, so they show above the mountains. The sky glows warmest in a wide ellipse around the sun, gold close to it and the sun's pink further out. The region's own sky colours aren't changed, because the fog, the rim light, the road's sheen, the mountains' tones and the route map read them.
-- **Sun:** the region's striped retro sun, set on the mountains' crest. It's gold at the top, turning orange and then pink toward the bottom, with a bloom around it. Its stripes start above its middle and thicken as they go down. On a portrait screen it's kept to under a third of the screen's width.
+- **Sun:** the region's striped retro sun, set on the mountains' crest. It's gold at the top, turning orange and then pink toward the bottom, with a bloom around it. Its stripes start above its middle and thicken as they go down.
 - **Clouds:** a deck of altocumulus seen in perspective. The clouds are broad overhead and flatter and closer together toward the horizon, and the sky is kept clear around the sun.
   - **Light:** the sun lights them from below, and each part gets less light the more cloud lies between it and the sun.
   - **Tones:** three flat tones. The body is violet: the sky's colour deepened toward the far mountains' violet. The underside is lit rose, orange and, nearest the sun, gold. A pale rim runs along the thin edges turned to the sun.
