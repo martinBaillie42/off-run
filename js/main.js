@@ -1506,16 +1506,19 @@ function wipeout(c) {
 
 function respawnAfterWipeout() {
   const seg = findSegment(position + PLAYER_Z);
+  // Crashed beyond a central reservation: restart on that side of it, as there's no way across.
+  const side = seg.barrier && seg.el < seg.sl - seg.med && playerX < seg.sl ? -1 : 1;
   let lane = 0;
-  for (let i = 0; i < nSide(seg, 1); i++) if (Math.abs(laneX(seg, 1, i) - playerX) < Math.abs(laneX(seg, 1, lane) - playerX)) lane = i;
-  playerX = laneX(seg, 1, lane);
+  for (let i = 0; i < nSide(seg, side); i++) if (Math.abs(laneX(seg, side, i) - playerX) < Math.abs(laneX(seg, side, lane) - playerX)) lane = i;
+  playerX = laneX(seg, side, lane);
   steerVal = 0; sideV = 0;
   invuln = 2;
-  // Clear the road right around the restart point.
+  // Clear the road right around the restart point (further ahead on the oncoming side: it closes fast).
   const pz = position + PLAYER_Z;
   for (const c of cars) {
     const rel = (c.z - pz) / SEG;
-    if (c.state === 'drive' && rel > -6 && rel < 30 && (c.dir < 0 ? c.side > 0 : true)) {
+    const inWay = side > 0 ? (c.dir < 0 ? c.side > 0 : true) : c.side < 0;
+    if (c.state === 'drive' && rel > -6 && rel < (side > 0 ? 30 : 60) && inWay) {
       Object.assign(c, makeCar(pz + (DRAW - 10 + Math.random() * 100) * SEG));
     }
   }
