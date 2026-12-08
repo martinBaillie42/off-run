@@ -24,7 +24,7 @@ The name in brackets is the function or file that draws the asset today.
 | 4 | [Roadside scenery sprites](graphics-assets/04-roadside-scenery.md): trees, rocks, buildings, billboards | Done |
 | 5 | [Course furniture sprites](graphics-assets/05-course-furniture.md): arches, signs, gantry | Done |
 | 6 | [Road surface](graphics-assets/06-road-surface.md): asphalt, markings, shoulders, barriers | Done |
-| 7 | [Skies](graphics-assets/07-skies.md): gradients, sun, moon, clouds | In progress: Sunset Coast, Desert Dunes, Pine Ridge, Neon City, Crystal Lake, Palm Lagoon, Autumn Valley, Snow Pass, Red Canyon, Volcano Road, Cherry Hills and Aurora Night done |
+| 7 | [Skies](graphics-assets/07-skies.md): gradients, sun, moon, clouds | In progress: Sunset Coast, Desert Dunes, Pine Ridge, Neon City, Crystal Lake, Palm Lagoon, Autumn Valley, Snow Pass, Red Canyon, Volcano Road, Cherry Hills, Aurora Night and Midnight Grid done |
 | 8 | [Parallax background layers](graphics-assets/08-parallax-layers.md) | Done |
 | 9 | [Regions](graphics-assets/09-regions.md): colour themes | Not started |
 | 10 | [Particles and effects](graphics-assets/10-particles-effects.md): dust, sparks, post-processing | Not started |

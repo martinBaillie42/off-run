@@ -86,7 +86,7 @@ export const THEMES = [
     far: { style: 'mountains', color: '#b58ac9' }, near: { style: 'hills', color: '#7fbf6a', crowns: ['#f0a6c2', '#f7cfdd'] },
     grass: ['#8fd06f', '#84c464'], road: ['#6e6670', '#676069'], verge: ['#a59a8c', '#9e9385'], lane: '#ffffff',
     objects: [['tree:#ff9ec4', 6], ['tree:#ffd1e3', 2], ['bush', 2]], density: 0.65 },
-  { name: 'MIDNIGHT GRID', sky: ['#000000', '#14002e', '#ff2a8a'], sun: { c1: '#ffd319', c2: '#ff2975', r: 0.24, stripes: true }, stars: 0.8,
+  { name: 'MIDNIGHT GRID', sky: ['#000000', '#14002e', '#ff2a8a'], sun: { c1: '#ffd319', c2: '#ff2975', r: 0.24, stripes: true }, stars: 0.8, skyStyle: 'midnight',
     far: { style: 'mountains', color: '#0d0221', edge: '#2de2e6' }, near: null,
     grass: ['#0d0221', '#0d0221'], grid: '#ff2bd6', road: ['#26104a', '#211042'], verge: ['#1d0d3a', '#1a0b35'], paved: true, lane: '#2de2e6',
     objects: [['pylon', 4], ['lamp', 1]], density: 0.35, fog: '#2a0640' },
@@ -8211,6 +8211,16 @@ export function drawSky(theme, w, h) {
 // horizon lights their undersides wherever they are (see cloudLight): gold near it, then salmon
 // and the dawn's pink, with a pale rim along their bottom edges.
 //
+// The midnight, over Midnight Grid: a synthwave night, the 1980s' idea of the future, under a clear
+// summer sky. The gradient runs from a violet-black overhead (never black) through violet and
+// purple to the region's hot pink along the horizon. The region's striped retro sun stands big
+// behind the mountains, its lower part hidden, lifted so its stripes show above the crest: gold at
+// the top, turning orange and pink toward the bottom, in a wide glow. Stars fill the top half of
+// the sky, the bigger ones tinted cyan, pink and lavender, the brightest up on the right with a
+// glint. The Milky Way, Amanogawa (see skyMilkyWay), rises from behind the mountains to the left
+// of the sun and arcs up and out past the sky's left side, and two meteors (see skyMeteors)
+// streak down the right.
+//
 // Each style: grad, the gradient's stops top to bottom ([where, as a fraction of the sky's
 // height; colour, one of skyNamed's]); sun, where its centre is (fractions of the width
 // across, the middle if not given, and of the height from the top) and its radius (a fraction of
@@ -8225,13 +8235,15 @@ export function drawSky(theme, w, h) {
 // gaps, the first gap's width and how much wider each is than the last; glow, its colour's
 // strength by the sun and its reach across and up (fractions of the height), and c, one of
 // skyNamed's colours for it to glow in place of the horizon's (the canyon's, so its sandy horizon
-// doesn't glow grey against the blue); deck, the clouds
+// doesn't glow grey against the blue), and bloom, to paint the sun's bloom with it (see skyBase),
+// for a bloom that reaches past the top of the sky (the midnight's); deck, the clouds
 // (see skyClouds); cirrus, the streaks, if any: from how far up the sky (a fraction of the height
 // above the horizon), how much of the sky they cover and how strong they are; stars, how many to
 // 10,000 square units of the darkest part of the sky; star, where the brightest is (fractions of
 // the width across and the height down; the evening star's place, up to the side of the sun, if
 // not given), and band, tints and dipper (see skyStars); heaps, the cumulus (see skyHeaps); lens,
-// the lens clouds (see skyLens); aurora, the northern lights (see skyAurora).
+// the lens clouds (see skyLens); aurora, the northern lights (see skyAurora); milky, the Milky
+// Way (see skyMilkyWay); meteors, the meteors (see skyMeteors).
 const SKIES = {
   sunset: {
     grad: [[0, 's0'], [0.16, 's01'], [0.31, 's1'], [0.43, 'magenta'], [0.54, 'coral'], [0.68, 's2'], [1, 's2']],
@@ -8348,6 +8360,15 @@ const SKIES = {
       },
     },
   },
+  midnight: {
+    grad: [[0, 'void'], [0.18, 'violet'], [0.32, 'synth'], [0.43, 'magenta'], [0.53, 's2'], [1, 's2']],
+    sun: { y: 0.4, r: 0.32, rw: 0.12 },
+    stripes: { from: -0.3, step: 0.13, gap: 0.03, grow: 1.32 },
+    glow: { k: 0.9, rx: 1.9, ry: 0.6, bloom: true },
+    stars: 30, band: 0.5, tints: ['#c8f6ff', '#fff6f0', '#ffd2ea', '#e2d8ff'], star: [0.82, 0.1],
+    meteors: { from: [1.2, -0.4], pale: 0.6, list: [[0.69, 0.3, 0.2, 1], [0.9, 0.44, 0.11, 0.65]] },
+    milky: { from: [0.3, 0.62], to: [-0.02, 0.12], bow: 0.12, wide: 0.11, swell: 0.45, vary: 0.2, core: 0.1, coreLen: 0.4, bulge: 0.45, wander: 0.015, halo: 0.3, f: 3.5, base: 0.6, patch: 0.8, riftAt: -0.15, rift: 0.4, riftW: 0.3, dark: 0.92, low: [0.36, 0.56], top: 0.88, glowC: [120, 95, 220], tone1: [190, 170, 255], pale: 0.75, tones: [0.85, 1.3], mix: [0.5, 0.5], gain: 1.1, brush: 0.12, stars: 1400, starK: 1.1 },
+  },
 };
 
 // A city's light on the sky and the clouds: sodium's orange, the white of LEDs and the region's
@@ -8395,6 +8416,9 @@ function skyNamed(theme) {
     dawn: mixRgb(s0, [120, 70, 150], 0.3), rim: mixRgb(s2, [255, 196, 170], 0.5), beam: mixRgb(s2, [255, 210, 150], 0.7),
     peach: mixRgb(c2, [255, 196, 170], 0.6), salmon: mixRgb(s1, [255, 130, 120], 0.45), blossom: mixRgb(s1, s0, 0.5),
     murasaki: mixRgb(theme.far ? hex(theme.far.color) : s1, [150, 80, 160], 0.3),
+    // the midnight's: a violet-black overhead (never black), then violet, then the region's purple
+    // turned toward the sun's pink
+    void: mixRgb(s0, [24, 10, 64], 0.55), violet: mixRgb(s1, [60, 20, 120], 0.4), synth: mixRgb(s1, c2, 0.3),
   };
 }
 
@@ -8461,6 +8485,25 @@ export function skyBase(g, theme, w, h, x0 = 0, y0 = 0, x1 = w) {
   g.fillStyle = gl;
   g.fillRect((x0 - x) / rx, (y0 - y) / ry, (x1 - x0) / rx, (h - y0) / ry);
   g.restore();
+  // the sun's bloom too, for a style whose bloom reaches past the top of the sky, so that it runs
+  // on there rather than ending in a hard edge (sunDisc leaves it out then)
+  if (G.bloom && !S.moon) sunBloom(g, theme, S, sunPlace(theme, w, h), x0, y0, x1, h);
+}
+
+// The bloom around a painted sky's sun, from x0 to x1 across and from y0 to y1 down.
+function sunBloom(g, theme, S, sun, x0, y0, x1, y1) {
+  const { x, y, r } = sun, B = S.bloom || 2.3, c1 = hex(theme.sun.c1), c2 = S.tint ? skyNamed(theme)[S.tint] : hex(theme.sun.c2);
+  const l = Math.max(x0, x - r * B), t = Math.max(y0, y - r * B), rt = Math.min(x1, x + r * B), b = Math.min(y1, y + r * B);
+  if (rt <= l || b <= t) return;
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  const bl = g.createRadialGradient(x, y, r * 0.85, x, y, r * B);
+  bl.addColorStop(0, rgbaCss(mixRgb(c1, WHITE, 0.2), 0.6));
+  bl.addColorStop(0.3, rgbaCss(c1, 0.22));
+  bl.addColorStop(1, rgbaCss(c2, 0));
+  g.fillStyle = bl;
+  g.fillRect(l, t, rt - l, b - t);
+  g.restore();
 }
 
 const rgbaCss = (c, a) => `rgba(${c.map((v) => Math.round(Math.max(0, Math.min(255, v)))).join(',')},${a})`;
@@ -8477,7 +8520,9 @@ function paintSky(theme, w, h) {
     c.clouds = au.layer;
     veil = au.veil;
   }
+  if (S.milky) c.clouds = skyMilkyWay(g, theme, S, w, h);
   if (S.stars) skyStars(g, S, w, h, sun, veil);
+  if (S.meteors) skyMeteors(g, theme, S, w, h);
   if (S.moon) moonDisc(g, S, sun);
   else if (sun) sunDisc(g, theme, S, sun);
   if (S.deck) c.clouds = skyClouds(g, theme, S, w, h, sun);
@@ -8573,16 +8618,8 @@ function bigDipper(g, D, w, h, veil) {
 // edge of a blazing sun.
 function sunDisc(g, theme, S, sun) {
   const s = theme.sun, { x, y, r } = sun;
-  const c1 = hex(s.c1), c2 = S.tint ? skyNamed(theme)[S.tint] : hex(s.c2), B = S.bloom || 2.3, k = S.disc ?? 1;
-  g.save();
-  g.globalCompositeOperation = 'screen';
-  const bl = g.createRadialGradient(x, y, r * 0.85, x, y, r * B);
-  bl.addColorStop(0, rgbaCss(mixRgb(c1, WHITE, 0.2), 0.6));
-  bl.addColorStop(0.3, rgbaCss(c1, 0.22));
-  bl.addColorStop(1, rgbaCss(c2, 0));
-  g.fillStyle = bl;
-  g.fillRect(x - r * B, y - r * B, r * 2 * B, r * 2 * B);
-  g.restore();
+  const c1 = hex(s.c1), c2 = S.tint ? skyNamed(theme)[S.tint] : hex(s.c2), k = S.disc ?? 1;
+  if (!(S.glow && S.glow.bloom)) sunBloom(g, theme, S, sun, -Infinity, -Infinity, Infinity, Infinity);
   const o = 2, D = Math.ceil(2 * r + 2 * o);
   const [sc, sg] = canvas(D, D, true);
   const gr = sg.createLinearGradient(0, o, 0, o + 2 * r);
@@ -10542,6 +10579,205 @@ function skyAurora(g, theme, S, w, h) {
   g.drawImage(lc, 0, 0);
   const veil = (x, y) => sstep(14, 80, seen[Math.min(h - 1, Math.max(0, y | 0)) * w + Math.min(w - 1, Math.max(0, x | 0))]);
   return { layer: lc, veil };
+}
+
+// The Milky Way of a summer night, Amanogawa, the River of Heaven of the Tanabata story: a band of
+// light rising from behind the mountains to one side of the sun and arcing up and out past the
+// sky's side, widest and brightest low down, where its core is. Its light comes in lumpy star
+// clouds, and a dark rift of dust runs along it off its middle, wandering, swelling and pinching
+// into gaps, with dark wisps among the clouds. Its edges are ragged and a faint halo lies round it.
+// It's light, so like the aurora's it's added to the sky (see skyAurora), levelling off rather
+// than burning out where it's brightest, and the game's flat tones are kept for its brightest star
+// clouds: a lavender and, where they're brightest, a paler core from the region's lane colour,
+// their borders made ragged by the brush in strokes along the band. Its own faint stars crowd
+// where it's bright. Low down it fades into the glow along the horizon, and toward the top into
+// the gradient, so where the tilt shows the sky past its top (fillSkyOverscan in main.js) it
+// doesn't end in a hard edge. Its light is worked out on a grid, a point every two units each way,
+// and filled in between: the glow is soft enough not to show it, and it takes a quarter of the
+// time. Returns its layer, which the tilt runs on past the sky's sides.
+//
+// milky: from and to, where the band's middle starts, low down, and where it leaves the sky
+// (fractions of the width across and the height down; it runs on a little past both); bow, how
+// far the arc between them bows out (a share of the height), to the right of the way it runs if
+// positive; wide, how wide the band is (half its width, in heights), swell, how much wider it is
+// at the core, and vary, how much its width wanders; core, where along the band the core is
+// (heights from its start), coreLen, how long it is, and bulge, how much brighter; wander, how far
+// the middle wanders (heights); halo, how bright the halo is; f, how big the star clouds are (how
+// many to the height), and base and patch, how bright the band is between them and how much
+// brighter in them; riftAt, how far off the middle the rift runs (band widths, to the right of the
+// way the band runs if positive), rift, how far it wanders from there, riftW, how wide it is at
+// most (a share of the band's width), and dark, how much of the light the dust hides at most;
+// low, how far up the sky the band starts to show and where it's whole (fractions of the height,
+// up from the bottom); top, from what height it fades into the gradient, all the way by the top;
+// glowC, the colour of its light; gain, how fast the light levels off; tone1, the lavender, and
+// pale, how far the core's colour is mixed from the lane colour to white; tones, how bright the
+// band has to be for each flat tone, and mix, how far each covers what's behind it; brush, how far
+// the brush moves the tones' borders; stars, how many of its own stars to 10,000 square units where
+// it's bright, and starK, how bright it has to be for all of them (fewer where it's fainter).
+function skyMilkyWay(g, theme, S, w, h) {
+  const M = S.milky, u = RES, BIG = 1 << 20, salt = 611;
+  // the band's middle: an arc of a circle (centre ox, oy and radius R) from where it starts to
+  // where it leaves the sky, bowed by bow, at least a little (a circle can't be straight)
+  const ax = M.from[0] * w, ay = M.from[1] * h, bx = M.to[0] * w, by = M.to[1] * h;
+  const lc = Math.hypot(bx - ax, by - ay), dx = (bx - ax) / lc, dy = (by - ay) / lc, nx = -dy, ny = dx;
+  const sg = (Math.abs(M.bow) < 0.001 ? 0.001 : M.bow) * h, R = (lc * lc) / 4 / Math.abs(sg) / 2 + Math.abs(sg) / 2, sgn = Math.sign(sg);
+  const ox = (ax + bx) / 2 + nx * (sg - sgn * R), oy = (ay + by) / 2 + ny * (sg - sgn * R);
+  const a0 = Math.atan2(ay - oy, ax - ox), turn = Math.sign(Math.atan2((ax - ox) * (by - oy) - (ay - oy) * (bx - ox), (ax - ox) * (bx - ox) + (ay - oy) * (by - oy)));
+  // how far from the middle the band can reach at most (heights), past which there's nothing to do
+  const far = M.wide * (1 + M.swell) * (1 + M.vary) * 4.2;
+  // how long the arc is, in heights, so the band can stop a little past each end
+  const sEnd = (2 * R * Math.asin(Math.min(1, lc / 2 / R))) / h;
+  // the band's light at a point: tv is how far it is across the band from the circle (heights,
+  // to the right of the way it runs if positive) and su how far along it (heights from its start)
+  const at = (x, y) => {
+    const qx = x - ox, qy = y - oy, rad = Math.hypot(qx, qy);
+    const tv = ((rad - R) * sgn) / h;
+    if (Math.abs(tv) > far) return 0;
+    let ang = Math.atan2(qy, qx) - a0;
+    ang -= TAU * Math.round(ang / TAU);
+    const su = (ang * turn * R) / h;
+    if (su < -0.4 || su > sEnd + 0.4) return 0;
+    // the core, and the band's width and middle there
+    const core = Math.exp(-(((su - M.core) / M.coreLen) ** 2));
+    const wide = M.wide * (1 + M.swell * core) * (1 + M.vary * tnoise(su * 1.6, 2.1, BIG, salt + 7));
+    const c = M.wander * tnoise(su * 1.3, 0.3, BIG, salt);
+    const v = (tv - c) / wide;
+    if (v * v > 16) return 0;
+    // across the band: bright in the middle with a halo round it, its edges made ragged at two
+    // scales, and nothing by four band widths out
+    const e = 0.4 * tnoise(su * 3.2, tv * 3.2, BIG, salt + 10) + 0.2 * tnoise(su * 8, tv * 8, BIG, salt + 11);
+    const vv = v * v * (1 + e);
+    const prof = (Math.exp(-vv * 1.5) + M.halo * Math.exp(-vv * 0.35)) * (1 - sstep(2.5, 4, Math.abs(v)));
+    // the star clouds: lumps at three sizes
+    const F = M.f;
+    const n1 = tnoise(su * F, tv * F * 1.6, BIG, salt + 1) + 0.5 * tnoise(su * F * 2.1, tv * F * 3.2, BIG, salt + 2) + 0.25 * tnoise(su * F * 4.3, tv * F * 6.4, BIG, salt + 3);
+    const clouds = Math.max(0, M.base + M.patch * n1);
+    // the rift: its middle wanders at two scales and its width swells and pinches, going below
+    // nothing in places, which leaves gaps; its edges are ragged at two scales, and it's darker in
+    // some places than in others
+    const r = c + wide * (M.riftAt + M.rift * tnoise(su * 1.4, 1.7, BIG, salt + 4) + 0.3 * tnoise(su * 4.5, 2.9, BIG, salt + 14));
+    const rw = M.riftW * wide * (1.5 * sstep(-0.45, 0.45, tnoise(su * 1.5, 4.2, BIG, salt + 8) + 0.7 * tnoise(su * 5.5, 6.3, BIG, salt + 15)) - 0.2);
+    const rag = 0.6 * tnoise(su * 9, tv * 12, BIG, salt + 5) + 0.3 * tnoise(su * 21, tv * 27, BIG, salt + 12);
+    let dust = rw > 0 ? (1 - sstep(0.75, 1.05, Math.abs(tv - r) / rw + rag)) * (0.72 + 0.28 * sstep(-0.3, 0.3, tnoise(su * 6, tv * 7, BIG, salt + 16))) : 0;
+    // dark wisps among the star clouds, fewer out in the halo
+    const wisp = sstep(0.2, 0.42, tnoise(su * 4.5, tv * 6, BIG, salt + 6) + 0.5 * tnoise(su * 11, tv * 13, BIG, salt + 9) + 0.25 * tnoise(su * 23, tv * 27, BIG, salt + 13));
+    dust = Math.max(dust, wisp * 0.9 * Math.exp(-v * v * 0.8));
+    // fading into the glow low down and into the gradient at the top
+    const a = (h - y) / h, fade = sstep(M.low[0], M.low[1], a) * (1 - sstep(M.top, 1, a));
+    return prof * (1 + M.bulge * core) * clouds * (1 - M.dark * dust) * fade;
+  };
+  // the brush, in strokes along the band
+  const brushAt = (x, y) => {
+    const qx = x - ox, qy = y - oy, tv = ((Math.hypot(qx, qy) - R) * sgn) / h;
+    let ang = Math.atan2(qy, qx) - a0;
+    ang -= TAU * Math.round(ang / TAU);
+    const su = (ang * turn * R) / h;
+    return tnoise(su * 22, tv * 60, BIG, salt + 30) + 0.5 * tnoise(su * 45, tv * 110, BIG, salt + 31);
+  };
+  // the light (LG) and the brush (JG) at the grid's points, every gs pixels each way
+  const gs = 2 * u, gw = Math.ceil(w / gs) + 2, gh = Math.ceil(h / gs) + 2, LG = new Float32Array(gw * gh), JG = new Float32Array(gw * gh);
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+    const o = j * gw + i, L = at(i * gs, j * gs);
+    LG[o] = L;
+    if (L > 0.003) JG[o] = brushAt(i * gs, j * gs);
+  }
+  const [lc2, lg] = canvas(w, h, true);
+  const img = lg.createImageData(w, h), D = img.data, PX = new Uint32Array(D.buffer);
+  const stops = skyStops(theme), [gr, gG, gb] = M.glowC, [t1r, t1g, t1b] = M.tone1, [t2r, t2g, t2b] = mixRgb(hex(theme.lane), WHITE, M.pale);
+  const [T1, T2] = M.tones, [M1, M2] = M.mix, gain = M.gain, brush = M.brush;
+  // each pixel the band covers, its light filled in between the grid's points and added to the
+  // sky's colour there, levelling off; the flat tones over that where it's brightest, their
+  // borders moved by the brush; and the result laid on the layer as a colour over the sky and how
+  // far it covers it (as skyAurora does), so the layer can be drawn over the sky's own gradient
+  for (let y = 0; y < h; y++) {
+    const [kr, kg, kb] = skyAt(stops, y + 0.5, h);
+    const fy = (y + 0.5) / gs, j0 = Math.min(gh - 2, fy | 0), ty = fy - j0;
+    for (let x = 0, p = y * w; x < w; x++, p++) {
+      const fx = (x + 0.5) / gs, i0 = Math.min(gw - 2, fx | 0), tx = fx - i0, o = j0 * gw + i0;
+      const l00 = LG[o], l10 = LG[o + 1], l01 = LG[o + gw], l11 = LG[o + gw + 1];
+      if (l00 < 0.003 && l10 < 0.003 && l01 < 0.003 && l11 < 0.003) continue;
+      const top = l00 + (l10 - l00) * tx, L = top + (l01 + (l11 - l01) * tx - top) * ty;
+      const j00 = JG[o], j10 = JG[o + 1], jt = j00 + (j10 - j00) * tx, J = jt + (JG[o + gw] + (JG[o + gw + 1] - JG[o + gw]) * tx - jt) * ty;
+      const lt = 1 - Math.exp(-gain * L);
+      let r = kr + gr * lt, gg = kg + gG * lt, b = kb + gb * lt;
+      const I = L * (1 + brush * J);
+      if (I > T2) { r += (t2r - r) * M2; gg += (t2g - gg) * M2; b += (t2b - b) * M2; }
+      else if (I > T1) { r += (t1r - r) * M1; gg += (t1g - gg) * M1; b += (t1b - b) * M1; }
+      const dr = Math.min(255, r) - kr, dg = Math.min(255, gg) - kg, db = Math.min(255, b) - kb;
+      let m = dr > dg ? dr : dg;
+      if (db > m) m = db;
+      if (m < 0.5) continue;
+      const al = m < 24 ? m / 24 : 1, ia = 1 / al;
+      const cr = Math.max(0, Math.min(255, kr + dr * ia + 0.5)) | 0, cg = Math.max(0, Math.min(255, kg + dg * ia + 0.5)) | 0;
+      const cb = Math.max(0, Math.min(255, kb + db * ia + 0.5)) | 0;
+      PX[p] = (((al * 255 + 0.5) | 0) << 24) | (cb << 16) | (cg << 8) | cr;
+    }
+  }
+  // the band's own stars, crowded where it's bright: each a white dot spread over the four
+  // pixels it touches, and laid over what's there
+  const rr = rng(77), n = Math.round((M.stars * (w / u) * (h / u)) / 10000);
+  const put = (p, k) => {
+    if (k <= 0) return;
+    const q = p * 4, ab = D[q + 3] / 255, as = Math.min(1, k), ao = as + ab * (1 - as);
+    for (let c = 0; c < 3; c++) D[q + c] = (255 * as + D[q + c] * ab * (1 - as)) / ao;
+    D[q + 3] = ao * 255;
+  };
+  for (let i = 0; i < n; i++) {
+    const x = rr() * w, y = rr() * h, fx = x / gs, fy = y / gs, i0 = Math.min(gw - 2, fx | 0), j0 = Math.min(gh - 2, fy | 0), o = j0 * gw + i0;
+    const L = Math.max(LG[o], LG[o + 1], LG[o + gw], LG[o + gw + 1]);
+    const keep = rr(), al = 0.35 + 0.65 * rr(), big = rr() < 0.06;
+    if (keep > Math.min(1, L * M.starK)) continue;
+    const mass = al * Math.PI * (u * (big ? 0.8 : 0.45)) ** 2, px = x - 0.5, py = y - 0.5, xi = Math.floor(px), yi = Math.floor(py), sx = px - xi, sy = py - yi;
+    if (xi < 0 || yi < 0 || xi + 1 >= w || yi + 1 >= h) continue;
+    put(yi * w + xi, mass * (1 - sx) * (1 - sy));
+    put(yi * w + xi + 1, mass * sx * (1 - sy));
+    put((yi + 1) * w + xi, mass * (1 - sx) * sy);
+    put((yi + 1) * w + xi + 1, mass * sx * sy);
+  }
+  lg.putImageData(img, 0, 0);
+  g.drawImage(lc2, 0, 0);
+  return lc2;
+}
+
+// Meteors, the Perseids of a summer night: thin streaks of light, each pointing back to the radiant
+// they all seem to fly from. Each is white and brightest at its head and fades along its tail
+// through a pale tint of the region's lane colour, in a fainter, wider glow. Their light is added
+// to the sky.
+//
+// meteors: from, the radiant (fractions of the width across and the height down, off the sky if
+// need be); pale, how far the tails' tint is mixed from the lane colour to white; list, the
+// meteors ([where the head is, as fractions of the width across and the height down; how long
+// the meteor is, in heights; how bright]).
+function skyMeteors(g, theme, S, w, h) {
+  const u = RES, T = S.meteors, pale = mixRgb(hex(theme.lane), WHITE, T.pale);
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  for (const [fx, fy, len, k] of T.list) {
+    const x = fx * w, y = fy * h, ax = T.from[0] * w - x, ay = T.from[1] * h - y, d = Math.hypot(ax, ay);
+    const dx = ax / d, dy = ay / d, tx = x + dx * len * h, ty = y + dy * len * h;
+    // the glow and then the streak: each a sliver from the head, its half-width hw there, to a
+    // point at the tail
+    for (const [hw, al] of [[2.4 * u, 0.22], [0.7 * u, 1]]) {
+      const gr = g.createLinearGradient(x, y, tx, ty);
+      gr.addColorStop(0, rgbaCss(WHITE, al * k));
+      gr.addColorStop(0.15, rgbaCss(pale, 0.8 * al * k));
+      gr.addColorStop(1, rgbaCss(pale, 0));
+      g.fillStyle = gr;
+      g.beginPath();
+      g.moveTo(x - dy * hw, y + dx * hw);
+      g.lineTo(tx, ty);
+      g.lineTo(x + dy * hw, y - dx * hw);
+      g.closePath();
+      g.fill();
+    }
+    // the head
+    const hg = g.createRadialGradient(x, y, 0, x, y, 3 * u);
+    hg.addColorStop(0, rgbaCss(WHITE, 0.7 * k));
+    hg.addColorStop(1, rgbaCss(WHITE, 0));
+    g.fillStyle = hg;
+    g.fillRect(x - 3 * u, y - 3 * u, 6 * u, 6 * u);
+  }
+  g.restore();
 }
 
 function hexA(h, a) {
