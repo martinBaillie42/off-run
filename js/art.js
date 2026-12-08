@@ -90,7 +90,7 @@ export const THEMES = [
     far: { style: 'mountains', color: '#0d0221', edge: '#2de2e6' }, near: null,
     grass: ['#0d0221', '#0d0221'], grid: '#ff2bd6', road: ['#26104a', '#211042'], verge: ['#1d0d3a', '#1a0b35'], paved: true, lane: '#2de2e6',
     objects: [['pylon', 4], ['lamp', 1]], density: 0.35, fog: '#2a0640' },
-  { name: 'GOLDEN PLAINS', sky: ['#2f80d1', '#8cc4f0', '#fff1c9'], sun: { c1: '#ffffff', c2: '#fff4c0', r: 0.1 },
+  { name: 'GOLDEN PLAINS', sky: ['#2f80d1', '#8cc4f0', '#fff1c9'], sun: { c1: '#ffffff', c2: '#fff4c0', r: 0.1 }, skyStyle: 'plains',
     far: { style: 'hills', color: '#8fae6a', cover: 0.6 }, near: { style: 'hills', color: '#c9a64a', cover: 0.1, crowns: ['#5f9440'] },
     grass: ['#e2be55', '#d8b24a'], road: ['#62626a', '#5b5b63'], verge: ['#b39a62', '#ab935c'], lane: '#ffffff',
     objects: [['wheat', 5], ['tree:#5a9e3a', 1], ['windmill', 0.6]], density: 0.55 },
@@ -8348,6 +8348,21 @@ const SKIES = {
       },
     },
   },
+  plains: {
+    grad: [[0, 'zenith'], [0.24, 's0'], [0.5, 's1'], [0.7, 'azure'], [0.86, 'straw'], [1, 's2']],
+    sun: { x: 0.17, y: 0.19, r: 0.06, rw: 0.045 },
+    disc: 0.2, bloom: 6, glare: 1,
+    glow: { k: 0.75, rx: 0.85, ry: 0.7 },
+    wisps: {
+      seed: 8, near: 0.12, vp: -3.9, from: 0.22, top: 1, dir: -1,
+      bands: [3, 0.3, 0.95], bw: [0.08, 0.16], lane: [0.05, 0.12], fill: 0.85, jit: 0.02,
+      long: [0.6, 2], gap: [0.05, 0.6], wide: [0.025, 0.05], turn: 0.06, bend: 0.06,
+      hooks: 0.35, curl: [0.6, 1.2], head: [2.5, 3], dry: [0.75, 0.15, 0.25],
+      fibres: [1.8, 0.35, 1.8], tones: [0.14, 0.34, 0.6], alpha: [0.38, 0.72], hole: [1, 4],
+      haze: [0.22, 0.42, 0.55],
+      trail: { at: [0.85, 0.5], to: [-0.56, 0.05], wide: [0.004, 0.03], twin: [0.6, 0.12], puffs: [0.07, 0.45, 0.75], gap: 0.012, k: 1.15, glint: 1.2 },
+    },
+  },
 };
 
 // A city's light on the sky and the clouds: sodium's orange, the white of LEDs and the region's
@@ -8395,6 +8410,9 @@ function skyNamed(theme) {
     dawn: mixRgb(s0, [120, 70, 150], 0.3), rim: mixRgb(s2, [255, 196, 170], 0.5), beam: mixRgb(s2, [255, 210, 150], 0.7),
     peach: mixRgb(c2, [255, 196, 170], 0.6), salmon: mixRgb(s1, [255, 130, 120], 0.45), blossom: mixRgb(s1, s0, 0.5),
     murasaki: mixRgb(theme.far ? hex(theme.far.color) : s1, [150, 80, 160], 0.3),
+    // the plains': the sky's blue paling toward the horizon, and the yellowish haze along it, where
+    // the light from the cirrus low down crosses the most air
+    azure: mixRgb(s1, WHITE, 0.3), straw: mixRgb(s2, [255, 214, 140], 0.3),
   };
 }
 
@@ -8484,6 +8502,7 @@ function paintSky(theme, w, h) {
   if (S.heaps) c.clouds = skyHeaps(g, theme, S, w, h, sun);
   if (S.lens) c.clouds = skyLens(g, theme, S, w, h, sun);
   if (S.ash) c.clouds = skyAsh(g, theme, S, w, h);
+  if (S.wisps) c.clouds = skyWisps(g, theme, S, w, h, sun);
   return c;
 }
 
@@ -10542,6 +10561,213 @@ function skyAurora(g, theme, S, w, h) {
   g.drawImage(lc, 0, 0);
   const veil = (x, y) => sstep(14, 80, seen[Math.min(h - 1, Math.max(0, y | 0)) * w + Math.min(w - 1, Math.max(0, x | 0))]);
   return { layer: lc, veil };
+}
+
+// Cirrus, the plains' wisps: white, delicate streaks high in a clear summer sky, sujigumo ("streak
+// clouds"), which look as if swept across it with a brush. They lie on a plane seen in perspective,
+// like the deck's, drawn out along the upper wind, so their bands seem to meet at a point on the
+// horizon. A contrail crosses them, the plane a glint at its head.
+function skyWisps(g, theme, S, w, h, sun) {
+  const F = S.wisps, r = rng(F.seed), u = RES, BIG = 1 << 20, salt = 523, NT = 96;
+  const A0 = F.near ?? DECK_NEAR, cx = w / 2, { x: sx, y: sy, r: sr } = sun, sd = F.dir;
+  const lerp = (a, b, t) => a + (b - a) * t, pick = (A) => lerp(A[0], A[1], r());
+  const y1 = Math.min(h, Math.ceil(h * (1 - F.from + 0.03)));
+  if (y1 <= 0) return;
+  // the upper wind's direction on the plane, from where the bands meet on the horizon, vp sky
+  // heights from its middle (so a wider screen shows more of the same sky, not another one)
+  const ws = F.vp / Math.hypot(1, F.vp), wc = 1 / Math.hypot(1, F.vp);
+  // the part of the plane that shows, a little past the sky's sides and top
+  const Zt = 0.9 / (1 + A0), Zb = 1 / (F.from + A0), k = (0.56 * w) / h;
+  // where a lane (a line along the wind, C across it) crosses that part
+  const span = (C) => {
+    let lo = -Infinity, hi = Infinity;
+    for (const [al, be] of [[wc, -C * ws - Zt], [-wc, Zb + C * ws], [k * wc - ws, -C * (k * ws + wc)], [k * wc + ws, C * (wc - k * ws)]]) {
+      if (Math.abs(al) < 1e-9) { if (be < 0) return null; continue; }
+      if (al > 0) lo = Math.max(lo, -be / al);
+      else hi = Math.min(hi, -be / al);
+    }
+    return lo < hi ? [lo, hi] : null;
+  };
+  // A wisp is painted as a flat brush sweeps it: loaded where it touches down, at its head (t 0),
+  // spreading a little and running dry toward the end of its sweep (t 1), where the streaks its
+  // bristles leave come apart. Some heads are hooked (uncinus), curled to one side and straightening
+  // behind. Each wisp has its own frame on the plane (L' along it, C' across it), turned a little
+  // from the wind's, and tables along it: its middle line's offset, its half-width, how dense it is,
+  // and how much of that is laid evenly rather than in the streaks.
+  const wisps = [], [hd, hs] = F.head, [dr0, dr1, dr2] = F.dry;
+  const add = (q, Ls, C, len, band) => {
+    const pq = (A) => lerp(A[0], A[1], q()), hook = q() < F.hooks, a = Math.atan2(ws, wc) + (2 * q() - 1) * F.turn, s = Math.sin(a), c = Math.cos(a);
+    const Lh = sd < 0 ? Ls + len : Ls, X = Lh * ws + C * wc, Z = Lh * wc - C * ws;
+    const W = pq(F.wide), n = q() * 512;
+    // the head comes to a blunt point, reaching ahead of t 0
+    const P = { s, c, L0: X * s + Z * c, C0: X * c - Z * s, len, W, n, k: lerp(0.75, 1, band) * pq([0.85, 1.1]), t0: -(hd * W) / len };
+    // a hook curls up, away from the horizon (toward the near side of the plane), more often than down
+    const curl = hook ? (q() < 0.8 ? 1 : -1) * Math.sign(s) * pq(F.curl) * W : 0, bend = (2 * q() - 1) * F.bend * len;
+    P.cc = new Float32Array(NT + 1);
+    P.wd = new Float32Array(NT + 1);
+    P.da = new Float32Array(NT + 1);
+    P.ev = new Float32Array(NT + 1);
+    let lo = 0, hi = 0;
+    for (let i = 0; i <= NT; i++) {
+      const t = P.t0 + ((1 - P.t0) * i) / NT, tt = Math.max(0, t), hk = Math.exp((-tt * len) / (hs * W));
+      const cap = t < 0 ? Math.pow(sstep(P.t0, 0, t), 0.6) : 1;
+      const off = curl * hk + bend * tt * tt + 0.35 * W * tnoise(t * len * 4 + n, 0.5, BIG, salt + 1);
+      P.cc[i] = off;
+      P.wd[i] = W * cap * (0.75 + 0.5 * sstep(0, 0.6, tt)) * (1 - 0.6 * sstep(0.75, 1, tt)) * (1 + 0.2 * tnoise(t * len * 5 + n, 1.5, BIG, salt + 2));
+      P.da[i] = (1 - (1 - dr2) * sstep(0.3, 1, tt)) * (1 + (hook ? 0.4 * hk : 0)) * (0.75 + 0.5 * sstep(-0.3, 0.3, tnoise(t * len * 3 + n, 2.5, BIG, salt + 3)));
+      P.ev[i] = lerp(dr0, dr1, tt);
+      lo = Math.min(lo, off - P.wd[i]);
+      hi = Math.max(hi, off + P.wd[i]);
+    }
+    P.ca = P.C0 + lo - 0.6 * W;
+    P.cb = P.C0 + hi + 0.6 * W;
+    wisps.push(P);
+  };
+  // The lanes come in bands, with clear sky between: each band's middle is placed by its height
+  // above the middle of the horizon, spread between the bottom and top of the wisps, and its lanes
+  // are fuller toward its middle. Each band, lane and wisp has random numbers of its own, and the
+  // wisps are laid along a lane from a fixed point on it, so the sky stays the same whatever shows.
+  const [nb, b0, b1] = F.bands, seed = () => (r() * 2 ** 32) >>> 0;
+  const bands = Array.from({ length: nb }, (_, i) => {
+    const ab = lerp(b0, b1, (i + 0.25 + 0.5 * r()) / nb);
+    return [-ws / (ab + A0), pick(F.bw) / (ab + A0), seed()];
+  });
+  for (const [Cb, bw, sb] of bands) {
+    const rb = rng(sb);
+    for (let C = Cb - bw + rb() * F.lane[0]; C < Cb + bw; C += lerp(F.lane[0], F.lane[1], rb())) {
+      const rl = rng((rb() * 2 ** 32) >>> 0), R = span(C), band = 1 - ((C - Cb) / bw) ** 2;
+      if (!R) continue;
+      for (let L = -12; L < R[1]; ) {
+        const len = lerp(F.long[0], F.long[1], rl()), on = rl() < band * F.fill, jit = (2 * rl() - 1) * F.jit, sw = (rl() * 2 ** 32) >>> 0;
+        if (on && L + len > R[0] - 0.5) add(rng(sw), L, C + jit, len, band);
+        L += len * (1 + lerp(F.gap[0], F.gap[1], rl()));
+      }
+    }
+  }
+  // The contrail, hikōki-gumo: a plane far off, cruising at the cirrus' height, and its trail, a
+  // straight line on the plane from it (t 0) back to where the trail has gone (t 1). The trail shows
+  // a little way behind the plane, at first as two, from its engines, which merge. As it ages it
+  // spreads and frays into fibres, the vortices it's wound into pinch it into puffs (the Crow
+  // instability) and it breaks up and fades.
+  const T = F.trail;
+  if (T) {
+    const onPlane = ([fx, fy]) => { const Z = 1 / (1 - fy + A0); return [fx * Z, Z]; };
+    const [Xp, Zp] = onPlane(T.at), [Xe, Ze] = onPlane(T.to), len = Math.hypot(Xe - Xp, Ze - Zp);
+    const a = Math.atan2(Xe - Xp, Ze - Zp) + (sd < 0 ? Math.PI : 0), s = Math.sin(a), c = Math.cos(a), nt = 4 * NT, [W0, W1] = T.wide;
+    const P = { s, c, L0: Xp * s + Zp * c, C0: Xp * c - Zp * s, len, W: W1, n: r() * 512, k: T.k, t0: 0, nt, soft: true };
+    for (const key of ['cc', 'wd', 'da', 'ev', 'tw']) P[key] = new Float32Array(nt + 1);
+    let lo = 0, hi = 0;
+    for (let i = 0; i <= nt; i++) {
+      // the puffs, unevenly spaced and sized, swell out of it and then the threads between them break
+      const t = i / nt, ph = (t * len) / T.puffs[0], pv = ph + 1.2 * tnoise(ph * 0.35 + P.n, 0.5, BIG, salt + 9), m = Math.pow(0.5 + 0.5 * Math.cos(TAU * pv), 1.5);
+      const sz = 0.7 + 0.6 * sstep(-0.35, 0.35, tnoise(ph * 0.5 + P.n, 1.5, BIG, salt + 11)), crow = sstep(T.puffs[1], 1, t), brk = sstep(T.puffs[2], 1, t);
+      const wd = (W0 + (W1 - W0) * Math.pow(t, 0.8)) * (1 + crow * (0.9 * m * sz - 0.25)), off = 0.4 * wd * t * tnoise(t * len * 3 + P.n, 0.5, BIG, salt + 10);
+      P.cc[i] = off;
+      P.wd[i] = wd;
+      P.da[i] = sstep(0, T.gap, t) * (1 - 0.4 * t) * (1 - sstep(0.85, 1, t)) * (1 - 0.5 * (crow + brk) * (1 - m));
+      P.ev[i] = lerp(1, 0.4, sstep(0.25, 0.85, t));
+      P.tw[i] = T.twin[0] * (1 - sstep(0, T.twin[1], t));
+      lo = Math.min(lo, off - wd);
+      hi = Math.max(hi, off + wd);
+    }
+    const mg = (3 * u * Math.max(Zp, Ze) ** 2) / h;
+    P.ca = P.C0 + lo - mg;
+    P.cb = P.C0 + hi + mg;
+    wisps.push(P);
+  }
+  // the density, summed where wisps cross
+  const den = new Float32Array(w * y1), [fq, fl, fr] = F.fibres, hk = 1 / (sr * F.hole[1]);
+  for (const P of wisps) {
+    const { s, c, L0, len, W } = P, La = Math.min(L0 + sd * P.t0 * len, L0 + sd * len), Lb = Math.max(L0 + sd * P.t0 * len, L0 + sd * len);
+    let za = Infinity, zb = -Infinity;
+    for (const L of [La, Lb]) for (const C of [P.ca, P.cb]) { const Z = L * c - C * s; za = Math.min(za, Z); zb = Math.max(zb, Z); }
+    if (zb <= 0.05) continue;
+    za = Math.max(za, 0.05);
+    const yA = Math.max(0, Math.floor(h * (1 + A0) - h / za) - 1), yB = Math.min(y1 - 1, Math.ceil(h * (1 + A0) - h / zb) + 1);
+    for (let y = yA; y <= yB; y++) {
+      const a = (h - y - 0.5) / h, pp = a + A0;
+      if (pp <= 0.02) continue;
+      const Z = 1 / pp, hp = h * pp, fade = sstep(F.from, F.from + 0.08, a) * (1 - sstep(F.top - 0.1, F.top, a));
+      if (fade <= 0) continue;
+      let X0 = (P.ca + Z * s) / c, X1 = (P.cb + Z * s) / c;
+      if (c < 0) [X0, X1] = [X1, X0];
+      if (Math.abs(s) > 1e-6) {
+        const xa = (La - Z * c) / s, xb = (Lb - Z * c) / s;
+        X0 = Math.max(X0, Math.min(xa, xb));
+        X1 = Math.min(X1, Math.max(xa, xb));
+      }
+      if (X0 >= X1) continue;
+      const i0 = Math.max(0, Math.floor(cx + X0 * hp)), i1 = Math.min(w - 1, Math.ceil(cx + X1 * hp));
+      // the streaks show where they're more than a few pixels apart across the wisp
+      const Xm = (X0 + X1) / 2, pc = h / (Z * Z * Math.hypot(s - (Xm * c) / Z, c / Z)), fk = sstep(2.5 * u, 5 * u, (W * pc) / fq), hy = (y - sy) * hk;
+      // nothing is drawn thinner than about a pixel across: thinner, it's drawn fainter instead
+      const mw = (0.9 * u) / pc, nt = P.nt || NT;
+      for (let x = i0; x <= i1; x++) {
+        const X = (x + 0.5 - cx) / hp, Lp = X * s + Z * c, Cp = X * c - Z * s, t = (sd * (Lp - L0)) / len;
+        if (t < P.t0 || t > 1) continue;
+        const fi = ((t - P.t0) / (1 - P.t0)) * nt, j = Math.min(nt - 1, fi | 0), ft = fi - j;
+        const cc = P.cc[j] + (P.cc[j + 1] - P.cc[j]) * ft, wt = P.wd[j] + (P.wd[j + 1] - P.wd[j]) * ft, wd = Math.max(wt, mw);
+        let q = (Cp - P.C0 - cc) / wd;
+        // the contrail's two trails, side by side until they merge
+        if (P.tw) {
+          const ts = P.tw[j] + (P.tw[j + 1] - P.tw[j]) * ft;
+          if (ts > 0) q = (Math.abs(q) - ts) / (1 - ts);
+        }
+        // flat across, as a flat brush lays it (the contrail rounded)
+        const q2 = q * q, env = q2 < 1 ? (P.da[j] + (P.da[j + 1] - P.da[j]) * ft) * (P.soft ? 1 - q2 : 1 - q2 * q2) * (wt / wd) : 0;
+        if (env <= 0.02) continue;
+        let rd = Math.max(0, 1 - Math.abs(tnoise(q * fq + P.n, (t * len) / fl, BIG, salt + 7)) * fr);
+        rd = 0.35 + (rd - 0.35) * fk;
+        const ev = P.ev[j] + (P.ev[j + 1] - P.ev[j]) * ft, hx = (x + 0.5 - sx) * hk;
+        den[y * w + x] += P.k * env * (ev + (1 - ev) * rd) * fade * (1 - F.hole[0] * Math.exp(-(hx * hx + hy * hy)));
+      }
+    }
+  }
+  // Painted as flat tones laid over the sky: a thin veil, a half-tone and the lit tone, each less
+  // see-through, white (cirrus has no grey parts), warmed near the sun and yellowish low down.
+  const [T0, T1, T2] = F.tones, [A1, A2] = F.alpha, named = skyNamed(theme);
+  const c1 = hex(theme.sun.c1), c2 = hex(theme.sun.c2), white = mixRgb(c1, WHITE, 0.5), warm = mixRgb(WHITE, c2, 0.3);
+  const gold = mixRgb(named.straw, [255, 226, 170], 0.5);
+  const [lc, lg] = canvas(w, y1, true);
+  const img = lg.createImageData(w, y1), PD = img.data;
+  for (let y = 0; y < y1; y++) {
+    const a = (h - y - 0.5) / h, low = 1 - sstep(F.haze[0], F.haze[1], a), keep = 1 - F.haze[2] * low, dy = y - sy;
+    for (let x = 0, p = y * w; x < w; x++, p++) {
+      const d = den[p];
+      if (d < T0 * 0.5) continue;
+      const gx = (den[x < w - 1 ? p + 1 : p] - den[x > 0 ? p - 1 : p]) * 0.5, gy = (den[y < y1 - 1 ? p + w : p] - den[y > 0 ? p - w : p]) * 0.5;
+      const gl = Math.sqrt(gx * gx + gy * gy) + 1e-4;
+      const c0 = Math.max(0, Math.min(1, 0.5 + (d - T0) / gl)), cb = Math.max(0, Math.min(1, 0.5 + (d - T1) / gl)), ct = Math.max(0, Math.min(1, 0.5 + (d - T2) / gl));
+      const al = (A1 * c0 + (A2 - A1) * cb + (1 - A2) * ct) * keep;
+      if (al <= 0.004) continue;
+      const dx = x - sx, ds = Math.sqrt(dx * dx + dy * dy), nr = 1 - sstep(2 * sr, 9 * sr, ds);
+      let R = white[0] + (warm[0] - white[0]) * nr, G = white[1] + (warm[1] - white[1]) * nr, B = white[2] + (warm[2] - white[2]) * nr;
+      const lw = low * 0.7;
+      R += (gold[0] - R) * lw;
+      G += (gold[1] - G) * lw;
+      B += (gold[2] - B) * lw;
+      const o = p * 4;
+      PD[o] = R;
+      PD[o + 1] = G;
+      PD[o + 2] = B;
+      PD[o + 3] = al * 255;
+    }
+  }
+  lg.putImageData(img, 0, 0);
+  // the plane: a speck of sunlight on its fuselage, in a little glow
+  if (T) {
+    const px = cx + T.at[0] * h, py = T.at[1] * h, gr = T.glint * u, gl = lg.createRadialGradient(px, py, 0, px, py, 3 * gr);
+    gl.addColorStop(0, 'rgba(255,255,255,0.7)');
+    gl.addColorStop(1, 'rgba(255,255,255,0)');
+    lg.fillStyle = gl;
+    lg.fillRect(px - 3 * gr, py - 3 * gr, 6 * gr, 6 * gr);
+    lg.fillStyle = '#ffffff';
+    lg.beginPath();
+    lg.ellipse(px, py, 1.1 * gr, 0.6 * gr, 0, 0, TAU);
+    lg.fill();
+  }
+  g.drawImage(lc, 0, 0);
+  return lc;
 }
 
 function hexA(h, a) {
