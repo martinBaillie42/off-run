@@ -657,6 +657,41 @@ The sources used for the [target look](style-references.md), in the order they w
   - their magnitudes differ by a tenth or two from source to source: Dubhe 1.79 (Wikipedia) or 2.0 (the table), Alioth 1.76 (NOIRLab), Megrez about 3.3, Alkaid 1.85 to 1.9
 
   The pages themselves haven't been read. The basis for the places and magnitudes in `DIPPER` (`js/art.js`), which agree with the table's places to a hundredth of a degree. Where the Big Dipper stands on the sky and how far it's turned are our own choices, for the composition.
+- [Wikipedia: Great Rift (astronomy)](https://en.wikipedia.org/wiki/Great_Rift_(astronomy)), [EarthSky: The Great Rift in the Milky Way](https://earthsky.org/clusters-nebulae-galaxies/the-great-rift-in-the-milky-way/) and [Sky & Telescope: A trip down the Great Rift](https://skyandtelescope.org/stargazing-and-observing/a-trip-down-the-great-rift/). From a search summary only, which doesn't make clear which page each point came from:
+  - the Great Rift is dust that splits the summer Milky Way from Cygnus, nearly overhead in summer, to Sagittarius. In Cygnus it's called the Cygnus Rift, or the Northern Coalsack
+  - it's a series of vast overlapping dust clouds between the solar system and the Sagittarius Arm, its width varying along its length, and it hides the galaxy's nucleus
+  - bright star clouds lie along it, the Cygnus Star Cloud among them
+  - August, with the moon out of the evening sky, is a good time to see it, away from towns' lights
+
+  The pages themselves haven't been read. The basis for the midnight's dark rift running along the Milky Way, wandering, swelling and pinching into gaps, and for the band's star clouds. Its core low down to the left of the sun, and its arc up and out past the sky's side, are our own choices, for the composition.
+- [Wikipedia: Tanabata](https://en.wikipedia.org/wiki/Tanabata), [Space.com: Far Eastern star legends](https://www.space.com/far-eastern-star-legends) and [nippon.com on Tanabata](https://www.nippon.com/en/articles/-/19530). From a search summary only, which doesn't make clear which page each point came from:
+  - Tanabata celebrates the meeting of Orihime and Hikoboshi, the stars Vega and Altair. In Japanese the Milky Way is Amanogawa, the heavenly river
+  - it comes from China's Qixi festival
+  - the lovers were parted across the Amanogawa and may meet once a year, on the seventh day of the seventh month. In Japan it's usually held on 7 July, and some sources give August for regional festivals
+
+  The pages themselves haven't been read. The basis for the midnight's Milky Way as Amanogawa over a summer night. Leaving out Vega and Altair is our own choice: they're too far apart on the sky to fit in view with the band.
+- [NASA: Perseids](https://science.nasa.gov/solar-system/meteors-meteorites/perseids/), [NASA Watch the Skies: Perseids peak August 11-13 (2019)](https://www.nasa.gov/blogs/watch-the-skies/2019/08/01/perseids-peak-august-11-13), [EarthSky: Everything you need to know, the Perseid meteor shower](https://earthsky.org/astronomy-essentials/everything-you-need-to-know-perseid-meteor-shower/) and [Astronomy: Catch the Perseids' peak this week](https://www.astronomy.com/science/catch-the-perseids-peak-this-week/). From a search summary only, which doesn't make clear which page each point came from:
+  - the Perseids peak in mid-August, on the nights of 12 and 13 August
+  - traced back, the meteors all seem to come from a radiant in Perseus, near the Double Cluster
+  - the radiant rises in the late evening and is highest near dawn, so after midnight, and above all before dawn, is the best time to watch
+  - how many fall differs from source to source: about 25 an hour under dark skies in NASA's summary, 50 to 100 an hour in ideal conditions in an older NASA article
+
+  The pages themselves haven't been read. The basis for the midnight's meteors, each pointing back to one radiant, on a summer night after midnight. That there are two, the radiant's place past the sky's top right corner, and their white heads and pale cyan tails are our own choices.
+- How digital painters paint the Milky Way and a starry sky: [Clip Studio Tips: [Easy] How to make a starry sky that anyone can draw in 10 minutes](https://tips.clip-studio.com/en-us/articles/8168), [Clip Studio Tips: How to draw night sky and nebula](https://tips.clip-studio.com/en-us/articles/2420), and three brush sets on Clip Studio Assets: [a Milky Way brush](https://assets.clip-studio.com/en-us/detail?id=1715798), [a starry sky set](https://assets.clip-studio.com/en-us/detail?id=1963556) and [a galaxy set](https://assets.clip-studio.com/en-us/detail?id=2177708) (Japanese). From two search summaries only, in Japanese:
+  - the stars are sprayed on with an airbrush's spray, the particles' size varied, and the far stars' colours varied from white to off-white and cream. A sparkle brush adds twinkles
+  - the glow of the Milky Way and of nebulae: a layer set to add (glow), with colours brighter than the sky around airbrushed onto it
+  - stars on several layers, each with its own blending mode, give depth
+  - a Milky Way brush is coloured by locking its layer's transparent pixels or with a clipping mask, and a galaxy set's last step adds a glow
+  - neither summary found how Makoto Shinkai's films paint their starry skies or the Milky Way
+
+  The pages themselves haven't been read. The basis for painting the midnight's Milky Way as light added to the sky, its faint stars sprayed on. Keeping the game's flat tones for its brightest star clouds is our own choice, to tie it to the game's look, as with the aurora.
+- [daisyUI trends: Synthwave / outrun](https://trends.daisyui.com/trend/synthwave-outrun/), [a synthwave design example page](https://chrislemke.github.io/website_designs/examples/Synthwave.html) and [media.io: Retro 80s colour palettes](https://www.media.io/color-palette/retro-80s-color-palette.html). Weak: from a search summary only, which drew on design guides and palette pages and doesn't make clear which point came from which:
+  - the synthwave look is neon colours, a glowing sun and a perspective grid, with an orange-to-pink-to-purple horizon, or a magenta-to-purple sky, over a dark base
+  - cyan is used for line work, such as gridlines and outlines
+  - palettes differ from page to page. One, "Miami Sunset", includes #2de2e6, Midnight Grid's lane colour
+  - none of the pages said anything about stars
+
+  With the outrun entry above, the basis for the midnight's gradient from a violet-black through purple to hot pink, and for tinting the stars and the Milky Way's pale core from the region's cyan.
 
 - WMO International Cloud Atlas: [Cirrus](https://cloudatlas.wmo.int/en/cirrus-ci.html), [explanatory remarks on cirrus](https://cloudatlas.wmo.int/en/explanatory-remarks-and-special-clouds-cirrus.html), [the species of cirrus](https://cloudatlas.wmo.int/en/species-cirrus-ci.html), [Cirrus uncinus](https://cloudatlas.wmo.int/en/species-cirrus-uncinus-ci-unc.html), [Cirrus radiatus](https://cloudatlas.wmo.int/en/varieties-cirrus-radiatus-ci-ra.html) and [aircraft condensation trails](https://cloudatlas.wmo.int/en/aircraft-condensation-trails.html). These pages have been read, but not the photographs on them:
   - cirrus are detached clouds in the form of white, delicate filaments, or white or mostly white patches or narrow bands, with a fibrous (hair-like) look, or a silky sheen, or both (the definition)
