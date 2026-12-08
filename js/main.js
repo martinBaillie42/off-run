@@ -2586,6 +2586,8 @@ function routeState() {
 // The full route map (pause, results and title screens): the pyramid of stages, each one a little
 // plate painted with its region's sky and ground and named, joined by the roads between them.
 // Your route so far is lit, the stage you're on is marked, and stages you can no longer reach fade.
+// It reads the way you drive: stage 1 at the bottom, the goal at the top. A fork's left road carries
+// straight on, so it runs straight up the map; the right road is the one that bends away.
 function renderRouteMap(el) {
   const { path, cur, chosen, done, reach } = routeState();
   const nodeState = (r, c) => (r === cur.row && c === cur.col ? 'cur' : done(r, c) ? 'done' : reach(r, c) ? (r === cur.row + 1 ? 'next' : 'reach') : 'off');
@@ -2593,13 +2595,15 @@ function renderRouteMap(el) {
   let lines = '';
   let nodes = '';
   let labels = '';
+  const mx = (r, c) => c - (rows - 1) / 2; // left branch keeps its column: straight on
+  const my = (r) => rows - 1 - r; // stage 1 at the bottom
   PYRAMID.forEach((row, r) => {
-    labels += `<div class="map-lbl">${r + 1}</div>`;
+    labels = `<div class="map-lbl">${r + 1}</div>` + labels;
     row.forEach((theme, c) => {
       const T = THEMES[theme];
       const st = nodeState(r, c);
-      const x = c - r / 2;
-      nodes += `<div class="map-node ${st}" style="left:calc(50% + ${x} * var(--cw));top:calc(${r} * var(--rh));--s0:${T.sky[0]};--s1:${T.sky[1]};--s2:${T.sky[2]};--g:${T.grass[0]}"><span>${T.name}</span></div>`;
+      const x = mx(r, c);
+      nodes += `<div class="map-node ${st}" style="left:calc(50% + ${x} * var(--cw));top:calc(${my(r)} * var(--rh));--s0:${T.sky[0]};--s1:${T.sky[1]};--s2:${T.sky[2]};--g:${T.grass[0]}"><span>${T.name}</span></div>`;
       if (r < rows - 1) {
         for (const d of [0, 1]) {
           const r2 = r + 1, c2 = c + d;
@@ -2610,7 +2614,7 @@ function renderRouteMap(el) {
           else if (st === 'cur' && (to === 'next')) k = 'next';
           else if ((st === 'reach' || st === 'next' || (st === 'cur' && chosen)) && (to === 'reach' || to === 'next')) k = 'reach';
           if (st === 'next' && chosen && to === 'reach') k = 'reach';
-          lines += `<line class="${k}" x1="${x}" y1="${r + 0.5}" x2="${c2 - r2 / 2}" y2="${r2 + 0.5}"/>`;
+          lines += `<line class="${k}" x1="${x}" y1="${my(r) + 0.5}" x2="${mx(r2, c2)}" y2="${my(r2) + 0.5}"/>`;
         }
       }
     });
