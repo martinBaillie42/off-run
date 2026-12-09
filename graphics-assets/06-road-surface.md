@@ -5,7 +5,7 @@
 Styled after the CG roads of the MF Ghost anime (see [Style references](style-references.md)): Japanese road markings and roadside details, finished to match the player car (flat tones, a hard sky reflection on the far asphalt, ink edges, rim light on concrete and steel, blue-grey shade).
 
 - [x] Asphalt laid in slabs of uneven tone per region, a shade deeper by day (`theme.road`), with a hard sky reflection in the distance (`theme.sheen`; stronger at night and in the rain)
-- [x] Asphalt wear: oil down each lane, patched repairs, sealed cracks, grain streaks
+- [x] Asphalt wear: oil down each lane, patched repairs sealed along their sides, grain streaks. Nothing crosses the road: close up at speed, a thin dark mark across it flickers like a glitch (sealed cracks and seams across the patch ends were taken out for that)
 - [x] Tyre marks through the bends
 - [x] Lane dividers: long dashes, smeared by motion blur at speed (`theme.lane`)
 - [x] Centre line, 2-lane roads: white dashes on the straights, solid orange (no passing) through the bends
