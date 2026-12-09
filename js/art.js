@@ -1,7 +1,7 @@
 // Procedural art for Off-Run: themes, roadside sprites, cars and parallax layers.
 // Everything is drawn with canvas primitives at load time, so the game ships no image assets.
 
-import { fxTheme, fxSprite, fxSky, RES } from './style.js?v=__BUILD__';
+import { fxTheme, fxSky, RES } from './style.js?v=__BUILD__';
 
 const TAU = Math.PI * 2;
 
@@ -164,7 +164,6 @@ export function getSprite(key, side = 1) {
   let s = drawn.get(dk);
   if (!s) {
     s = drawKey(key, side < 0 ? -1 : 1);
-    if (!s.mips) s = { ...s, img: fxSprite(s.img) }; // furniture brings its own finish
     drawn.set(dk, s);
   }
   s = { ...s, anchor: s.anchor ?? (side < 0 ? -1 : 0) };
@@ -221,8 +220,7 @@ export function variantKey(type, r) {
 // ---------------------------------------------------------------------------
 // Player car: an original race-prepped coupe, drawn like a cel-shaded anime CG car: crisp ink
 // outlines, flat paint tones with a hard horizon reflection, sharp specular streaks, a warm rim
-// light from the sun ahead, burnt-titanium exhausts and glowing LED lights. It gets its own
-// finish instead of fxSprite (which would strip the soft shadow and light glow) and is drawn at
+// light from the sun ahead, burnt-titanium exhausts and glowing LED lights. It is drawn at
 // twice the usual resolution, as it's the biggest thing on screen. The car is drawn in a 160 x 74
 // frame, with PAD spare on each side for the turning car's flank and the glow of its lights.
 // ---------------------------------------------------------------------------
@@ -664,10 +662,10 @@ export const PLAYER_WW = 880;
 // Traffic: original, unbadged everyday vehicles drawn like the cel-shaded CG cars of a modern
 // racing anime: true-to-life proportions, flat paint tones with a hard sky reflection on the top
 // surfaces and a dark horizon line across the body, sharp specular streaks, tinted glass with
-// hard-edged reflections, ink outlines and glowing LED lights. Like the player car they get their
-// own finish instead of fxSprite. Each is drawn in a W x H frame whose bottom is the ground, with
-// TPAD spare at the sides and top for the outline and the glow of the lights; main.js draws the
-// sprite `over` times wider than its world width, so the vehicle itself stays ww wide.
+// hard-edged reflections, ink outlines and glowing LED lights. Each is drawn in a W x H frame
+// whose bottom is the ground, with TPAD spare at the sides and top for the outline and the glow
+// of the lights; main.js draws the sprite `over` times wider than its world width, so the vehicle
+// itself stays ww wide.
 // ---------------------------------------------------------------------------
 
 const TD = 1.5; // extra detail for traffic sprites

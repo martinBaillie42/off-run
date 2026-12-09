@@ -1,6 +1,6 @@
-// Off-Run's art style: a mature, cel-animated anime look. Themes are colour-graded, every
-// procedural canvas from art.js is finished with hard two-tone cel shading and thin linework at
-// load time, skies get painted clouds, and each frame gets speed lines, a vignette and grain.
+// Off-Run's art style: a mature, cel-animated anime look. Themes are colour-graded, skies get
+// painted clouds, and each frame gets speed lines, a vignette and grain. (Sprites draw their own
+// ink outlines: see inkFinish in art.js.)
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -82,83 +82,6 @@ function canvas(w, h) {
   c.height = h;
   return [c, c.getContext('2d', { willReadFrequently: true })];
 }
-function pixels(c) {
-  const g = c.getContext('2d', { willReadFrequently: true });
-  return [g, g.getImageData(0, 0, c.width, c.height)];
-}
-
-// Mask of pixels on a colour or alpha boundary.
-function edgeMask(d, w, h, thr) {
-  const m = new Uint8Array(w * h);
-  const at = (x, y) => (y * w + x) * 4;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const i = at(x, y), a = d[i + 3] > 110;
-      if (!a) continue;
-      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
-        if (nx < 0 || ny < 0 || nx >= w || ny >= h) { m[y * w + x] = 1; break; }
-        const j = at(nx, ny);
-        if (d[j + 3] <= 110) { m[y * w + x] = 2; break; } // silhouette edge
-        const diff = Math.abs(d[i] - d[j]) + Math.abs(d[i + 1] - d[j + 1]) + Math.abs(d[i + 2] - d[j + 2]);
-        if (diff > thr && (d[i] + d[i + 1] + d[i + 2]) <= (d[j] + d[j + 1] + d[j + 2])) { m[y * w + x] = 1; break; }
-      }
-    }
-  }
-  return m;
-}
-function dilate(m, w, h, r) {
-  let cur = m;
-  for (let k = 0; k < r; k++) {
-    const nx = new Uint8Array(cur);
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        const v = cur[y * w + x];
-        if (!v) continue;
-        if (x > 0 && !nx[y * w + x - 1]) nx[y * w + x - 1] = v;
-        if (x < w - 1 && !nx[y * w + x + 1]) nx[y * w + x + 1] = v;
-        if (y > 0 && !nx[(y - 1) * w + x]) nx[(y - 1) * w + x] = v;
-        if (y < h - 1 && !nx[(y + 1) * w + x]) nx[(y + 1) * w + x] = v;
-      }
-    cur = nx;
-  }
-  return cur;
-}
-
-// Mature cel animation: hard two-tone shading (cool shadow side, warm rim light from the
-// upper left), lightness flattened to flat paint, and a thin dark line on colour edges.
-function animeSprite(src, lineW) {
-  const [c, g] = canvas(src.width, src.height);
-  g.drawImage(src, 0, 0);
-  const [, img] = pixels(c);
-  const d = img.data, w = c.width, h = c.height;
-  const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 110;
-  const lines = dilate(edgeMask(d, w, h, 80), w, h, lineW - 1);
-  const k = Math.max(2, Math.round(Math.min(w, h) * 0.16));
-  const rim = Math.max(1, Math.round(k * 0.18));
-  const out = new Uint8ClampedArray(d);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4;
-      if (d[i + 3] <= 110) { out[i + 3] = 0; continue; }
-      out[i + 3] = 255;
-      let [hh, ss, ll] = rgbToHsl([d[i], d[i + 1], d[i + 2]]);
-      ll = Math.round(ll * 5) / 5 * 0.6 + ll * 0.4; // flatten gradients into paint
-      let rgb = hslToRgb([hh, ss, ll]);
-      const lum = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
-      if (lum < 235) {
-        if (!solid(x + k, y + (k >> 1)) || !solid(x + (k >> 1), y + k)) {
-          rgb = [rgb[0] * 0.58, rgb[1] * 0.56, rgb[2] * 0.72 + 14]; // cool shadow side
-        } else if (!solid(x - rim, y - rim)) {
-          rgb = rgb.map((v, q) => v + ([255, 236, 210][q] - v) * 0.45); // warm rim light
-        }
-      }
-      if (lines[y * w + x]) rgb = rgb.map((v, q) => v * 0.22 + STYLE.ink[q] * 0.78);
-      out[i] = rgb[0]; out[i + 1] = rgb[1]; out[i + 2] = rgb[2];
-    }
-  img.data.set(out);
-  g.putImageData(img, 0, 0);
-  return c;
-}
 
 // Painted cumulus banks with hard cel shading and thin cirrus streaks.
 function animeClouds(c, theme) {
@@ -213,10 +136,6 @@ function animeClouds(c, theme) {
     draw(lit, -size * 0.18, -size * 0.24, 0.64);
     g.restore();
   }
-}
-
-export function fxSprite(src) {
-  return animeSprite(src, (src.width / RES > 200 ? 2 : 1) * RES);
 }
 
 export function fxSky(c, theme) {

@@ -2,7 +2,7 @@
 
 [← Graphics assets](../GRAPHICS_ASSETS.md)
 
-Five original, unbadged models, each with a rear view (traffic going your way) and a front view with lit headlamps (oncoming traffic). They're drawn like the CG cars of the MF Ghost anime (see [Style references](style-references.md)): ink outlines, flat paint tones with a hard sky reflection and a dark horizon line, specular streaks, glass with hard-edged reflections, chrome, and glowing LED lamps. Like the player car they get their own finish (`vehicle`) instead of the cel-shading pass, with half- and quarter-size copies for distant cars (`mipFor`). `carModels()` paints them in 16 colour combinations.
+Five original, unbadged models, each with a rear view (traffic going your way) and a front view with lit headlamps (oncoming traffic). They're drawn like the CG cars of the MF Ghost anime (see [Style references](style-references.md)): ink outlines, flat paint tones with a hard sky reflection and a dark horizon line, specular streaks, glass with hard-edged reflections, chrome, and glowing LED lamps. They're finished by `vehicle` (via `inkFinish`), with half- and quarter-size copies for distant cars (`mipFor`). `carModels()` paints them in 16 colour combinations.
 
 - [x] Sedan, rear (`drawSedan`)
 - [x] Sedan, front (`drawSedanFront`)

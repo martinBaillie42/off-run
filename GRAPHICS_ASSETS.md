@@ -1,6 +1,6 @@
 # Graphics assets
 
-Every graphic Off-Run uses, grouped by type. Nearly all of them are drawn in code at load time (`js/art.js`, finished by the cel-shading pass in `js/style.js`) or every frame (`js/main.js`). The only image files are the app icons.
+Every graphic Off-Run uses, grouped by type. Nearly all of them are drawn in code at load time (`js/art.js`, with the colour grade, sky clouds and per-frame finish in `js/style.js`) or every frame (`js/main.js`). The only image files are the app icons.
 
 Each group has its own file in `graphics-assets/`. Open only the ones you need, and in a long one only the section you need. Skies go one step further: each finished sky style has its own file in `graphics-assets/skies/`.
 
