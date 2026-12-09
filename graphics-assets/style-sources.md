@@ -729,3 +729,53 @@ The sources used for the [target look](style-references.md), in the order they w
   - karapaia's photographs show a big contrail high up, and the photographer notes that toward the sun, against the light, the trail looks dark
 
   The pages themselves haven't been read: www.pixivision.net couldn't be reached from the cloud environment. With the pages above, the basis for a contrail across the summer sky. It's on the far side of the sky from the sun, so it's painted lit, white.
+- WMO International Cloud Atlas: [Nimbostratus](https://cloudatlas.wmo.int/en/nimbostratus-ns.html), [explanatory remarks on nimbostratus](https://cloudatlas.wmo.int/en/explanatory-remarks-nimbostratus.html) and [its supplementary features and accessory clouds](https://cloudatlas.wmo.int/en/supplementary-features-and-accessory-clouds-nimbostratus.html). These three pages have been read, but not the photographs they link to, and the atlas's pages on pannus, praecipitatio and fractus couldn't be opened (the site has no page at those addresses):
+  - a grey cloud layer, often dark, its look made diffuse by more or less continuously falling rain or snow, which in most cases reaches the ground. It's thick enough throughout to blot out the sun. Low, ragged clouds often occur below the layer, merged with it or not (the definition)
+  - it usually looks as if lit from inside: its lower parts have lost their small droplets, so more light gets in from above than into a cloud as deep that isn't raining (the explanatory remarks)
+  - it generally has no clear underside, though an apparent base can sometimes be made out, when it's low enough and the rain isn't too heavy. The underside is often partly or wholly hidden by pannus (the explanatory remarks)
+  - pannus comes from turbulence in the layers under the base, moistened as the rain partly evaporates. It's separate shreds at first, which may later merge into a continuous layer reaching up to the nimbostratus. It keeps re-forming, but in heavy rain it disappears, and where it covers much of the sky it can be mistaken for the nimbostratus's underside (the explanatory remarks)
+  - in the tropics, in short lulls, it can break into layers that soon merge again, often a livid colour with variations in brightness, probably from gaps inside it (the explanatory remarks)
+  - virga, and praecipitatio in the form of rain, snow or ice pellets, are its supplementary features (the supplementary features)
+  - none of the pages says how the rain looks, as streaks, curtains or shafts, what shapes the main layer takes, or how it looks near the horizon
+
+  The basis for the Storm Coast's overcast: a grey layer, dark overhead, thick enough to hide the sun and lit from above, with ragged scud under it and rain falling from it. The long swells, lit along their tops, and the gaps between them where the paler sky shows, are our own choice: the pages give the main layer no shapes, and without them it was one flat grey (see [the rain](skies/rain.md)).
+- [WMO International Cloud Atlas: CL 7](https://cloudatlas.wmo.int/en/cl-7.html), with [Wikipedia: Scud (cloud)](https://en.wikipedia.org/wiki/Scud_(cloud)), [Wikipedia: Fractus cloud](https://en.wikipedia.org/wiki/Fractus_cloud) and [the University of Minnesota Morris's page on nimbostratus](https://weather-data.morris.umn.edu/cloudsystems/Clouds_files/Nimbostratus.htm). From a search summary only:
+  - pannus is dark or grey, against the lighter grey base of the layer above, which often shows through gaps in it (the atlas)
+  - scud and pannus are usually irregular and frazzled (Wikipedia)
+  - stratus fractus is darker than cumulus fractus, and not as tall (Wikipedia)
+  - nimbostratus is very dark grey, with a ragged base (Morris)
+
+  The pages themselves haven't been read. The basis for the scud: ragged and dark grey, under the paler deck. Lighting its tops is our own choice: painted all dark, it read as holes in the sky.
+- [Rurubu Kids: what is nimbostratus?](https://kids.rurubu.jp/article/246469/), [Yama-kei Online: the rain cloud (nimbostratus)](https://www.yamakei-online.com/yama-ya/detail.php?id=1930), Yahoo! Weather's column on cloud names above and [the Japan Meteorological Agency's Hareru-n Library](https://www.jma.go.jp/jma/kids/kids/faq/a2_14.html) (all Japanese). From a search summary only, which doesn't make clear which page each point came from:
+  - nimbostratus, ransōun (乱層雲), also called amagumo (雨雲, "rain cloud") or yukigumo (雪雲, "snow cloud"), is the typical cloud that brings rain or snow
+  - it's a dark grey, flat cloud covering the whole sky dully and evenly, a grey layer rather than a solid shape, with no unevenness or pattern, and it brings long, steady rain (shitoshito)
+  - of the ten genera, the ones with ran (乱) in their names bring rain: ran is the cloud that disturbs the weather with rain or snow, and sō (層) a cloud that spreads sideways with a vague outline
+  - it mostly forms as altostratus thickens, and when it covers the whole sky, the rain or snow often goes on for a while (the Meteorological Agency)
+  - nothing was found on the ragged cloud under it (searched for as ちぎれ雲 and 片乱雲)
+
+  The pages themselves haven't been read. The basis for the cloud's names, ransōun and amagumo, and for its even, dark grey. Breaking it into swells with gaps between them is our own choice (see the atlas above).
+- [Wikipedia: Precipitation shaft](https://en.wikipedia.org/wiki/Precipitation_shaft) and [Futura on the rain curtain](https://www.futura-sciences.com/planete/actualites/meteorologie-phenomene-meteo-extraordinaire-rideau-pluie-106196/) (French). From a search summary only:
+  - a precipitation shaft can often be seen from the ground a long way from the storm, as a shaft of heavy rain, hail or snow, usually fuzzy, bulging as it comes down (Wikipedia)
+  - shafts are mostly under convective clouds. An advancing nimbostratus may have a diffuse leading edge of rain, so its shaft may not be clear (Wikipedia)
+  - seeing a rideau de pluie, a curtain of rain, takes unstable, often stormy weather and a distance of about 20 to 50 km (Futura)
+  - nothing found ties a slant to the wind
+
+  The pages themselves haven't been read. The basis for the rain as soft, streaked curtains, seen only far off, low in the sky, rather than sharp shafts. Slanting them down to the left, with the game's rain, is our own choice.
+- Hiroshige's *Sudden Shower over Shin-Ōhashi Bridge and Atake*, No. 58 of *One Hundred Famous Views of Edo* (1857): [the Met](https://metmuseum.org/art/collection/search/55433), [the Brooklyn Museum](https://www.brooklynmuseum.org/opencollection/objects/121666) and [Wikipedia](https://en.wikipedia.org/wiki/Sudden_Shower_over_Shin-%C5%8Chashi_bridge_and_Atake). From a search summary only:
+  - the sudden shower, a favourite subject of Edo's haiku poets and ukiyo-e artists, is often shown by a crisscrossing pattern of fine lines of rain, hard to achieve in a woodblock print (the Met)
+  - the rain is black and grey lines laid over each other at different angles (Brooklyn)
+  - the rain is thin, dark parallel lines in two directions, and the dark clouds are printed in a graded bokashi that varies a lot between impressions (Wikipedia)
+
+  The pages themselves haven't been read. With the painting lessons below, the basis for the Storm Coast's sky darkening toward the top, like the print's graded cloud. Lines of rain are left to the game's own rain, which falls over the sky.
+- Clip Studio Tips' [Sunny vs rainy weather: how to draw the sky in detail](https://tips.clip-studio.com/en-us/articles/10406) and [Life-saving tips on drawing weather for anime backgrounds](https://tips.clip-studio.com/de-de/articles/6950?org=1), Clip Studio's lessons above on [basic clouds and summer clouds](https://www.clipstudio.net/oekaki/archives/152876), [brushes and perspective](https://www.clipstudio.net/oekaki/archives/152583) and [skies in all weathers](https://www.clipstudio.net/oekaki/archives/163019), its lesson on [a background after the rain](https://www.clipstudio.net/oekaki/archives/152863) (all Japanese), and [MediBang Paint: How to draw a rainy day](https://medibangpaint.com/en/use/2023/02/how-to-draw-a-rainy-day). From search summaries only, which don't always make clear which page each point came from:
+  - a rainy sky is filled with cloud hiding the sun, so it's dark grey all over, painted in desaturated blues and greys, on a muted base with its saturation and value lowered (Clip Studio Tips)
+  - one artist leaves holes in the cloud, so the sky peeks through between the clouds (Clip Studio Tips)
+  - a cloudy day needn't be dark: it can be bright, with a light grey or whitish sky (Clip Studio Tips)
+  - a sky can be laid in as a grey gradient, darker at the top and lighter toward the bottom (Clip Studio's lessons)
+  - the finger tool smudges out the parts of a cloud that are torn or frayed (Clip Studio's lessons)
+  - haze is painted with the softest airbrush, a little see-through (Clip Studio Tips)
+  - rain stands out only against a light or a contrasting background (Clip Studio)
+  - draw two kinds of cloud, one with a clear silhouette and one vague, and paint shadows in low-saturation colours on a multiply layer and highlights on a screen layer (MediBang)
+
+  The pages themselves haven't been read: tips.clip-studio.com and medibangpaint.com couldn't be reached from the cloud environment. The basis for the Storm Coast's sky in greys, darker overhead and paler low down, with the paler sky showing in the gaps between the clouds, the scud ragged, the haze low down, and the curtains of rain showing only against the paler sky low down.
+- [TV Tropes: Rain Aura](https://www.tvtropes.org/pmwiki/pmwiki.php/Main/RainAura). From a search summary only: the misty spray raised as raindrops strike things is shown in anime the whole time it rains heavily, which gives rain scenes their mood and makes the rain easier to draw. It's a list of tropes, not a painting lesson, and the page itself hasn't been read. With the lessons above, the basis for the haze low down on the Storm Coast, where the rain veils the distance.
