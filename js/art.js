@@ -98,7 +98,7 @@ export const THEMES = [
     far: { style: 'peaks', color: '#6680b8', snow: '#ffffff', snowline: 0.34 }, near: { style: 'forest', color: '#2a5a3c' },
     grass: ['#3f8f4a', '#378342'], water: { side: 1, c: ['#2f7fd0', '#2a73c0'] }, road: ['#5a5d66', '#53565f'],
     verge: ['#878a86', '#80837f'], lane: '#ffffff', objects: [['pine', 5], ['rock:mossy', 2]], density: 0.6 },
-  { name: 'STORM COAST', sky: ['#2a2f3a', '#4b5566', '#8a95a6'], rain: true,
+  { name: 'STORM COAST', sky: ['#2a2f3a', '#4b5566', '#8a95a6'], rain: true, skyStyle: 'rain',
     far: { style: 'mountains', color: '#3a4250' }, near: { style: 'hills', color: '#2b3340' },
     grass: ['#5a6b5a', '#526252'], water: { side: -1, c: ['#3d5468', '#364c5e'] }, road: ['#3f4249', '#3a3d43'],
     verge: ['#4c5052', '#474b4d'], lane: '#ffffff', objects: [['palm', 3], ['rock:wet', 3], ['lamp', 1]], density: 0.5 },
@@ -8033,9 +8033,9 @@ function cityLayer(spec, seed, theme = LAND_THEME, near = false) {
 // ---------------------------------------------------------------------------
 
 // Sky gradient + celestial bodies into a canvas of the given size in pixels (horizon at the
-// bottom). A region with a skyStyle gets its sky painted the way anime backgrounds paint one
-// (paintSky); the others still get a gradient with the sun, moon and stars on it, finished with
-// fxSky's clouds. A painted sky's canvas also carries its clouds on a layer of their own, as
+// bottom). A region with a skyStyle (every region has one now) gets its sky painted the way anime
+// backgrounds paint one (paintSky); one without would get a gradient with the sun, moon and stars
+// on it, finished with fxSky's clouds. A painted sky's canvas also carries its clouds on a layer of their own, as
 // clouds, so the game can run them on past the canvas's sides (fillSkyOverscan in js/main.js).
 export function drawSky(theme, w, h) {
   w = Math.max(1, w);
@@ -8221,11 +8221,23 @@ export function drawSky(theme, w, h) {
 // of the sun and arcs up and out past the sky's left side, and two meteors (see skyMeteors)
 // streak down the right.
 //
+// The rain, over Storm Coast: a wet, windy day on the coast, raining steadily from a low, dark
+// overcast. The gradient runs from a dark slate overhead through the region's greys to a paler
+// band low down, where the rain veils the distance, and its palest grey along the horizon. The
+// sun is hidden behind the cloud on the upper left: only a soft, pale glow shows where it is, and
+// the light on the cloud leans toward it. The cloud, nimbostratus, hangs in long, dark swells
+// drawn out across the sky, lit along their tops and with a pale rim, the paler sky showing
+// through the gaps between them and in a band over the crests. Ragged scud drifts under them low
+// down, dark with lit tops, and the rain hangs from them in grey curtains, slanting with the wind
+// (see skyNimbus). The game's own rain falls over it all, and its lightning flashes the whole
+// screen, so the sky paints neither.
+//
 // Each style: grad, the gradient's stops top to bottom ([where, as a fraction of the sky's
 // height; colour, one of skyNamed's]); sun, where its centre is (fractions of the width
 // across, the middle if not given, and of the height from the top) and its radius (a fraction of
 // the height), and rw, at most what fraction of the width it may be (the midnight's big sun, so
-// it doesn't grow on the tallest skies); moon, the same for a moon in its
+// it doesn't grow on the tallest skies), and veiled, to hide it behind the cloud, so that only its
+// glow shows (the rain's); moon, the same for a moon in its
 // place: a full moon, with its colours c1 where it's lit, c2 toward its lower edge and sea its
 // seas, or with phase a crescent (see crescentDisc), and wash, how near it the stars are washed
 // out (see skyStars); disc, how far the sun turns from its first
@@ -8236,7 +8248,9 @@ export function drawSky(theme, w, h) {
 // gaps, the first gap's width and how much wider each is than the last; glow, its colour's
 // strength by the sun and its reach across and up (fractions of the height), and c, one of
 // skyNamed's colours for it to glow in place of the horizon's (the canyon's, so its sandy horizon
-// doesn't glow grey against the blue), and bloom, to paint the sun's bloom with it (see skyBase),
+// doesn't glow grey against the blue), sun, two of them for it to glow in place of the sun's
+// colours, by it and farther out (the rain's, whose region has no sun of its own), and bloom, to
+// paint the sun's bloom with it (see skyBase),
 // for a bloom that reaches past the top of the sky (the midnight's); deck, the clouds
 // (see skyClouds); cirrus, the streaks, if any: from how far up the sky (a fraction of the height
 // above the horizon), how much of the sky they cover and how strong they are; stars, how many to
@@ -8244,7 +8258,8 @@ export function drawSky(theme, w, h) {
 // the width across and the height down; the evening star's place, up to the side of the sun, if
 // not given), and band, tints and dipper (see skyStars); heaps, the cumulus (see skyHeaps); lens,
 // the lens clouds (see skyLens); aurora, the northern lights (see skyAurora); milky, the Milky
-// Way (see skyMilkyWay); meteors, the meteors (see skyMeteors).
+// Way (see skyMilkyWay); meteors, the meteors (see skyMeteors); nimbus, the rain's clouds (see
+// skyNimbus).
 const SKIES = {
   sunset: {
     grad: [[0, 's0'], [0.16, 's01'], [0.31, 's1'], [0.43, 'magenta'], [0.54, 'coral'], [0.68, 's2'], [1, 's2']],
@@ -8385,6 +8400,17 @@ const SKIES = {
     meteors: { from: [1.2, -0.4], pale: 0.6, list: [[0.69, 0.3, 0.2, 1], [0.9, 0.44, 0.11, 0.65]] },
     milky: { from: [0.3, 0.62], to: [-0.02, 0.12], bow: 0.12, wide: 0.11, swell: 0.45, vary: 0.2, core: 0.1, coreLen: 0.4, bulge: 0.45, wander: 0.015, halo: 0.3, f: 3.5, base: 0.6, patch: 0.8, riftAt: -0.15, rift: 0.4, riftW: 0.3, dark: 0.92, low: [0.36, 0.56], top: 0.88, glowC: [120, 95, 220], tone1: [190, 170, 255], pale: 0.75, tones: [0.85, 1.3], mix: [0.5, 0.5], gain: 1.1, brush: 0.12, stars: 1400, starK: 1.1 },
   },
+  rain: {
+    grad: [[0, 's0'], [0.45, 's1'], [0.75, 'drizzle'], [1, 's2']],
+    sun: { x: 0.18, y: 0.2, veiled: true },
+    glow: { k: 0.35, rx: 0.9, ry: 0.6, sun: ['gleam', 's1'] },
+    nimbus: {
+      from: 0.25, top: [0.88, 1], haze: [0.25, 0.5, 1],
+      deck: { near: 0.12, f: 1, stretch: 4.5, warp: 0.35, oct: 5, deep: 0.1, cover: 0.12, low: 0.45, lowAt: [0.5, 0.72], bank: 0.45, lean: 0.5, reach: 0.08, steps: 4, absorb: 2.5, core: 0.22, tones: [0.45, 0.8], mix: [0.75, 0.5, 0.4, 0.5], brush: 0.07 },
+      scud: { near: 0.12, f: 3, stretch: 3.5, warp: 0.9, oct: 5, deep: 0.1, cover: -0.24, low: 0.1, lowAt: [0.45, 0.65], top: 0.7, bank: 0.7, reach: 0.04, steps: 3, absorb: 3, tones: [0.55], k: 0.9, brush: 0.06 },
+      rain: { k: 1.2, fall: 0.35, slant: 0.15, top: 0.72, f: 5, mask: [-0.1, 0.15], streak: [28, 1.5], contrast: 0.55 },
+    },
+  },
 };
 
 // A city's light on the sky and the clouds: sodium's orange, the white of LEDs and the region's
@@ -8438,6 +8464,12 @@ function skyNamed(theme) {
     // the midnight's: a violet-black overhead (never black), then violet, then the region's purple
     // turned toward the sun's pink
     void: mixRgb(s0, [24, 10, 64], 0.55), violet: mixRgb(s1, [60, 20, 120], 0.4), synth: mixRgb(s1, c2, 0.3),
+    // the rain's: drizzle, the rain veiling the distance low down, gleam, the pale grey by the sun
+    // hidden behind the cloud and its light on the cloud's tops, and for the clouds, slate, the
+    // shade of their swells, wet, their lit tops away from the sun, scud and scudLit, the ragged
+    // cloud under them and its lit tops, and curtain, the rain hanging from them
+    drizzle: mixRgb(s1, s2, 0.55), gleam: mixRgb(s2, WHITE, 0.25),
+    slate: mixRgb(s0, [14, 16, 24], 0.45), scud: mixRgb(s0, [20, 22, 34], 0.25), scudLit: mixRgb(s1, s2, 0.45), wet: mixRgb(s1, s2, 0.75), curtain: mixRgb(s0, s1, 0.4),
   };
 }
 
@@ -8491,8 +8523,10 @@ export function skyBase(g, theme, w, h, x0 = 0, y0 = 0, x1 = w) {
     gl.addColorStop(0.5, rgbaCss(mixRgb(blue, s1, 0.3), G.k * 0.2));
     gl.addColorStop(1, rgbaCss(blue, 0));
   } else {
-    // (or a colour the style names in place of the horizon's)
-    const c1 = hex(theme.sun.c1), c2 = hex(theme.sun.c2), s2 = G.c ? skyNamed(theme)[G.c] : hex(theme.sky[2]);
+    // (or a colour the style names in place of the horizon's, and for a sun hidden behind the
+    // cloud, the colours it names in place of the sun's)
+    const named = G.c || G.sun ? skyNamed(theme) : null;
+    const c1 = G.sun ? named[G.sun[0]] : hex(theme.sun.c1), c2 = G.sun ? named[G.sun[1]] : hex(theme.sun.c2), s2 = G.c ? named[G.c] : hex(theme.sky[2]);
     gl.addColorStop(0, rgbaCss(mixRgb(c1, s2, 0.3), G.k));
     gl.addColorStop(0.22, rgbaCss(mixRgb(c1, s2, 0.62), G.k * 0.7));
     gl.addColorStop(0.5, rgbaCss(mixRgb(s2, c2, 0.45), G.k * 0.32));
@@ -8543,12 +8577,13 @@ function paintSky(theme, w, h) {
   if (S.stars) skyStars(g, S, w, h, sun, veil);
   if (S.meteors) skyMeteors(g, theme, S, w, h);
   if (S.moon) moonDisc(g, S, sun);
-  else if (sun) sunDisc(g, theme, S, sun);
+  else if (sun && !S.sun.veiled) sunDisc(g, theme, S, sun);
   if (S.deck) c.clouds = skyClouds(g, theme, S, w, h, sun);
   if (S.heaps) c.clouds = skyHeaps(g, theme, S, w, h, sun);
   if (S.lens) c.clouds = skyLens(g, theme, S, w, h, sun);
   if (S.ash) c.clouds = skyAsh(g, theme, S, w, h);
   if (S.wisps) c.clouds = skyWisps(g, theme, S, w, h, sun);
+  if (S.nimbus) c.clouds = skyNimbus(g, theme, S, w, h, sun);
   return c;
 }
 
@@ -10996,6 +11031,274 @@ function skyMeteors(g, theme, S, w, h) {
     g.fillRect(x - 3 * u, y - 3 * u, 6 * u, 6 * u);
   }
   g.restore();
+}
+
+// The rain's clouds: nimbostratus, ransōun, the rain cloud (amagumo), a grey layer, often dark,
+// thick enough to hide the sun, with ragged scud (pannus) under it and the rain hanging from it.
+// Each of the three is worked out on a grid, a point every unit down and every two across, and
+// filled in between:
+//   the deck: noise on a plane seen in perspective, like the deck's (see skyClouds), drawn out
+//   across the sky into long swells and warped, with banks of more and less cloud. It covers the
+//   sky overhead and thins out lower down, so the paler sky shows in the gaps between its masses
+//   and in a band over the crests. Its light comes from above, leaning toward the sun hidden
+//   behind it, found by a march up through it as the deck's is. It's cut into flat tones: the
+//   core, darkest, where it's thickest; the body, a slate darker than the sky behind; the lit
+//   tone, a wet grey turning to the gleam nearer the sun; and the pale gleam of the rim along the
+//   tops, their borders made ragged by the brush. The finer octaves are added only near the
+//   edges, where they show, and the brush only near the tones' borders.
+//   the scud: smaller, ragged fragments in the same perspective, drawn out with the wind, under the
+//   deck and low in the sky: dark, their tops lit from straight above.
+//   the rain: curtains hanging from the deck's masses, slanting down to the left as the game's rain
+//   does and thinning out as they fall. They come and go across the sky in bands along the slant,
+//   streaked along it, and show only low in the sky: in the gaps higher up, the streaks looked
+//   like sunbeams.
+// The curtains are laid over the sky first, then the deck and the scud. Low down it all sinks into
+// the haze, the rain veiling the distance, and overhead into the gradient's top colour, so where
+// the tilt shows the sky past its top (fillSkyOverscan in main.js) the deck doesn't end in a hard
+// edge. Returns the clouds' layer, which the tilt runs on past the sky's sides.
+//
+// nimbus: from, how far up the sky the layer starts (a fraction of the height above the horizon);
+// top, from and to what height it sinks into the gradient's top colour; haze, from and to what
+// height it sinks into the sky behind it, and how far at the most. deck: near, f, stretch, warp
+// and oct, as the deck's (see skyClouds); deep, how far into a cloud its finer octaves are added
+// (deeper in, they'd only roughen the core's border); cover, more or less cloud, low, how much
+// less there is low down, and lowAt, from and to what height it thins out; bank, how much the
+// cover varies across the sky; lean, how far the march leans toward the sun, across for each unit
+// up (with the sun straight to the side); reach, steps and absorb, the rest of the march, as the
+// deck's; core, how thick the cloud is where the core starts; tones, where the light turns from
+// the body to the lit tone and from that to the rim; mix, how far the core, the body, the lit tone
+// and the rim each cover what's behind them; brush, how far the brush moves the tones' borders.
+// scud: the same as the deck's, but low is how much more of it there is low down, and the light
+// comes straight down; top, the height above which there's none; tones, where its light turns
+// from dark to lit; k, how far it covers what's behind it. rain: k, how heavy it is; fall, how far
+// it falls (a fraction of the height) as it thins to a third; slant, how far it moves left for
+// each unit it falls; top, the height above which there's none; f, how often the curtains come
+// and go across the sky (to its height), and mask, where the noise that brings them turns from
+// none to whole; streak, the streaks' scale across and down (to the height), and contrast, how
+// much they thin it.
+function skyNimbus(g, theme, S, w, h, sun) {
+  const F = S.nimbus, D = F.deck, P = F.scud, R = F.rain, u = RES, BIG = 1 << 20, salt = 811, cx = w / 2;
+  const { x: sx, y: sy } = sun, named = skyNamed(theme), OUT = DECK_CLEAR, NMAX = 0.71, EDGE = -0.1;
+  const y1 = Math.min(h, Math.ceil(h * (1 - F.from)));
+  if (y1 <= 0) return null;
+  const ux = 2 * u, gw = Math.ceil(w / ux) + 2, gh = Math.ceil(y1 / u) + 2, N = gw * gh;
+  const dk = new Float32Array(N).fill(OUT), dl = new Float32Array(N), sc = new Float32Array(N).fill(OUT), sl = new Float32Array(N);
+  const cv = new Float32Array(N);
+  // The broad noise (the banks, the warp and the first two octaves) changes slowly across a row, so
+  // it's worked out every fourth point for the deck (every other for the scud, which is smaller) and
+  // filled in between.
+  const NL = (gw >> 2) + 2, lb = new Float32Array(NL), lw = new Float32Array(NL), ln = new Float32Array(NL);
+  const NM = (gw >> 1) + 2, mb = new Float32Array(NM), mw = new Float32Array(NM), mn = new Float32Array(NM);
+  const octaves = (pp, L) => {
+    const v = (pp * pp * h) / (L.f * L.stretch);
+    let o = 0, n = 0;
+    while (o < L.oct && v / (1 << o) >= 2.5 * u) n += 0.5 ** o++;
+    return [o, n || 1, o > 2 ? (NMAX * (n - 1.5)) / (n || 1) : 0];
+  };
+  // the octaves after the first two, only near the clouds' edges
+  const fine = (d, rest, o, n, U, V, sl0, deep) => {
+    if (d + rest < EDGE || d - rest > deep) return d;
+    for (let k = 2, f = 4, amp = 0.25; k < o; k++, f *= 2, amp *= 0.5) d += (amp * tnoise(U * f, V * f, BIG, sl0 + k)) / n;
+    return d;
+  };
+  // Each pass's work is split into small functions, a row at a time (and for the pixels, a cell at a
+  // time): the browser optimises small functions sooner, which more than halves the first paint.
+  // the deck's and the scud's density on row j
+  const noiseRow = (j) => {
+    const y = j * u, a = (h - y) / h, row = j * gw;
+    const pd = Math.max(0.02, a + D.near), Zd = 1 / pd, vd = Zd * D.f * D.stretch, [od, nd, rd] = octaves(pd, D);
+    const ps = Math.max(0.02, a + P.near), Zs = 1 / ps, vs = Zs * P.f * P.stretch, [os, ns, rs] = octaves(ps, P);
+    const bd = D.cover - D.low * (1 - sstep(D.lowAt[0], D.lowAt[1], a));
+    const bs = P.cover + P.low * (1 - sstep(P.lowAt[0], P.lowAt[1], a)) - 2 * sstep(P.top - 0.05, P.top, a);
+    const deck = bd + D.bank * NMAX + NMAX >= EDGE, scud = bs + P.bank * NMAX + NMAX >= EDGE;
+    if (!deck && !scud) return;
+    if (deck) broadDeck(Zd, vd, od);
+    if (scud) broadScud(Zs, vs, os);
+    pointsRow(row, deck, scud, bd, bs, Zd, vd, od, nd, rd, Zs, vs, os, ns, rs);
+  };
+  // the broad noise across a row
+  const broadDeck = (Zd, vd, od) => {
+    for (let m = 0; m < NL; m++) {
+      const U = ((m * 4 * ux - cx) / h) * Zd * D.f, wp = D.warp * tnoise(U * 0.5, vd * 0.5, BIG, salt);
+      lb[m] = tnoise(U * 0.3 + 3.7, vd * 0.3, BIG, salt + 20);
+      lw[m] = wp;
+      ln[m] = tnoise(U + wp, vd, BIG, salt + 1) + (od > 1 ? 0.5 * tnoise((U + wp) * 2, vd * 2, BIG, salt + 2) : 0);
+    }
+  };
+  const broadScud = (Zs, vs, os) => {
+    for (let m = 0; m < NM; m++) {
+      const U = ((m * 2 * ux - cx) / h) * Zs * P.f, wp = P.warp * tnoise(U * 0.5, vs * 0.5, BIG, salt + 10);
+      mb[m] = tnoise(U * 0.3 + 1.3, vs * 0.3, BIG, salt + 21);
+      mw[m] = wp;
+      mn[m] = tnoise(U + wp, vs, BIG, salt + 11) + (os > 1 ? 0.5 * tnoise((U + wp) * 2, vs * 2, BIG, salt + 12) : 0);
+    }
+  };
+  // and each point's density
+  const pointsRow = (row, deck, scud, bd, bs, Zd, vd, od, nd, rd, Zs, vs, os, ns, rs) => {
+    for (let i = 0; i < gw; i++) {
+      const o = row + i, q = (i * ux - cx) / h;
+      if (deck) {
+        const m = i >> 2, t = (i & 3) * 0.25;
+        let d = bd + D.bank * (lb[m] + (lb[m + 1] - lb[m]) * t);
+        if (d + NMAX < EDGE) d += NMAX;
+        else {
+          d += (ln[m] + (ln[m + 1] - ln[m]) * t) / nd;
+          if (od > 2) d = fine(d, rd, od, nd, q * Zd * D.f + lw[m] + (lw[m + 1] - lw[m]) * t, vd, salt + 1, D.deep);
+        }
+        dk[o] = d;
+      }
+      if (scud) {
+        const m = i >> 1, t = (i & 1) * 0.5;
+        let d = bs + P.bank * (mb[m] + (mb[m + 1] - mb[m]) * t);
+        if (d + NMAX < EDGE) d += NMAX;
+        else {
+          d += (mn[m] + (mn[m + 1] - mn[m]) * t) / ns;
+          if (os > 2) d = fine(d, rs, os, ns, q * Zs * P.f + mw[m] + (mw[m + 1] - mw[m]) * t, vs, salt + 11, P.deep);
+        }
+        sc[o] = d;
+      }
+    }
+  };
+  for (let j = 0; j < gh; j++) noiseRow(j);
+  const at = (A, qx, qy) => {
+    const ax = qx < 0 ? 0 : qx > gw - 1.001 ? gw - 1.001 : qx, ay = qy < 0 ? 0 : qy > gh - 1.001 ? gh - 1.001 : qy;
+    const i0 = ax | 0, j0 = ay | 0, tx = ax - i0, ty = ay - j0, o = j0 * gw + i0;
+    const top = A[o] + (A[o + 1] - A[o]) * tx, bot = A[o + gw] + (A[o + gw + 1] - A[o + gw]) * tx;
+    return top + (bot - top) * ty;
+  };
+  // the brush, which moves the tones' borders: strokes across the sky, as long as a thirtieth of its
+  // height, needed only near the borders
+  const brush = (x, y) => tnoise((x / h) * 30, (y / h) * 80, BIG, salt + 30) + 0.45 * tnoise((x / h) * 45, (y / h) * 160, BIG, salt + 31);
+  // the light: for the deck from above, leaning toward the sun behind it, and for the scud from above
+  const [Tl, Tr] = D.tones, [Ul] = P.tones, bd1 = 1.1 * D.brush, bs1 = 1.1 * P.brush;
+  const lightRow = (j) => {
+    const y = j * u, a = (h - y) / h, row = j * gw;
+    const stD = (D.reach * h * Math.max(0.15, a + D.near)) / D.steps, stS = (P.reach * h * Math.max(0.15, a + P.near)) / (P.steps * u);
+    const dy = sy - y, ky0 = -stD / u;
+    for (let i = 0; i < gw; i++) {
+      const o = row + i, x = i * ux;
+      let jj = NaN;
+      if (dk[o] > OUT) {
+        const dx = sx - x, lx = (D.lean * dx) / (Math.sqrt(dx * dx + dy * dy) || 1), il = 1 / Math.sqrt(lx * lx + 1);
+        const kx = (stD * lx * il) / ux, ky = ky0 * il;
+        let tau = Math.max(0, dk[o]) * 0.6;
+        for (let s = 1; s <= D.steps; s++) {
+          const v = at(dk, i + kx * s, j + ky * s);
+          if (v > 0) tau += v;
+        }
+        const l = Math.exp(-D.absorb * tau);
+        if (Math.abs(l - Tl) < bd1 || Math.abs(l - Tr) < bd1) dl[o] = l + D.brush * (jj = brush(x, y));
+        else dl[o] = l;
+      }
+      if (sc[o] > OUT) {
+        let tau = Math.max(0, sc[o]) * 0.6;
+        for (let s = 1; s <= P.steps; s++) {
+          const v = at(sc, i, j - stS * s);
+          if (v > 0) tau += v;
+        }
+        const l = Math.exp(-P.absorb * tau);
+        sl[o] = Math.abs(l - Ul) < bs1 ? l + P.brush * (jj === jj ? jj : brush(x, y)) : l;
+      }
+    }
+  };
+  for (let j = 0; j < gh; j++) lightRow(j);
+  // The rain hangs from the deck in curtains, slanting with the wind, and thins out as it falls: going
+  // down each column, it's as heavy as the cloud just above, or as the rain from above (a row up and
+  // upwind) less what's thinned out since. The curtains come and go across the sky, in bands along
+  // the slant, streaked along it.
+  const hang = new Float32Array(gw), prev = new Float32Array(gw), fall = Math.exp(-u / (R.fall * h)), shift = (R.slant * u) / ux;
+  const NB = 256, band = new Float32Array(NB + 1), s0 = -R.slant * (y1 / h) - 0.6 * (w / h) - 0.05, s1 = 0.6 * (w / h) + 0.05;
+  for (let k = 0; k <= NB; k++) band[k] = sstep(R.mask[0], R.mask[1], tnoise((s0 + ((s1 - s0) * k) / NB) * R.f, 0.5, BIG, salt + 41));
+  const rainRow = (j) => {
+    const y = j * u, row = j * gw, low = 1 - sstep(R.top - 0.12, R.top, (h - y) / h);
+    prev.set(hang);
+    for (let i = 0; i < gw; i++) {
+      const pi = i + shift, i0 = Math.min(gw - 2, pi | 0), up = prev[i0] + (prev[i0 + 1] - prev[i0]) * (pi - i0);
+      const here = sstep(-0.02, 0.1, dk[row + i]);
+      const hv = Math.max(here, up * fall);
+      hang[i] = hv;
+      const sq = ((i * ux - cx + R.slant * y) / h - s0) / (s1 - s0), bk = Math.max(0, Math.min(NB - 1, (sq * NB) | 0));
+      const c = hv * (band[bk] + (band[bk + 1] - band[bk]) * (sq * NB - bk)) * (1 - here) * low;
+      if (c > 0.01) cv[row + i] = R.k * c * (1 - R.contrast * (0.5 + 0.5 * sstep(-0.4, 0.4, tnoise(((i * ux + R.slant * y) / h) * R.streak[0], (y / h) * R.streak[1], BIG, salt + 40))));
+    }
+  };
+  for (let j = 0; j < gh; j++) rainRow(j);
+  // Painted in flat tones laid over the sky: the curtains, then the deck's body, darker than the
+  // sky behind, its lit tone and its pale rim, then the scud, dark, with lit tops.
+  const slate = named.slate, wet = named.wet, gleam = named.gleam, curtain = named.curtain;
+  const sDark = named.scud, sLit = named.scudLit;
+  const [mC, mB, mL, mR] = D.mix, clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const [lc, lg] = canvas(w, y1, true);
+  const img = lg.createImageData(w, y1), PX = img.data;
+  const paintRow = (py) => {
+    const fy = (py + 0.5) / u, j0 = Math.min(gh - 2, fy | 0), ty = fy - j0, a = (h - py - 0.5) / h;
+    const keep = (1 - F.haze[2] * (1 - sstep(F.haze[0], F.haze[1], a))) * (1 - sstep(F.top[0], F.top[1], a));
+    if (keep <= 0) return;
+    const ddy = py + 0.5 - sy;
+    for (let i0 = 0, o = j0 * gw; i0 * ux < w; i0++, o++) paintCell(py, i0, o, ty, keep, ddy);
+  };
+  // a cell's pixels on row py
+  const paintCell = (py, i0, o, ty, keep, ddy) => {
+    const d00 = dk[o], d10 = dk[o + 1], d01 = dk[o + gw], d11 = dk[o + gw + 1];
+    const s00 = sc[o], s10 = sc[o + 1], s01 = sc[o + gw], s11 = sc[o + gw + 1];
+    const v00 = cv[o], v10 = cv[o + 1], v01 = cv[o + gw], v11 = cv[o + gw + 1];
+    const deck = d00 > -0.06 || d10 > -0.06 || d01 > -0.06 || d11 > -0.06, scud = s00 > -0.06 || s10 > -0.06 || s01 > -0.06 || s11 > -0.06;
+    const rain = v00 > 0 || v10 > 0 || v01 > 0 || v11 > 0;
+    if (!deck && !scud && !rain) return;
+    const ex = i0 * ux + ux / 2 - sx, lk = 0.35 + 0.65 * (1 - sstep(0.15 * h, 0.9 * h, Math.sqrt(ex * ex + ddy * ddy)));
+    const Lr = wet[0] + (gleam[0] - wet[0]) * lk, Lg = wet[1] + (gleam[1] - wet[1]) * lk, Lb = wet[2] + (gleam[2] - wet[2]) * lk;
+    for (let qx = i0 * ux, qe = Math.min(w, qx + ux); qx < qe; qx++) {
+      const tx = (qx + 0.5) / ux - i0;
+      let A = 0, cr = 0, cg = 0, cb = 0;
+      if (rain) {
+        A = (v00 + (v10 - v00) * tx) * (1 - ty) + (v01 + (v11 - v01) * tx) * ty;
+        cr = curtain[0] * A;
+        cg = curtain[1] * A;
+        cb = curtain[2] * A;
+      }
+      if (deck) {
+        const dT = d00 + (d10 - d00) * tx, dB = d01 + (d11 - d01) * tx, d = dT + (dB - dT) * ty;
+        const gx = ((d10 - d00) * (1 - ty) + (d11 - d01) * ty) / ux, gy = (dB - dT) / u;
+        const gd = Math.sqrt(gx * gx + gy * gy) + 1e-4, cov = clamp(0.5 + d / gd);
+        if (cov > 0) {
+          const l00 = dl[o], l10 = dl[o + 1], l01 = dl[o + gw], l11 = dl[o + gw + 1];
+          const lT = l00 + (l10 - l00) * tx, lB = l01 + (l11 - l01) * tx, l = lT + (lB - lT) * ty;
+          const hx = ((l10 - l00) * (1 - ty) + (l11 - l01) * ty) / ux, hy = (lB - lT) / u, hl = Math.sqrt(hx * hx + hy * hy) + 1e-4;
+          const c0 = clamp(0.5 + (d - D.core) / gd), c1 = clamp(0.5 + (l - Tl) / hl), c2 = clamp(0.5 + (l - Tr) / hl);
+          const wb = (mB + (mC - mB) * c0) * (1 - c1) * cov, wl = mL * c1 * (1 - c2) * cov, wr = mR * c2 * cov, k = wb + wl + wr;
+          cr = slate[0] * wb + Lr * wl + gleam[0] * wr + cr * (1 - k);
+          cg = slate[1] * wb + Lg * wl + gleam[1] * wr + cg * (1 - k);
+          cb = slate[2] * wb + Lb * wl + gleam[2] * wr + cb * (1 - k);
+          A = k + A * (1 - k);
+        }
+      }
+      if (scud) {
+        const sT = s00 + (s10 - s00) * tx, sB = s01 + (s11 - s01) * tx, s = sT + (sB - sT) * ty;
+        const gx = ((s10 - s00) * (1 - ty) + (s11 - s01) * ty) / ux, gy = (sB - sT) / u;
+        const cov = clamp(0.5 + s / (Math.sqrt(gx * gx + gy * gy) + 1e-4)) * P.k;
+        if (cov > 0) {
+          const q00 = sl[o], q10 = sl[o + 1], q01 = sl[o + gw], q11 = sl[o + gw + 1];
+          const qT = q00 + (q10 - q00) * tx, qB = q01 + (q11 - q01) * tx, q = qT + (qB - qT) * ty;
+          const kx = ((q10 - q00) * (1 - ty) + (q11 - q01) * ty) / ux, ky = (qB - qT) / u;
+          const e = clamp(0.5 + (q - Ul) / (Math.sqrt(kx * kx + ky * ky) + 1e-4));
+          cr = (sDark[0] + (sLit[0] - sDark[0]) * e) * cov + cr * (1 - cov);
+          cg = (sDark[1] + (sLit[1] - sDark[1]) * e) * cov + cg * (1 - cov);
+          cb = (sDark[2] + (sLit[2] - sDark[2]) * e) * cov + cb * (1 - cov);
+          A = cov + A * (1 - cov);
+        }
+      }
+      if (A * keep <= 0.003) continue;
+      const p = (py * w + qx) * 4;
+      PX[p] = cr / A;
+      PX[p + 1] = cg / A;
+      PX[p + 2] = cb / A;
+      PX[p + 3] = A * keep * 255;
+    }
+  };
+  for (let py = 0; py < y1; py++) paintRow(py);
+  lg.putImageData(img, 0, 0);
+  g.drawImage(lc, 0, 0);
+  return lc;
 }
 
 function hexA(h, a) {

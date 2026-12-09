@@ -4,7 +4,7 @@
 
 Each region's sky is painted into a canvas as wide as the screen and as tall as the sky above the horizon (`drawSky` in `js/art.js`), the first time the region is drawn and again whenever the window changes size (`sky` in `js/main.js`). The sky stays put while the parallax layers slide across it, and in landscape only about its top half shows above the mountains.
 
-Skies are restyled a region at a time. A region with a `skyStyle` in `THEMES` gets a sky painted the anime way (`paintSky`). The others still have the old sky (see below).
+Skies were restyled a region at a time, and now every region has a `skyStyle` in `THEMES`, so each gets a sky painted the anime way (`paintSky`). The old sky (see below) is only a fallback for a region without one.
 
 ### Styles
 
@@ -24,12 +24,13 @@ Each finished style has its own file in `skies/`. Open only the one you are work
 - **[Aurora](skies/aurora.md)** (`'aurora'`, Aurora Night): a clear night far north: the northern lights, curtains of green rays with magenta tops and a bright lower border, a crescent moon with earthshine, stars down to the peaks and the Big Dipper. Builds on the night city.
 - **[Midnight](skies/midnight.md)** (`'midnight'`, Midnight Grid): a synthwave night: the striped retro sun, big and lifted so its stripes show above the crest, the summer Milky Way (Amanogawa) arcing up on the left with its dark rift, stars tinted in neon colours and two Perseid meteors. Builds on the sunset and the aurora.
 - **[Plains](skies/plains.md)** (`'plains'`, Golden Plains): a clear summer day: white cirrus streaks (sujigumo) swept across the deep blue as if with a brush, fanning out in perspective, and a contrail. Builds on the alpine.
+- **[Rain](skies/rain.md)** (`'rain'`, Storm Coast): a wet, windy day: a low, dark overcast of nimbostratus (ransōun) in long swells lit along their tops, the sun hidden behind it, ragged scud under it and grey curtains of rain hanging from it. Builds on the sunset.
 
 Helpers:
 
 - `paintSky` paints a sky, and `SKIES` holds each style's settings.
-- `skyBase` paints the gradient, and the glow in the styles that have one, past the canvas's edges too. In the midnight it also paints the sun's bloom (`sunBloom`), which reaches past the canvas's top. `skyStops` gives the gradient's colours, picked from those `skyNamed` mixes from the region's own. A style can name one of those for the glow, in place of the horizon's colour (the canyon's).
-- `sunDisc` paints the sun, with its bloom (`sunBloom`) unless `skyBase` has painted it, and its glare in the styles that have one, `moonDisc` the full moon, or the aurora's crescent with `crescentDisc`, and `skyStars` the stars. `starGlint` gives the brightest a glint, and `bigDipper` adds the aurora's Big Dipper.
+- `skyBase` paints the gradient, and the glow in the styles that have one, past the canvas's edges too. In the midnight it also paints the sun's bloom (`sunBloom`), which reaches past the canvas's top. `skyStops` gives the gradient's colours, picked from those `skyNamed` mixes from the region's own. A style can name one of those for the glow, in place of the horizon's colour (the canyon's), or two in place of the sun's, where the sun is hidden behind the cloud (the rain's).
+- `sunDisc` paints the sun, with its bloom (`sunBloom`) unless `skyBase` has painted it, and its glare in the styles that have one, `moonDisc` the full moon, or the aurora's crescent with `crescentDisc`, and `skyStars` the stars. `starGlint` gives the brightest a glint, and `bigDipper` adds the aurora's Big Dipper. The rain's sun is hidden behind the cloud, so only its glow is painted.
 - `skyClouds` paints the sunset's clouds, the night city's, the autumn's and the spring's. It uses `cloudGrid` for the deck's shape and the cirrus, `scaleGrid` for the autumn's fish scales or `trailGrid` for the spring's trailing streaks, `cloudLight` for the light on the deck (for the spring's, the light comes along the deck from the sun on the horizon) and `paintClouds` for the tones.
 - `skyHeaps` paints the cumulus: the desert's, in warm tones, and the alpine's and the lake's towers and the lagoon's trade-wind cumulus, in a blue sky's cool tones. It also paints the canyon's storm, with its anvil and rain, in a storm's tones.
 - `skyLens` paints the winter's lens clouds.
@@ -37,6 +38,7 @@ Helpers:
 - `skyAurora` paints the aurora's northern lights, each curtain along a curve that `crPoint` gives.
 - `skyMilkyWay` paints the midnight's Milky Way, and `skyMeteors` its meteors.
 - `skyWisps` paints the plains' cirrus and contrail.
+- `skyNimbus` paints the rain's nimbostratus, with the scud under it and the curtains of rain hanging from it.
 
 ### Regions
 
@@ -54,11 +56,11 @@ Helpers:
 - [x] **Midnight Grid:** [the midnight](skies/midnight.md) (`skyStyle: 'midnight'`)
 - [x] **Golden Plains:** [the plains](skies/plains.md) (`skyStyle: 'plains'`)
 - [x] **Crystal Lake:** [the lake](skies/lake.md) (`skyStyle: 'lake'`)
-- [ ] **Storm Coast:** overcast, in the rain
+- [x] **Storm Coast:** [the rain](skies/rain.md) (`skyStyle: 'rain'`)
 
 ### The old sky
 
-The regions without a `skyStyle` still have:
+No region uses it now, as every one has a `skyStyle`, but `drawSky` still paints it for a region without one:
 
 - a three-colour gradient
 - a sun with a glow
