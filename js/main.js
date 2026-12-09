@@ -1210,7 +1210,7 @@ function update(dt) {
     const n = Math.ceil(countdown);
     if (n < lastBeep && n >= 0) {
       lastBeep = n;
-      if (n > 0) { sound.beep(false); showMsg(String(n), 900, 'amber'); } else { sound.beep(true); showMsg('GO!', 900, 'chev'); }
+      if (n > 0) { sound.beep(false); showMsg(String(n), 900, 'amber'); } else { sound.beep(true); showMsg('GO!', 900); }
     }
     if (countdown <= 0) state = 'playing';
     rpm = lerp(rpm, 0.15 + 0.75 * gas, dt * 4);
@@ -1587,7 +1587,7 @@ function checkProgress() {
       endTimer = 0;
       score += Math.floor(timeLeft) * 2000;
       sound.fanfare();
-      showMsg('GOAL!', 4000, 'pink flag');
+      showMsg('GOAL!', 4000, 'pink');
       controls.classList.remove('active');
       confetti();
     } else {
@@ -1598,7 +1598,7 @@ function checkProgress() {
       stageTime = 0;
       sound.checkpoint();
       flash = 0.6;
-      showMsg(`CHECKPOINT +${bonus}s`, 2200, 'amber chev');
+      showMsg(`CHECKPOINT +${bonus}s`, 2200, 'amber');
       setTimeout(() => {
         if (state === 'playing') showMsg(`STAGE ${next.row + 1} · ${THEMES[next.theme].name}`, 2400);
       }, 2300);
@@ -2616,8 +2616,7 @@ function updateHud() {
   hud.fork.classList.toggle('hidden', !showFork);
 }
 
-// Centre message. look: its LED colour (cyan by default, or amber, pink or red) and its marks either
-// side, 'chev' for chevrons or 'flag' for chequered flags, as the arches have.
+// Centre message. look: its LED colour, cyan by default, or 'amber', 'pink' or 'red'.
 let msgTimer = 0;
 function showMsg(text, ms, look = '') {
   const el = $('msg');
@@ -2713,8 +2712,9 @@ function startGame() {
   controls.classList.add('active');
   if (settings.tilt && !tiltListening) {
     askTilt().then((ok) => {
-      // Motion access refused: say how to steer anyway.
-      if (!ok) showMsg('ALLOW MOTION ACCESS OR PICK BUTTON STEERING', 3000, 'red');
+      // Motion access refused: say how to steer anyway. The no-break space keeps OR with the
+      // choice it offers when the message wraps.
+      if (!ok) showMsg('ALLOW MOTION ACCESS OR\u00a0PICK BUTTON STEERING', 3000, 'red');
     });
   }
   goLandscape();

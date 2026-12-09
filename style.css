@@ -15,7 +15,7 @@
   --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px);
   --sar: env(safe-area-inset-right, 0px);
-  /* touch button size, and the round pedals' diameter (the message band keeps clear of them) */
+  /* touch button size, and the round pedals' diameter (the centre messages keep clear of them) */
   --tb: max(56px, min(13vh, 96px));
   --pd: max(76px, calc(var(--tb) * 1.2));
   /* The course furniture's materials (js/art.js), for the HUD: the arches' LED screens (a graphite
@@ -266,35 +266,36 @@ body { position: fixed; inset: 0; }
   box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 2px var(--sign), inset 0 0 0 3.5px var(--sign-white), 0 0 0 2px var(--led-amber), 0 0 12px 3px rgba(255, 166, 36, .7), 4px 4px 0 2px var(--ink);
 }
 
-/* Centre messages: a cut-in like the arches' LED screens, slanted as it sweeps in to centre. A
-   navy face with its grid of LEDs and a chequered strip along the foot, in a graphite bezel, the
-   words lit in the colour of the moment: amber for the countdown and checkpoints, the start's
-   cyan for GO!, the goal's pink with chequered flags, red when things go wrong. Chevrons point
-   in at the words, as on the arches. */
+/* Centre messages: the words alone, with nothing behind them to hide the road, slanted as they
+   sweep in to centre. The heavy italic letters burn white-hot like the arches' LEDs, ringed in the
+   colour of the moment and glowing with it: amber for the countdown and checkpoints, the start's
+   cyan for GO! and the stage names, the goal's pink, red when things go wrong. An ink outline and
+   a hard drop shadow, as on the billboards' lettering, keep them readable over any sky. A message
+   too long for one line splits into lines of even length. The top keeps the words where they sat
+   in the old LED screen: 11px down, less the .085em of extra half-leading that spaces wrapped
+   lines apart. */
 #msg {
   --acc: var(--led-cyan);
   --core: #effcff;
   --halo: rgba(42, 232, 255, .85);
   position: absolute;
-  top: 33%;
+  top: calc(33% + 11px - .085em);
   left: 50%;
   width: max-content;
   max-width: calc(100% - 32px);
-  padding: 7px 26px 15px;
+  padding: 0 26px;
   text-align: center;
+  text-wrap: balance;
   font-size: clamp(26px, 7vmin, 58px);
-  line-height: 1.08;
+  line-height: 1.25;
   letter-spacing: 2px;
   color: var(--core);
-  text-shadow: 0 0 4px var(--halo), 0 0 16px var(--halo);
-  background:
-    linear-gradient(104deg, transparent 0 7%, var(--led-sheen) 7% 19%, transparent 19% 22%, var(--led-sheen) 22% 24%, transparent 24%),
-    repeating-conic-gradient(var(--sign-white) 0 25%, #15121c 0 50%) 0 100% / 12px 12px repeat-x,
-    radial-gradient(circle, var(--led-dot) 0 1px, transparent 1.5px) 0 0 / 4px 4px,
-    var(--led-face);
-  border: 4px solid var(--graphite);
-  border-top-color: var(--graphite-sky);
-  box-shadow: inset 0 0 0 1px var(--ink), 0 -1px 0 2px var(--rim), 0 0 0 3px var(--ink), 7px 7px 0 3px var(--ink);
+  text-shadow:
+    -1.5px -1.5px 0 var(--acc), 0 -1.5px 0 var(--acc), 1.5px -1.5px 0 var(--acc), 1.5px 0 0 var(--acc),
+    1.5px 1.5px 0 var(--acc), 0 1.5px 0 var(--acc), -1.5px 1.5px 0 var(--acc), -1.5px 0 0 var(--acc),
+    -3.5px -3.5px 0 var(--ink), 0 -3.5px 0 var(--ink), 3.5px -3.5px 0 var(--ink), 3.5px 0 0 var(--ink),
+    3.5px 3.5px 0 var(--ink), 0 3.5px 0 var(--ink), -3.5px 3.5px 0 var(--ink), -3.5px 0 0 var(--ink),
+    5.5px 5.5px 0 var(--ink), 0 0 12px var(--halo), 0 0 24px var(--halo);
   opacity: 0;
   transform: translateX(-80%) skewY(-3deg);
   transition: opacity .18s, transform .22s cubic-bezier(.2, .9, .3, 1.2);
@@ -303,29 +304,7 @@ body { position: fixed; inset: 0; }
 #msg.amber { --acc: var(--led-amber); --core: #fff0d2; --halo: rgba(255, 166, 36, .9); }
 #msg.pink { --acc: var(--led-pink); --core: #ffe6f1; --halo: rgba(255, 46, 136, .9); }
 #msg.red { --acc: var(--led-red); --core: #ffe0e3; --halo: rgba(255, 58, 78, .9); }
-#msg.chev::before, #msg.chev::after, #msg.flag::before, #msg.flag::after {
-  content: "";
-  display: inline-block;
-  width: 1.3em;
-  height: .62em;
-  margin: 0 .4em .12em 0;
-  vertical-align: middle;
-  background: var(--acc);
-  -webkit-mask: var(--chev) center / contain no-repeat;
-  mask: var(--chev) center / contain no-repeat;
-}
-#msg.chev::after, #msg.flag::after { margin: 0 0 .12em .4em; transform: scaleX(-1); }
-#msg { --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 12'%3E%3Cpath d='M0 0h4.6l6 6-6 6H0l6-6zM11.7 0h4.6l6 6-6 6h-4.6l6-6zM23.4 0H28l6 6-6 6h-4.6l6-6z'/%3E%3C/svg%3E"); }
-/* the goal's chequered flags */
-#msg.flag::before, #msg.flag::after {
-  width: .9em;
-  height: .6em;
-  background: repeating-conic-gradient(var(--sign-white) 0 25%, #15121c 0 50%) 0 0 / .3em .3em;
-  box-shadow: 0 0 0 1px var(--acc), 0 0 8px var(--halo);
-  -webkit-mask: none;
-  mask: none;
-}
-/* with touch controls, keep the band clear of the pedals at the sides */
+/* with touch controls, keep the words clear of the pedals at the sides */
 .touch #msg { max-width: calc(100% - 2 * (max(var(--sal), var(--sar)) + 28px + var(--pd))); font-size: clamp(22px, 6.2vmin, 52px); }
 
 /* Score callouts (near misses, crashes, bonuses): a tag that punches in under TIME and SPEED and
