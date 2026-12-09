@@ -10,6 +10,28 @@ import { STYLE, postFrame, RES } from './style.js?v=__BUILD__';
 const BUILD = '__BUILD__';
 const BUILD_TIME = '__BUILD_TIME__'; // commit time (ISO 8601), stamped at deploy
 
+// Just after a deploy the CDN can answer this build's URL with the previous build's script, which
+// then runs against the new page's markup and breaks. A stale copy knows: the build in its own URL
+// isn't the one stamped inside it. It drops itself from the offline cache, says so on the title
+// screen and reloads, backing off and giving up after a few tries; it stops before running any of
+// the game.
+if (!BUILD.startsWith('__') && new URL(import.meta.url).searchParams.get('v') !== BUILD) {
+  for (const el of document.querySelectorAll('.build')) el.textContent = 'UPDATING… TRY AGAIN IN A MINUTE';
+  (async () => {
+    try {
+      for (const key of await caches.keys()) await (await caches.open(key)).delete(import.meta.url);
+    } catch (e) { /* no cache storage */ }
+    let tries = 0;
+    try {
+      tries = +sessionStorage.getItem('offrun-stale') || 0;
+      sessionStorage.setItem('offrun-stale', tries + 1);
+    } catch (e) { tries = 3; /* no storage: don't risk a reload loop */ }
+    if (tries < 3) setTimeout(() => location.reload(), 2000 * 2 ** tries);
+  })();
+  throw new Error(`stale script: build ${BUILD} on a page for ${new URL(import.meta.url).searchParams.get('v')}`);
+}
+try { sessionStorage.removeItem('offrun-stale'); } catch (e) { /* no storage */ }
+
 // Which build this is, shown small on the title and pause screens: the commit's short SHA and
 // when it was committed, in your local time. Compare it with the latest commit on main.
 function showBuild() {
@@ -2792,7 +2814,9 @@ function setSteer(mode) {
 }
 
 function bindUI() {
-  const on = (id, fn) => $(id).addEventListener('click', (e) => {
+  // (a button the page doesn't have is skipped, so a mismatched page and script can't stop the
+  // rest of the game starting)
+  const on = (id, fn) => $(id)?.addEventListener('click', (e) => {
     e.preventDefault();
     sound.init();
     sound.click();
