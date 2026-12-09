@@ -1728,6 +1728,8 @@ const SG = { x1: 0, y1: 0, u1: 0, s1: 1, x2: 0, y2: 0, u2: 0, s2: 1 };
 let frameT = 0, paintBlur = 0;
 // The fill colour last set by the helpers (setting it costs a colour parse; null = unknown).
 let lastFill = null;
+// The highest row the ground has been painted down from so far this frame (see drawSegment).
+let groundTop = Infinity;
 function setFill(c) {
   if (c !== lastFill) ctx.fillStyle = lastFill = c;
 }
@@ -1821,10 +1823,16 @@ function drawSegment(seg, fogC, f) {
   const wt = T.water;
   const gx = (s) => (wt && wt.side > 0 ? s.er - s.hw - s.xw : wt && wt.side < 0 ? s.el + s.hw : (s.el + s.er) / 2);
   const mx = Math.round((p1.x + p1.u * gx(seg) + p2.x + p2.u * gx(B)) / 2);
+  // The ground starts a row below the far edge where farther ground already covers that row. If it
+  // started on the same edge as the asphalt and paint, then whenever that edge falls between pixels
+  // (the screen shakes at top speed, and tilt steering turns the scene) both would be blended
+  // into it alike, and a thin line of ground would show across the road at every segment.
+  const gy = y2 > groundTop ? y2 + 1 : y2;
+  groundTop = Math.min(groundTop, gy);
   ctx.fillStyle = col(seg.gl);
-  ctx.fillRect(X0, y2, mx - X0, y1 - y2 + 1);
+  ctx.fillRect(X0, gy, mx - X0, y1 - y2 + 1);
   ctx.fillStyle = lastFill = col(seg.gr);
-  ctx.fillRect(mx, y2, X1 - mx, y1 - y2 + 1);
+  ctx.fillRect(mx, gy, X1 - mx, y1 - y2 + 1);
 
   if (seg.gridA > 0.05) {
     // neon grid lines with a soft glow close up
@@ -2322,6 +2330,7 @@ function render() {
   }
 
   // draw back to front (painter's algorithm) with sprites interleaved
+  groundTop = Infinity;
   for (let i = visible.length - 1; i >= 0; i--) {
     const seg = visible[i];
     const f = 1 - seg.fog;
