@@ -8,10 +8,9 @@
 - [ ] Tyre smoke (drifting; `tyreSmoke`)
 - [ ] Confetti (finish; `confetti`)
 - [ ] Rain streaks (Storm Coast; `drawRain`)
-- [ ] Lightning / impact screen flash (`flash`)
+- [ ] Screen flash: lightning, crashes and checkpoints (`flash`)
 - [ ] Oncoming traffic flashing its headlights at you (`drawHeadlampFlash`; lamp positions from `headlit` in art.js), in the traffic's LED glow
 - [ ] Screen shake (`shake`)
 - [ ] Speed lines at top speed (`postFrame`)
 - [ ] Vignette (`postFrame`)
 - [ ] Film grain (`postFrame`)
-- [ ] Cel-shading and ink-line pass on all sprites (`animeSprite`, `fxSprite`)

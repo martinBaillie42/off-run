@@ -2,7 +2,7 @@
 
 [← Graphics assets](../GRAPHICS_ASSETS.md)
 
-Styled after the CG roadside furniture of the MF Ghost anime (see [Style references](style-references.md)), with Japanese fittings: dark-green expressway guide signs with white lettering, galvanised steel, a lattice-truss gantry and water-filled cushion drums. Like the traffic they get their own finish (`inkFinish`) instead of the cel-shading pass: flat tones, a band of sky on lit faces, the road's blue-grey shade on faces turned away, a warm rim light, an ink outline, contact shadows and LED glow, with smaller copies for when they're far off (`mipFor`). Each is drawn to real size (`RU_M` metres to a road unit), so it sits with the cars.
+Styled after the CG roadside furniture of the MF Ghost anime (see [Style references](style-references.md)), with Japanese fittings: dark-green expressway guide signs with white lettering, galvanised steel, a lattice-truss gantry and water-filled cushion drums. Like the traffic they're finished by `inkFinish`: flat tones, a band of sky on lit faces, the road's blue-grey shade on faces turned away, a warm rim light, an ink outline, contact shadows and LED glow, with smaller copies for when they're far off (`mipFor`). Each is drawn to real size (`RU_M` metres to a road unit), so it sits with the cars.
 
 - [x] START arch (`drawArch('START', span)`): aluminium box-truss towers on ballast blocks, a truss beam 7 m up with an LED screen hung from it, and cyan chevron banners. It stands 24 segments up the road (`START_AT` in `js/main.js`), so you see all of it from the grid.
 - [x] CHECKPOINT arch (`drawArch('CHECKPOINT', span)`): the same in amber
