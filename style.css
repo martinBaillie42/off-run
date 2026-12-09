@@ -675,64 +675,6 @@ button.a2hs { border: 0; background: none; line-height: inherit; }
 .res-side .big-btn { padding-left: 34px; padding-right: 34px; }
 #pause .panel, #results .panel { max-width: 900px; }
 
-/* Mini map, top left under the score: the stage you're on and where its fork leads, the same way
-   up as the full map: the stage you're on at the bottom, the left stage straight above it and the
-   right stage beside that, joined by the roads. A button: tapping it pauses on the full map.
-   Finished like the readouts: a graphite housing with its label along the lighter band at the top,
-   and each stage a little plate painted with its region's sky over its ground, a dark horizon line
-   between them, a rim light along the top and an ink outline, named in title case as the guide
-   signs are. The roads have an ink casing, and the branch you're lined up for lights amber, as its
-   guide sign does. */
-#minimap {
-  pointer-events: auto;
-  position: absolute;
-  top: calc(var(--sat) + 74px);
-  left: calc(var(--sal) + 14px);
-  width: 204px;
-  padding: 0 8px 8px 7px;
-  text-align: left;
-  color: var(--paper);
-  background: linear-gradient(180deg, var(--rim) 0 1px, var(--graphite-sky) 1px 18px, var(--graphite) 18px) padding-box;
-  border: 2px solid var(--ink);
-  border-left: 5px solid var(--amber);
-  border-radius: 0;
-  box-shadow: 3px 3px 0 var(--ink);
-  font-size: 9px;
-  touch-action: manipulation;
-}
-#minimap:active { background: linear-gradient(180deg, var(--rim) 0 1px, #b8402e 1px 18px, #7e2a22 18px) padding-box; }
-.mm-lbl { display: flex; align-items: center; justify-content: space-between; height: 17px; margin-bottom: 5px; font-size: 9px; letter-spacing: 2px; color: var(--amber); text-shadow: 1px 1px 0 var(--ink); }
-.mm-lbl i { padding: 0 4px; font-style: inherit; letter-spacing: 1px; color: var(--ink); background: var(--amber); text-shadow: none; transform: skewX(-14deg); }
-.mm-node {
-  position: relative;
-  display: flex; align-items: center; gap: 3px;
-  width: calc(50% - 2px);
-  height: 18px; padding: 0 4px;
-  background:
-    linear-gradient(180deg, transparent 64%, rgba(30, 22, 40, .45) 64% 72%, transparent 72%),
-    linear-gradient(180deg, var(--s0), var(--s1) 40%, var(--s2) 64%, var(--g) 64%);
-  border: 1.5px solid var(--ink);
-  box-shadow: inset 0 1px 0 rgba(255, 205, 184, .75);
-  white-space: nowrap;
-}
-.mm-node span { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 9px; letter-spacing: 0; text-shadow: var(--outline), 1px 1px 2px var(--ink); }
-.mm-node b { flex: none; padding: 0 2px; font-size: 7px; line-height: 9px; color: var(--ink); background: var(--paper); text-shadow: none; }
-.mm-node.cur { box-shadow: inset 0 1px 0 rgba(255, 205, 184, .75), 0 0 0 1.5px var(--amber); }
-.mm-next { display: flex; gap: 4px; }
-.mm-roads { display: block; width: 100%; height: 10px; overflow: visible; }
-.mm-roads line { vector-effect: non-scaling-stroke; stroke-linecap: round; stroke: rgba(246, 241, 231, .55); stroke-width: 2; }
-.mm-roads line.sel { stroke: var(--led-amber); stroke-width: 3; }
-.mm-roads line.took { stroke: var(--paper); stroke-width: 3; }
-.mm-roads line.off { stroke: rgba(246, 241, 231, .18); }
-.mm-roads line.cas { stroke: var(--ink); stroke-width: 5; }
-.mm-roads line.cas.took { stroke-width: 6; }
-.mm-roads line.cas.off { stroke: rgba(30, 22, 40, .45); }
-.mm-node.goal { justify-content: center; background: repeating-conic-gradient(var(--sign-white) 0 25%, #15121c 0 50%) 0 0 / 8px 8px; }
-.mm-node.goal span { padding: 0 4px; background: var(--led-pink); }
-.mm-node.sel { box-shadow: inset 0 1px 0 rgba(255, 205, 184, .75), 0 0 0 1.5px var(--led-amber), 0 0 8px 1px rgba(255, 166, 36, .8); }
-.mm-node.took { box-shadow: inset 0 1px 0 rgba(255, 205, 184, .75), 0 0 0 1.5px var(--paper); }
-.mm-node.off { filter: grayscale(.85) brightness(.6); opacity: .5; }
-
 .times { font-size: 13px; max-width: 380px; margin: 0 auto 8px; text-shadow: 1px 1px 0 var(--ink); }
 .times div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px solid rgba(246, 241, 231, .18); }
 .times div span:last-child { color: var(--amber); font-variant-numeric: tabular-nums; }
@@ -788,14 +730,8 @@ body.touch.portrait .rotate-lock { display: flex; }
   .map-node span { font-size: 9px; letter-spacing: 0; }
   .pause-body .map { margin: 4px 0; }
   .pause-menu .big-btn { padding: 7px 34px; }
-  #minimap { top: calc(var(--sat) + 64px); transition: opacity .2s; }
   .res-score { font-size: 28px; }
   .res-body .times { margin: 0 0 6px; }
   .best { margin: 2px 0; font-size: 14px; }
   #title::before, #title::after, #results::before, #results::after { height: 3vh; }
-}
-/* On the narrowest phones the fork signs come down across the mini map's corner. The map shows the
-   same choice, so it steps aside while they're up. */
-@media (max-height: 430px) and (max-width: 820px) {
-  #hud:has(#fork:not(.hidden)) #minimap { opacity: 0; pointer-events: none; }
 }
