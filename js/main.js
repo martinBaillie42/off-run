@@ -1728,8 +1728,9 @@ const SG = { x1: 0, y1: 0, u1: 0, s1: 1, x2: 0, y2: 0, u2: 0, s2: 1 };
 let frameT = 0, paintBlur = 0;
 // The fill colour last set by the helpers (setting it costs a colour parse; null = unknown).
 let lastFill = null;
-// The highest row the ground has been painted down from so far this frame (see drawSegment).
-let groundTop = Infinity;
+// The rows the ground drawn so far this frame covers without a break, from groundTop down to just
+// above groundEnd (see drawSegment).
+let groundTop = Infinity, groundEnd = -Infinity;
 function setFill(c) {
   if (c !== lastFill) ctx.fillStyle = lastFill = c;
 }
@@ -1826,9 +1827,17 @@ function drawSegment(seg, fogC, f) {
   // The ground starts a row below the far edge where farther ground already covers that row. If it
   // started on the same edge as the asphalt and paint, then whenever that edge falls between pixels
   // (the screen shakes at top speed, and tilt steering turns the scene) both would be blended
-  // into it alike, and a thin line of ground would show across the road at every segment.
-  const gy = y2 > groundTop ? y2 + 1 : y2;
-  groundTop = Math.min(groundTop, gy);
+  // into it alike, and a thin line of ground would show across the road at every segment. The
+  // farther ground has to reach the row without a break: over a crest it can stop well up the
+  // screen, and starting lower would leave a gap along the top of the crest.
+  const gy = y2 > groundTop && y2 < groundEnd ? y2 + 1 : y2, ge = gy + y1 - y2 + 1;
+  if (gy <= groundEnd && ge >= groundTop) {
+    groundTop = Math.min(groundTop, gy);
+    groundEnd = Math.max(groundEnd, ge);
+  } else {
+    groundTop = gy;
+    groundEnd = ge;
+  }
   ctx.fillStyle = col(seg.gl);
   ctx.fillRect(X0, gy, mx - X0, y1 - y2 + 1);
   ctx.fillStyle = lastFill = col(seg.gr);
@@ -1974,7 +1983,9 @@ function drawSegment(seg, fogC, f) {
     }
   }
 
-  // Asphalt details: oil down the middle of each lane, patched repairs, sealed cracks, tyre marks.
+  // Asphalt details: oil down the middle of each lane, patched repairs, tyre marks. None of them
+  // crosses the road: close up at speed, a thin dark mark across it is gone in a frame or two and
+  // flickers like a glitch.
   if (mid) {
     ctx.globalAlpha = fade;
     const oc = col(mix3(road, DARK, 0.1));
@@ -1985,7 +1996,7 @@ function drawSegment(seg, fogC, f) {
         if (on(a - 0.08, b - 0.08) && on(a + 0.08, b + 0.08)) trap(a - 0.075, a + 0.075, b - 0.075, b + 0.075, oc);
       }
     }
-    // a patch of fresh, darker asphalt with sealed seams
+    // a patch of fresh, darker asphalt, sealed along its sides
     const cp = Math.floor(i / 29), p0 = cp * 29 + Math.floor(hash(cp, 4) * 17), plen = 3 + Math.floor(hash(cp, 5) * 9);
     if (hash(cp, 3) < 0.42 && i >= p0 && i < p0 + plen) {
       const d = hash(cp, 6) < 0.55 ? 1 : -1;
@@ -1997,14 +2008,7 @@ function drawSegment(seg, fogC, f) {
         const sc = col(mix3(road, DARK, 0.42)), sw = 0.007;
         trap(a - hw - sw, a - hw + sw, b - hw - sw, b - hw + sw, sc);
         trap(a + hw - sw, a + hw + sw, b + hw - sw, b + hw + sw, sc);
-        if (i === p0) piece(0, 0.12, a - hw, a + hw, a - hw, a + hw, sc);
-        if (i === p0 + plen - 1) piece(0.88, 1, b - hw, b + hw, b - hw, b + hw, sc);
       }
-    }
-    // a sealed crack across the road now and then
-    const cs = Math.floor(i / 23);
-    if (hash(cs, 11) < 0.55 && i === cs * 23 + Math.floor(hash(cs, 12) * 23)) {
-      piece(0.4, 0.52, seg.el, seg.er, seg.el, seg.er, col(mix3(road, DARK, 0.32)));
     }
     // tyre marks laid through the bends by drivers before you
     const ck = Math.floor(i / 40);
@@ -2331,6 +2335,7 @@ function render() {
 
   // draw back to front (painter's algorithm) with sprites interleaved
   groundTop = Infinity;
+  groundEnd = -Infinity;
   for (let i = visible.length - 1; i >= 0; i--) {
     const seg = visible[i];
     const f = 1 - seg.fog;
