@@ -224,15 +224,16 @@ body { position: fixed; inset: 0; }
 /* Fork route labels: dark-green guide signs like the roadside ones (drawSign): white lettering in
    title case beside an arrow bending off toward the branch, an inset white border, two hard bands
    of sheen, a rim light along the top and an ink outline. The branch you're lined up for lights
-   up in an amber LED frame; the other one dims. They hang below the near-miss tag, so the two never
-   cover each other. */
+   up in an amber LED frame; the other one dims. They sit level with the near-miss tag, one either
+   side of it, the gap between them wide enough for the longest callout so the two never cover each
+   other. Like the tag, they hang from the TIME and SPEED block and centre on it. */
 #fork {
   position: absolute;
-  top: calc(var(--sat) + 128px);
+  top: calc(100% + 4px);
   left: 50%;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 252px;
   white-space: nowrap;
   transform: translateX(-50%);
 }
@@ -721,7 +722,7 @@ body.touch.portrait .rotate-lock { display: flex; }
   .hud-block.right .led { gap: 4px; }
   #speedo { width: 150px; }
   #speed { font-size: 27px; }
-  #fork { top: calc(var(--sat) + 118px); gap: 10px; }
+  #fork { gap: 236px; }
   .fsign { gap: 6px; padding: 4px 11px 4px 7px; font-size: 14px; }
   .fsign.r { padding: 4px 7px 4px 11px; }
   .fsign svg { width: 14px; height: 22px; }
