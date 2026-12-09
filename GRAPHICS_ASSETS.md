@@ -28,7 +28,7 @@ The name in brackets is the function or file that draws the asset today.
 | 8 | [Parallax background layers](graphics-assets/08-parallax-layers.md) | Done |
 | 9 | [Regions](graphics-assets/09-regions.md): colour themes | Not started |
 | 10 | [Particles and effects](graphics-assets/10-particles-effects.md): dust, sparks, post-processing | Not started |
-| 11 | [UI and HUD](graphics-assets/11-ui-hud.md) | Not started |
+| 11 | [UI and HUD](graphics-assets/11-ui-hud.md) | In progress |
 
 ## Checking your work
 

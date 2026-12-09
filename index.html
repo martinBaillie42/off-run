@@ -21,29 +21,41 @@
 
   <div id="hud" class="hidden">
     <div class="hud-top">
-      <div class="hud-block left"><div class="lbl">SCORE</div><div id="score" class="val">0000000</div></div>
+      <div class="hud-block left">
+        <div class="lbl">SCORE <i lang="ja" aria-hidden="true">スコア</i></div>
+        <div class="led"><span id="score" class="val">0000000</span></div>
+      </div>
       <div class="hud-block center">
-        <div class="timebox"><div class="lbl">TIME</div><div id="time" class="val big">75</div></div>
-        <div id="speedo">
-          <div class="speedrow"><span id="speed">0</span><span class="unit">MPH</span><span class="gearbox">G<span id="gear">1</span></span></div>
-          <div id="rev"><div id="revFill"></div></div>
-          <div id="near"></div>
+        <div class="timebox">
+          <div class="lbl">TIME <i lang="ja" aria-hidden="true">タイム</i></div>
+          <div class="led"><span id="time" class="val big">75</span></div>
         </div>
+        <div id="speedo">
+          <div class="lbl">SPEED <i lang="ja" aria-hidden="true">スピード</i></div>
+          <div class="led">
+            <div class="speedrow"><span id="speed">0</span><span class="unit">MPH</span><span class="gearbox">G<span id="gear">1</span></span></div>
+            <div id="rev"><div id="revFill"></div></div>
+          </div>
+        </div>
+        <div id="near"></div>
       </div>
       <div class="hud-block right">
-        <div class="lbl">STAGE <span id="stage">1</span></div>
-        <div class="lbl">LAP</div><div id="lap" class="val small">0'00"00</div>
+        <div class="lbl">STAGE <b id="stage">1</b></div>
+        <div class="led"><span class="unit">LAP</span><span id="lap" class="val small">0'00"00</span></div>
       </div>
     </div>
-    <button id="pauseBtn" aria-label="Pause">❚❚</button>
+    <button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.4 1.6h2.7v8.8H2.4zM6.9 1.6h2.7v8.8H6.9z"/></svg></button>
     <button id="minimap" aria-label="Route map (pauses the game)"></button>
-    <div id="fork" class="hidden"><span id="forkL"></span><span id="forkR"></span></div>
-    <div id="msg"></div>
+    <div id="fork" class="hidden">
+      <div id="forkL" class="fsign"><svg viewBox="18 30 48 74" aria-hidden="true"><path class="stem" d="M58 104V70L36.8 48.8"/><path d="M19.8 31.8 48.8 36.8 24.8 60.8z"/></svg><span id="forkLn"></span></div>
+      <div id="forkR" class="fsign r"><svg viewBox="18 30 48 74" aria-hidden="true"><path class="stem" d="M58 104V70L36.8 48.8"/><path d="M19.8 31.8 48.8 36.8 24.8 60.8z"/></svg><span id="forkRn"></span></div>
+    </div>
+    <div id="msg"><span id="msgText"></span></div>
   </div>
 
   <div id="controls" class="hidden">
-    <div class="pbtn" id="pBrake"><div class="pfill"></div><span>BRAKE</span></div>
-    <div class="pbtn" id="pGas"><div class="pfill"></div><span>GAS</span></div>
+    <div class="pbtn" id="pBrake"><div class="pfill"></div><span>BRAKE</span><i lang="ja" aria-hidden="true">ブレーキ</i></div>
+    <div class="pbtn" id="pGas"><div class="pfill"></div><span>GAS</span><i lang="ja" aria-hidden="true">アクセル</i></div>
     <div class="pbtn steer" id="pLeft" aria-label="Steer left"><div class="pfill"></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4 7 12l9 8z"/></svg></div>
     <div class="pbtn steer" id="pRight" aria-label="Steer right"><div class="pfill"></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l9 8-9 8z"/></svg></div>
   </div>

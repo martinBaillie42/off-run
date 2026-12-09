@@ -1188,7 +1188,7 @@ function update(dt) {
     const n = Math.ceil(countdown);
     if (n < lastBeep && n >= 0) {
       lastBeep = n;
-      if (n > 0) { sound.beep(false); showMsg(String(n), 900); } else { sound.beep(true); showMsg('GO!', 900); }
+      if (n > 0) { sound.beep(false); showMsg(String(n), 900, 'amber'); } else { sound.beep(true); showMsg('GO!', 900, 'chev'); }
     }
     if (countdown <= 0) state = 'playing';
     rpm = lerp(rpm, 0.15 + 0.75 * gas, dt * 4);
@@ -1393,7 +1393,7 @@ function update(dt) {
       timeLeft = 0;
       state = 'timeup';
       endTimer = 0;
-      showMsg('TIME UP', 3000);
+      showMsg('TIME UP', 3000, 'red');
       sound.beep(false);
       controls.classList.remove('active');
     }
@@ -1467,7 +1467,8 @@ function callout(text, cls, pri) {
   if (now - popAt < 700 && pri < popPri) return;
   popAt = now; popPri = pri;
   const el = $('near');
-  el.textContent = text;
+  // the chain multiplier goes on a lit chip and the points glow (the text is the game's own)
+  el.innerHTML = text.replace(/ (x\d+)/, ' <i>$1</i>').replace(/ ([+-]\d+s?)$/, ' <b>$1</b>');
   el.className = cls;
   void el.offsetWidth;
   el.classList.add('pop');
@@ -1527,7 +1528,7 @@ function wipeout(c) {
   }
   // Bounce off: running into the back of something slower leaves you well below its speed.
   speed = c.dir > 0 ? Math.min(speed * 0.15, c.speed * 0.3) : speed * 0.15;
-  showMsg('WIPEOUT!', 1800);
+  showMsg('WIPEOUT!', 1800, 'red');
 }
 
 function respawnAfterWipeout() {
@@ -1564,7 +1565,7 @@ function checkProgress() {
       endTimer = 0;
       score += Math.floor(timeLeft) * 2000;
       sound.fanfare();
-      showMsg('GOAL!', 4000);
+      showMsg('GOAL!', 4000, 'pink flag');
       controls.classList.remove('active');
       confetti();
     } else {
@@ -1575,7 +1576,7 @@ function checkProgress() {
       stageTime = 0;
       sound.checkpoint();
       flash = 0.6;
-      showMsg(`CHECKPOINT +${bonus}s`, 2200);
+      showMsg(`CHECKPOINT +${bonus}s`, 2200, 'amber chev');
       setTimeout(() => {
         if (state === 'playing') showMsg(`STAGE ${next.row + 1} · ${THEMES[next.theme].name}`, 2400);
       }, 2300);
@@ -2540,7 +2541,7 @@ addEventListener('orientationchange', () => setTimeout(resize, 200));
 // ---------------------------------------------------------------------------
 // HUD + UI
 // ---------------------------------------------------------------------------
-const hud = { score: $('score'), time: $('time'), stage: $('stage'), lap: $('lap'), speed: $('speed'), gear: $('gear'), rev: $('revFill'), fork: $('fork'), forkL: $('forkL'), forkR: $('forkR') };
+const hud = { score: $('score'), time: $('time'), stage: $('stage'), lap: $('lap'), speed: $('speed'), gear: $('gear'), rev: $('revFill'), fork: $('fork'), forkL: $('forkL'), forkR: $('forkR'), forkLn: $('forkLn'), forkRn: $('forkRn') };
 const lastHud = {};
 function setText(el, key, v) {
   if (lastHud[key] !== v) {
@@ -2548,13 +2549,23 @@ function setText(el, key, v) {
     el.textContent = v;
   }
 }
+// The tachometer lights whole LED cells, as many as the cells drawn in style.css (#rev::after).
+const REV_CELLS = 16;
+// Place names in title case, as the guide signs letter them.
+const titleCase = (s) => s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 const fmtTime = (t) => {
   const m = Math.floor(t / 60), s = Math.floor(t % 60), c = Math.floor((t * 100) % 100);
   return `${m}'${String(s).padStart(2, '0')}"${String(c).padStart(2, '0')}`;
 };
 
 function updateHud() {
-  setText(hud.score, 'score', fmtScore(score));
+  // the score's leading zeros are unlit LEDs, and a minus lights up next to the first digit
+  const sc = fmtScore(score);
+  if (lastHud.score !== sc) {
+    lastHud.score = sc;
+    const m = /^(-?)(0*)(\d+)$/.exec(sc);
+    hud.score.innerHTML = m ? `<span class="z">${m[2]}</span>${m[1]}${m[3]}` : sc;
+  }
   setText(hud.time, 'time', String(Math.ceil(timeLeft)));
   hud.time.classList.toggle('warn', timeLeft <= 10 && state === 'playing');
   const st = stages[stageIdx];
@@ -2562,7 +2573,11 @@ function updateHud() {
   setText(hud.lap, 'lap', fmtTime(stageTime));
   setText(hud.speed, 'speed', String(Math.round((speed / MAX) * 180)));
   setText(hud.gear, 'gear', speed < 5 && state !== 'playing' ? 'N' : String(gear));
-  hud.rev.style.transform = `scaleX(${clamp(rpm, 0, 1).toFixed(3)})`;
+  const cells = Math.round(clamp(rpm, 0, 1) * REV_CELLS);
+  if (lastHud.rev !== cells) {
+    lastHud.rev = cells;
+    hud.rev.style.clipPath = `inset(0 ${(100 - (cells * 100) / REV_CELLS).toFixed(3)}% 0 0)`;
+  }
   // fork hint
   let showFork = false, forkSide = null;
   if (st && state === 'playing' && !st.decided && st.row < PYRAMID.length - 1) {
@@ -2570,8 +2585,8 @@ function updateHud() {
     if (pz > st.cp - st.leadin - 120) {
       const right = onRightBranch(findSegment(pz * SEG));
       showFork = true;
-      setText(hud.forkL, 'fl', '◀ ' + THEMES[PYRAMID[st.row + 1][st.col]].name);
-      setText(hud.forkR, 'fr', THEMES[PYRAMID[st.row + 1][st.col + 1]].name + ' ▶');
+      setText(hud.forkLn, 'fl', titleCase(THEMES[PYRAMID[st.row + 1][st.col]].name));
+      setText(hud.forkRn, 'fr', titleCase(THEMES[PYRAMID[st.row + 1][st.col + 1]].name));
       hud.forkL.classList.toggle('sel', !right);
       hud.forkR.classList.toggle('sel', right);
       forkSide = right;
@@ -2581,11 +2596,13 @@ function updateHud() {
   if (st) updateMinimap(forkSide);
 }
 
+// Centre message. look: its LED colour (cyan by default, or amber, pink or red) and its marks either
+// side, 'chev' for chevrons or 'flag' for chequered flags, as the arches have.
 let msgTimer = 0;
-function showMsg(text, ms) {
+function showMsg(text, ms, look = '') {
   const el = $('msg');
-  el.textContent = text;
-  el.classList.remove('pop');
+  $('msgText').textContent = text;
+  el.className = look;
   void el.offsetWidth;
   el.classList.add('pop');
   clearTimeout(msgTimer);
@@ -2666,7 +2683,7 @@ function updateMinimap(right) {
     minimap.key = key;
     const plate = (theme, cls, tag) => {
       const T = THEMES[theme];
-      return `<div class="mm-node ${cls}" style="--s0:${T.sky[0]};--s1:${T.sky[1]};--s2:${T.sky[2]};--g:${T.grass[0]}">${tag ? `<b>${tag}</b>` : ''}<span>${T.name}</span></div>`;
+      return `<div class="mm-node ${cls}" style="--s0:${T.sky[0]};--s1:${T.sky[1]};--s2:${T.sky[2]};--g:${T.grass[0]}">${tag ? `<b>${tag}</b>` : ''}<span>${titleCase(T.name)}</span></div>`;
     };
     let next, roads;
     if (final) {
@@ -2679,9 +2696,11 @@ function updateMinimap(right) {
       roads = `<line class="mm-l ${st(cur.col)}" x1="0.5" y1="1" x2="0.5" y2="0"/>`
         + `<line class="mm-r ${st(cur.col + 1)}" x1="0.5" y1="1" x2="1.5" y2="0"/>`;
     }
+    // each road over an ink casing
+    const casing = roads.replace(/class="mm-[lr]/g, 'class="cas');
     minimap.el.innerHTML = `<div class="mm-lbl">STAGE ${cur.row + 1}<i>MAP</i></div>`
       + `<div class="mm-next">${next}</div>`
-      + `<svg class="mm-roads" viewBox="0 0 2 1" preserveAspectRatio="none" aria-hidden="true">${roads}</svg>`
+      + `<svg class="mm-roads" viewBox="0 0 2 1" preserveAspectRatio="none" aria-hidden="true">${casing}${roads}</svg>`
       + plate(cur.theme, 'cur');
     minimap.l = [...minimap.el.querySelectorAll('.mm-l')];
     minimap.r = [...minimap.el.querySelectorAll('.mm-r')];
@@ -2720,7 +2739,7 @@ function startGame() {
   if (settings.tilt && !tiltListening) {
     askTilt().then((ok) => {
       // Motion access refused: say how to steer anyway.
-      if (!ok) showMsg('ALLOW MOTION ACCESS OR PICK BUTTON STEERING', 3000);
+      if (!ok) showMsg('ALLOW MOTION ACCESS OR PICK BUTTON STEERING', 3000, 'red');
     });
   }
   goLandscape();
