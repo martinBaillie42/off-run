@@ -779,3 +779,25 @@ The sources used for the [target look](style-references.md), in the order they w
 
   The pages themselves haven't been read: tips.clip-studio.com and medibangpaint.com couldn't be reached from the cloud environment. The basis for the Storm Coast's sky in greys, darker overhead and paler low down, with the paler sky showing in the gaps between the clouds, the scud ragged, the haze low down, and the curtains of rain showing only against the paler sky low down.
 - [TV Tropes: Rain Aura](https://www.tvtropes.org/pmwiki/pmwiki.php/Main/RainAura). From a search summary only: the misty spray raised as raindrops strike things is shown in anime the whole time it rains heavily, which gives rain scenes their mood and makes the rain easier to draw. It's a list of tropes, not a painting lesson, and the page itself hasn't been read. With the lessons above, the basis for the haze low down on the Storm Coast, where the rain veils the distance.
+- [Wikipedia: MF Ghost](https://en.wikipedia.org/wiki/MF_Ghost), [Japanese Wikipedia: MFゴースト](https://ja.wikipedia.org/wiki/MF%E3%82%B4%E3%83%BC%E3%82%B9%E3%83%88), [MF Ghost Wiki: MFG (Organisation)](https://mfghost.fandom.com/wiki/MFG_%28Organisation%29) (a fan wiki), [Anime-Planet: MF Ghost reviews](https://www.anime-planet.com/anime/mf-ghost/reviews) and [Opinyuns: Anime Review: MF Ghost](https://www.opinyuns.com/post/anime-review-mf-ghost). From search summaries only, which don't make clear which page each point came from:
+  - in the story, every race is filmed by drones that follow the cars and streamed worldwide over the internet (the fan wiki)
+  - the camerawork often looks like a live TV broadcast, and viewers are shown lap graphics and the running positions during the races (reviews)
+
+  No source describing the anime's own on-screen graphics (their layout, lettering or colours) turned up, in English or Japanese, and the pages themselves haven't been read. The basis for treating the HUD as a race broadcast's graphics laid over the picture, built from the game's own course furniture rather than copied from the anime.
+- [Toyota: Feb. 27, 1981](https://global.toyota/detail/7597746) (Toyota's announcement of the first Soarer), [Wikipedia: Toyota Soarer](https://en.wikipedia.org/wiki/Toyota_Soarer) and [Motor-Fan](https://motor-fan.jp/?p=1066461) (Japanese). From search summaries only:
+  - Toyota's announcement says the VR, VX and GT grades had electronic displays with no needles: a digital speedometer and a graph-style tachometer, beside fuel and temperature gauges in fluorescent tubes
+  - Wikipedia says the speed and tachometer displays used LEDs, on the top and mid trims; Motor-Fan describes a green fluorescent display, so the sources differ on what lit them
+
+  The pages themselves haven't been read. The basis for the rev bar as a bar graph of lit cells beside the speed in digits.
+- [RaceFans](https://www.racefans.net/?p=478947) and [griiip: The evolution of on-screen graphics in motorsports](https://www.griiip.com/post/the-evolution-of-on-screen-graphics-in-motorsports). From search summaries only, which don't make clear which page each point came from:
+  - F1's first on-screen graphics, showing time gaps, came in 1994, nine years after the onboard cameras
+  - the timing tower arrived in 2017 and is now fixed to the left-hand side of the screen
+  - common graphics are live telemetry laid over onboard video, and track maps showing where the cars are
+  - F1's broadcast director has said that several graphics overlaid at once can get busy
+
+  The pages themselves haven't been read. The basis for treating the HUD as a broadcast's graphics: compact panels kept to the edges of the picture, and no more on screen at once than the race needs.
+- [Wikipedia: Initial D (video game series)](https://en.wikipedia.org/wiki/Initial_D_Arcade_Stage), [Overtake: Initial D Arcade Tachometer](https://overtake.gg/downloads/initial-d-arcade-tachometer.21199/updates) and [Overtake: Initial D Arcade HUD](https://overtake.gg/threads/initial-d-arcade-hud.138612/page-3). From search summaries only:
+  - a later release of the arcade game reworked its tachometer to show when the speed falls below the current gear's range, and added a drift gauge (Wikipedia, whose wording leaves unclear which release each came in)
+  - fans' recreations of the arcade games' HUDs show the revs, speed and gear together, styled differently in each release (Overtake)
+
+  The pages themselves haven't been read. The basis for keeping the speed, gear and revs together in one readout, as Japanese racing games do.
