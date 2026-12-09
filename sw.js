@@ -19,11 +19,27 @@ const ASSETS = [
 ];
 const NAV_TIMEOUT = 3000; // ms to wait on a slow network before launching from the cache
 
+// The build is in every asset URL, but just after a deploy the CDN can still answer a new URL
+// with the previous build's file. These scripts carry the build stamp inside them, so a copy is
+// only kept once it's from this build; keeping a stale one would break the game until the next
+// deploy (the new page's markup with the old script).
+const STAMPED = ['/js/main.js', '/js/art.js'];
+async function fromThisBuild(url, res) {
+  if (!STAMPED.some((p) => new URL(url, location.href).pathname.endsWith(p))) return true;
+  return (await res.clone().text()).includes(BUILD);
+}
+
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    // Skip the HTTP cache so the copy we keep matches this build.
-    await cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' })));
+    // Skip the HTTP cache so the copy we keep matches this build. If the CDN hands back a stale
+    // script the install fails, and the browser tries again on a later visit.
+    await Promise.all(ASSETS.map(async (url) => {
+      const res = await fetch(new Request(url, { cache: 'reload' }));
+      if (!res.ok) throw new Error(`${url}: ${res.status}`);
+      if (!(await fromThisBuild(url, res))) throw new Error(`${url}: not from build ${BUILD}`);
+      await cache.put(url, res);
+    }));
     await self.skipWaiting();
   })());
 });
@@ -48,12 +64,13 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(page(req, e));
     return;
   }
-  // Assets have the build in their URL, so a cached copy is never stale.
+  // Assets have the build in their URL, so a cached copy is never stale (stale scripts are never
+  // kept: see fromThisBuild).
   e.respondWith((async () => {
     const hit = await caches.match(req);
     if (hit) return hit;
     const res = await fetch(req);
-    if (res.ok) {
+    if (res.ok && await fromThisBuild(req.url, res)) {
       const copy = res.clone();
       e.waitUntil(caches.open(CACHE).then((c) => c.put(req, copy)));
     }
