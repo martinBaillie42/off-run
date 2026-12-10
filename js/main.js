@@ -1698,7 +1698,7 @@ function project(p, camX, camY, camZ) {
 // Road surface
 // ---------------------------------------------------------------------------
 // Drawn like the CG road of a Japanese street-racing anime and finished to match the player car:
-// flat paint tones, a hard sky reflection on the far asphalt, ink edges, rim light on concrete
+// flat paint tones, a sky reflection fading in on the far asphalt, ink edges, rim light on concrete
 // and steel, cool shade on faces turned away. The details are Japanese: crisp white paint with
 // long dashes, an orange no-passing centre line through the bends of 2-lane roads, arrow-feather
 // chevrons before the sharp ones, concrete gutters and curbs, white guardrails with amber
@@ -1709,7 +1709,7 @@ const RAIL_H = 170;               // gore guardrail height (world units)
 const DASH = 12, DASH_ON = 5;     // lane dashes: 5 segments painted, 7 bare
 const GUTTER = 0.075;             // concrete gutter along the edge of smaller roads (road units)
 const CURB = 0.055;               // town curb (road units)
-const SHEEN = [16, 58];           // the far asphalt reflects the sky from here, and more from here (segments)
+const SHEEN = [12, 24, 40, 80];   // the far asphalt's sky reflection fades in between these, and more between these (segments)
 const BEND = 2.6;                 // a bend this sharp gets slow-down chevrons before it...
 const NO_PASS = 1.8;              // ...and on a 2-lane road, this sharp a no-passing centre line
 const CHEVRONS = [4, 11, 19, 28, 38, 49]; // segments before a sharp bend: they close up toward it
@@ -1721,6 +1721,13 @@ const INK = STYLE.ink;
 // Cool cel shadow on faces turned away from the light (k = strength): blue-grey, so concrete and
 // steel in shade don't turn purple.
 const cool = (c, k = 1) => [c[0] * (1 - 0.36 * k), c[1] * (1 - 0.34 * k), c[2] * (1 - 0.18 * k) + 10 * k];
+// How strongly the asphalt d segments ahead reflects the sky: fading in smoothly to the region's
+// first strength between SHEEN[0] and SHEEN[1], then to its full strength between SHEEN[2] and
+// SHEEN[3].
+function sheen(seg, d) {
+  const a = clamp((d - SHEEN[0]) / (SHEEN[1] - SHEEN[0]), 0, 1), b = clamp((d - SHEEN[2]) / (SHEEN[3] - SHEEN[2]), 0, 1);
+  return seg.shA * easeInOut(0, 1, a) + seg.shB * easeInOut(0, 1, b);
+}
 
 // The segment being drawn: screen x, y, pixels per road unit and scale at its near (1) and far
 // (2) edges. Offsets given to the helpers below are lateral, in road units.
@@ -1802,7 +1809,7 @@ function drawSegment(seg, fogC, f) {
   lastFill = null; // sprites and cars drawn in between may have changed it
   g.x1 = p1.x; g.y1 = y1; g.u1 = p1.u; g.s1 = p1.scale;
   g.x2 = p2.x; g.y2 = y2; g.u2 = p2.u; g.s2 = p2.scale;
-  const i = seg.index, n = seg.dn;
+  const i = seg.index, n = seg.dz; // how far ahead its middle is (segments)
   const near = n < 45, mid = n < DETAIL, edge = n < EDGE; // levels of detail
   const fade = clamp((DETAIL - n) / 30, 0, 1), efade = clamp((EDGE - n) / 30, 0, 1); // fading out with distance
   const col = (c) => rgbStr(c, fogC, f);
@@ -1816,9 +1823,27 @@ function drawSegment(seg, fogC, f) {
   const paved = seg.pv > 0.5 || seg.rt === 'freeway' || seg.rt === 'dual' || seg.rt === 'super';
   const town = paved && seg.pv > 0.5;
   const ic = col(INK), iw = STYLE.inkW;
-  // The far asphalt reflects the sky in two hard steps, like the horizon reflection on the car.
-  const sh = clamp((n - SHEEN[0]) / 2.5, 0, 1) * seg.shA + clamp((n - SHEEN[1]) / 4, 0, 1) * seg.shB;
+  // The far asphalt reflects the sky, more and more toward the horizon (sheen). Where the
+  // reflection changes along a segment tall enough on screen to show it, the asphalt, the paved
+  // shoulders and the broad marks on them are filled with a gradient from the reflection at the
+  // segment's near end to the one at its far end, so it's smooth from one segment to the next:
+  // each segment in one flat tone, it went up in a staircase of bands. Thin marks are too small to
+  // show the difference and take the reflection at the segment's middle.
+  const sh1 = sheen(seg, n - 0.5), sh2 = sheen(seg, n + 0.5), sh = (sh1 + sh2) / 2;
+  const graded = sh2 - sh1 > 0.003 && p1.y - p2.y > 1.5;
   const road = mix3(seg.road, seg.sheen, sh), pave = mix3(seg.pave, seg.sheen, sh);
+  // the fill for surface c reflecting the sky (mixed k of the way to colour x, if given)
+  const surface = (c, x = null, k = 0) => {
+    const at = (s) => {
+      const r = mix3(c, seg.sheen, s);
+      return col(x ? mix3(r, x, k) : r);
+    };
+    if (!graded) return at(sh);
+    const gr = ctx.createLinearGradient(0, y1, 0, y2);
+    gr.addColorStop(0, at(sh1));
+    gr.addColorStop(1, at(sh2));
+    return gr;
+  };
 
   // --- Ground, split so a sea can lie on one side: the split follows the road on that side.
   const wt = T.water;
@@ -1904,10 +1929,10 @@ function drawSegment(seg, fogC, f) {
   }
 
   // --- Shoulders and asphalt
-  const shc = col(paved ? pave : seg.verge);
+  const shc = paved ? surface(seg.pave) : col(seg.verge);
   band((s) => s.el - SH_W, (s) => s.el, shc);
   band((s) => s.er, (s) => s.er + SH_W, shc);
-  band((s) => s.el, (s) => s.er, col(road));
+  band((s) => s.el, (s) => s.er, surface(seg.road));
   if (solid) {
     // the island between a fork's branches: a shoulder each side, curbed grass between
     band((s) => s.g0, (s) => s.g1, shc);
@@ -1988,7 +2013,7 @@ function drawSegment(seg, fogC, f) {
   // flickers like a glitch.
   if (mid) {
     ctx.globalAlpha = fade;
-    const oc = col(mix3(road, DARK, 0.1));
+    const oc = surface(seg.road, DARK, 0.1);
     for (const d of [-1, 1]) {
       const nl = d > 0 ? seg.n + Math.ceil(seg.xw / LANE - 0.01) : seg.n;
       for (let k = 0; k < nl; k++) {
@@ -2004,7 +2029,7 @@ function drawSegment(seg, fogC, f) {
       const lx = lane + 0.25 + 0.5 * hash(cp, 8), hw = 0.1 + 0.16 * hash(cp, 9);
       const a = fx(seg, d * (seg.med + lx * LANE)), b = fx(B, d * (B.med + lx * LANE));
       if (on(a - hw, b - hw) && on(a + hw, b + hw)) {
-        trap(a - hw, a + hw, b - hw, b + hw, col(mix3(road, DARK, 0.17)));
+        trap(a - hw, a + hw, b - hw, b + hw, surface(seg.road, DARK, 0.17));
         const sc = col(mix3(road, DARK, 0.42)), sw = 0.007;
         trap(a - hw - sw, a - hw + sw, b - hw - sw, b - hw + sw, sc);
         trap(a + hw - sw, a + hw + sw, b + hw - sw, b + hw + sw, sc);
@@ -2099,7 +2124,7 @@ function drawSegment(seg, fogC, f) {
   if (on(seg.sl - seg.med - 0.05, B.sl - B.med - 0.05) && on(seg.sl + seg.med + 0.05, B.sl + B.med + 0.05)) {
     if (median) {
       // a strip of paler paving for the barrier to stand on, white edge lines either side
-      band((s) => s.sl - s.med, (s) => s.sl + s.med, col(mix3(road, CONCRETE, 0.35)));
+      band((s) => s.sl - s.med, (s) => s.sl + s.med, surface(seg.road, CONCRETE, 0.35));
       line((s) => s.sl - s.med - 0.04, 0.016, lc);
       line((s) => s.sl + s.med + 0.04, 0.016, lc);
     } else if (seg.center === 'double') {
@@ -2316,8 +2341,13 @@ function render() {
     const idx = base.index + n;
     if (idx >= segments.length) break;
     const seg = segments[idx];
-    seg.fog = 1 / Math.pow(Math.E, (n / DRAW) * (n / DRAW) * FOG);
+    // How far ahead the middle of the segment is (segments). The shading that deepens with
+    // distance is worked out from this, not from the count n, which jumps by a whole segment as
+    // each one passes: shading from it stepped back a segment at a time, juddering at speed.
+    const d = n + 0.5 - basePct;
+    seg.fog = 1 / Math.pow(Math.E, (d / DRAW) * (d / DRAW) * FOG);
     seg.dn = n;
+    seg.dz = d;
     project(seg.p1, playerX * ROAD_W - x, camY, position);
     project(seg.p2, playerX * ROAD_W - x - dx, camY, position);
     x += dx;
