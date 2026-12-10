@@ -84,6 +84,7 @@
         <button id="optMusic" class="chip">MUSIC</button>
         <button id="optSfx" class="chip">SOUND FX</button>
         <button id="optMap" class="chip">ROUTE MAP</button>
+        <button id="optDev" class="chip dev-chip hidden">DEV</button>
       </div>
       <div class="row touch-only">
         <button id="optSteer" class="chip">STEER: TILT</button>
@@ -109,6 +110,7 @@
             <button id="pMusic" class="chip">MUSIC</button>
             <button id="pSteer" class="chip touch-only">STEER: TILT</button>
             <button id="pQuit" class="chip">QUIT</button>
+            <button id="pDev" class="chip dev-chip hidden">DEV</button>
           </div>
           <div class="build"></div>
         </div>
@@ -122,6 +124,24 @@
       <div id="titleMap" class="map"></div>
       <div class="hint">Every stage ends at a fork: keep LEFT to carry straight on up the map, or go RIGHT for tougher roads.</div>
       <button id="mBack" class="big-btn">BACK</button>
+    </div>
+  </div>
+
+  <div id="devScreen" class="screen hidden">
+    <div class="panel">
+      <h2>DEV MODE</h2>
+      <div class="dev-body">
+        <div id="devOpts" class="dev-opts"></div>
+        <div class="dev-side">
+          <div class="section-lbl">TAP A STAGE TO START THERE</div>
+          <div id="devMap" class="map"></div>
+          <button id="dStart" class="big-btn">START</button>
+          <div class="row">
+            <button id="dBack" class="chip">BACK</button>
+            <button id="dReset" class="chip">RESET DEFAULTS</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 

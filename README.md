@@ -40,6 +40,20 @@ The title screen lets you pick one of three original radio stations and switch m
 - The game works offline. Once you've opened it with a connection (from the home-screen icon, since that keeps its own storage apart from Safari), it keeps a copy on the phone and launches without network. Each new version is saved the next time you open it online.
 - Tilt steering asks for motion-sensor permission on your first tap. If that tap is START, the race waits until you allow it. You need to allow it to steer by tilt; with STEER set to BUTTONS nothing is asked. Turn the phone like a wheel or tip it like a tray: it steers from how far the screen is tipped from level.
 
+## Dev / tester mode
+
+A hidden screen for testing. To open it, tap the OFF-RUN logo on the title screen 5 times quickly, type `DEV` on the title screen, or load the page with `?dev`. While it's on, a DEV button appears on the title screen and the pause menu. Each setting shows its default next to it:
+
+- **Dev mode** ON/OFF, at the top. Switching it OFF puts every setting back to the normal game's and hides the DEV buttons until it's unlocked again the same way. Done from the pause menu, the clock and traffic go back to normal at once, and the rest from the next start.
+
+- **Timer** on/off. It defaults to ON from stage 1 and OFF when you pick a later stage (you can turn it back on).
+- **Traffic** on/off.
+- **Start time** (normally 75 s). It and the checkpoint times are greyed out and can't be changed while the timer is off, since they aren't used then.
+- **Time added at each checkpoint**, set separately for each stage. The defaults go down by stage: +66 s into stage 2, +64 s into stage 3, +62 s into stage 4 and +60 s into stage 5.
+- **Start at**: tap any stage on the map to start the run there. **Play** is THIS STAGE ONLY (the run ends at that stage's checkpoint) or ON TO THE GOAL.
+
+Timer and traffic changes made from the pause menu apply straight away. The other settings apply from the next start or restart. A run that uses any setting other than its default doesn't count towards the best score.
+
 ## Run locally
 
 ```sh

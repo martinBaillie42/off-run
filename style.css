@@ -715,3 +715,46 @@ body.touch.portrait .rotate-lock { display: flex; }
   .best { margin: 2px 0; font-size: 14px; }
   #title::before, #title::after, #results::before, #results::after { height: 3vh; }
 }
+
+/* Dev / tester mode (secret): settings on the left, the stage picker on the right. */
+#devScreen { background: rgba(20, 14, 28, .82); }
+#devScreen .panel { max-width: 960px; }
+.dev-body { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 0 26px; }
+.dev-opts { min-width: 320px; text-align: left; }
+.dev-opts .section-lbl { margin: 10px 0 4px; }
+.dev-row { display: flex; align-items: center; gap: 10px; padding: 3px 0; border-bottom: 1px solid rgba(246, 241, 231, .18); font-size: 13px; text-shadow: 1px 1px 0 var(--ink); }
+.dev-lbl { width: 104px; flex: none; }
+.dev-ctl { display: flex; align-items: center; gap: 6px; flex: none; }
+.dev-def { margin-left: auto; padding-left: 8px; font-size: 11px; color: rgba(246, 241, 231, .6); white-space: nowrap; }
+.dev-ctl .chip { padding: 3px 10px; font-size: 12px; }
+.dev-ctl .dev-step { padding: 3px 7px; min-width: 30px; }
+.dev-val { min-width: 44px; text-align: center; color: var(--amber); font-variant-numeric: tabular-nums; }
+.dev-pick { color: var(--amber); }
+.dev-chip { border-color: var(--amber); }
+.dev-timed.off { opacity: .4; filter: grayscale(1); }
+.dev-timed.off .chip { box-shadow: none; }
+.dev-why { color: rgba(246, 241, 231, .7); letter-spacing: 1px; }
+.dev-ctl .dev-master { padding-left: 18px; padding-right: 18px; }
+#devMap button.map-node { padding: 0; font: inherit; cursor: pointer; }
+#devMap .map-node.cur::after { content: "START"; }
+.dev-side .big-btn { padding-left: 34px; padding-right: 34px; }
+.dev-side .section-lbl { margin: 10px 0 0; }
+@media (max-height: 430px) {
+  #devScreen h2 { font-size: 26px; margin-bottom: 0; }
+  .dev-body { flex-wrap: nowrap; gap: 0 14px; }
+  .dev-opts { min-width: 0; }
+  .dev-row { gap: 6px; padding: 1px 0; font-size: 11px; }
+  .dev-lbl { width: 84px; }
+  .dev-ctl { gap: 4px; }
+  .dev-ctl .chip { padding: 2px 8px; font-size: 11px; }
+  .dev-ctl .dev-step { padding: 2px 4px; min-width: 24px; }
+  .dev-val { min-width: 36px; }
+  .dev-def { font-size: 10px; }
+  .dev-opts .section-lbl { margin: 4px 0 1px; font-size: 10px; letter-spacing: 3px; }
+  .dev-side .section-lbl { margin: 4px 0 0; font-size: 10px; letter-spacing: 3px; }
+  #devMap { --cw: 66px; --rh: 32px; --nw: 62px; --nh: 20px; padding: 6px 12px 6px 4px; }
+  #devMap .map-node span { font-size: 8px; }
+  #devMap .map-lbl { width: 14px; font-size: 11px; }
+  .dev-side .big-btn { padding: 5px 30px; font-size: 18px; margin: 2px auto 6px; }
+  .dev-side .row { margin: 2px 0; }
+}

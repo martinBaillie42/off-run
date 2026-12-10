@@ -179,6 +179,27 @@ const settings = {
 };
 let best = store.get('best', 0);
 
+// Developer / tester mode, kept secret: tap the OFF-RUN logo 5 times on the title screen, type DEV
+// there, or open the page with ?dev. It stays on, on this device, until it's switched OFF
+// (which puts every setting back to the normal game's). Its
+// settings are remembered too. Runs that use any of them don't count towards the best score.
+const DEV_DEFAULTS = { timer: true, traffic: true, start: TIME_START, bonus: TIME_BONUS, row: 0, col: 0, only: false };
+const dev = (() => {
+  const d = { unlocked: false, ...DEV_DEFAULTS, ...store.get('dev', {}) };
+  d.bonus = TIME_BONUS.map((v, i) => (Number.isFinite(d.bonus?.[i]) ? d.bonus[i] : v));
+  return d;
+})();
+const devOn = (k) => dev.unlocked && dev[k];
+const devOff = (k) => dev.unlocked && !dev[k];
+const devStage1 = () => !dev.row && !dev.col;
+// The timer's default: on from stage 1, off when the run starts at a later stage.
+const devTimerDefault = () => devStage1();
+function devCheats() {
+  return dev.unlocked && (!dev.timer || !dev.traffic || dev.start !== TIME_START || dev.only || !devStage1()
+    || dev.bonus.some((v, i) => v !== TIME_BONUS[i]));
+}
+function saveDev() { store.set('dev', dev); }
+
 
 // ---------------------------------------------------------------------------
 // Track
@@ -339,7 +360,7 @@ function buildStage(st) {
   const r = rng(trackSeed * 1000 + st.row * 31 + st.col * 7);
   const d = st.diff;
   st.start = segments.length;
-  if (st.row === 0) addRoad(0, 60, 0, 0, 0);
+  if (st.first) addRoad(0, 60, 0, 0, 0);
   while (segments.length - st.start < STAGE_BODY) {
     const k = r();
     const dir = r() < 0.5 ? -1 : 1;
@@ -396,8 +417,8 @@ function buildStage(st) {
   }
 
   colorize(st.start, st.end, st.theme, st.theme, 0, 1);
-  decorate(st.start + (st.row === 0 ? START_AT + 4 : 0), st.cp - leadin + 20, st.theme, 1, r() * 1e9);
-  if (st.row === 0) addSprite(START_AT, 'arch:START:' + archSpan(segments[START_AT]), 0);
+  decorate(st.start + (st.first ? START_AT + 4 : 0), st.cp - leadin + 20, st.theme, 1, r() * 1e9);
+  if (st.first) addSprite(START_AT, 'arch:START:' + archSpan(segments[START_AT]), 0);
 
   // lead-in: fork signs and the fork itself (or goal signs) + sparse scenery
   const T = THEMES[st.theme];
@@ -521,11 +542,14 @@ function decideFork(st, goRight) {
   sound.click();
 }
 
-function resetTrack() {
+// play: a run is starting (not the title screen's attract mode), so dev mode may start it at a
+// later stage.
+function resetTrack(play) {
   segments = [];
   dropForkSigns();
   trackSeed = Math.floor(Math.random() * 1e6);
-  stages = [newStage(0, 0)];
+  stages = [play && dev.unlocked ? newStage(dev.row, dev.col) : newStage(0, 0)];
+  stages[0].first = true;
   buildStage(stages[0]);
 }
 
@@ -646,6 +670,7 @@ let position = 0, speed = 0, playerX = 0, steerVal = 0;
 let sideV = 0; // sideways speed (road units/s)
 let timeLeft = TIME_START, score = 0, stageIdx = 0, stageTime = 0, totalTime = 0;
 let stageTimes = [];
+let devRun = false; // this run uses dev settings, so it doesn't count towards the best score
 let countdown = 0, endTimer = 0, crashTimer = 0, shake = 0, flash = 0;
 let cars = [];
 let particles = [];
@@ -656,11 +681,12 @@ let braking = false;
 let rain = [];
 let wipeT = 0, invuln = 0, scrapeT = 0, pzPrev = 0;
 
-function resetRun() {
-  resetTrack();
+function resetRun(play = false) {
+  resetTrack(play);
   resetPedals();
   position = 0; speed = 0; playerX = 0; steerVal = 0; sideV = 0;
-  timeLeft = TIME_START; score = 0; stageIdx = 0; stageTime = 0; totalTime = 0; stageTimes = [];
+  timeLeft = play && dev.unlocked ? dev.start : TIME_START; score = 0; stageIdx = 0; stageTime = 0; totalTime = 0; stageTimes = [];
+  devRun = play && devCheats();
   crashTimer = 0; shake = 0; particles = []; bgOff = [0, 0];
   wipeT = 0; invuln = 0; wrongRun = null;
   playerX = laneX(segments[0], 1, 0);
@@ -674,6 +700,7 @@ function resetRun() {
 // Traffic scales with the number of lanes, so a 2-lane road isn't as packed as a freeway. With
 // only one lane each way it's lighter still: there's nowhere to go round a car but the oncoming lane.
 function trafficCount() {
+  if (devOff('traffic')) return 0;
   const st = stages[stageIdx] || stages[0];
   const seg = findSegment(position + PLAYER_Z + 150 * SEG);
   const k = seg.n + seg.nx === 1 ? SINGLE : 1;
@@ -1035,6 +1062,7 @@ addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
+  devKey(e.code);
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
   if (e.code === 'KeyM') setMusic(!settings.music);
   if (e.code === 'Enter') {
@@ -1405,12 +1433,12 @@ function update(dt) {
   sound.rumble(audible && edge > 0 ? s2 * (offroad ? 1 : 0.5) : 0);
 
   if (playing) {
-    timeLeft -= dt;
     stageTime += dt;
     totalTime += dt;
     score += speed * dt * 0.012;
     trackWrongRun(findSegment(position + PLAYER_Z));
-    if (timeLeft <= 10 && Math.ceil(timeLeft) !== Math.ceil(timeLeft + dt)) sound.tick();
+    if (!devOff('timer')) timeLeft -= dt;
+    if (devOff('timer')) { /* the clock is stopped */ } else if (timeLeft <= 10 && Math.ceil(timeLeft) !== Math.ceil(timeLeft + dt)) sound.tick();
     if (timeLeft <= 0) {
       timeLeft = 0;
       state = 'timeup';
@@ -1582,23 +1610,25 @@ function checkProgress() {
   if (!st.passed && pz >= st.cp * SEG) {
     st.passed = true;
     stageTimes.push(stageTime);
-    if (final) {
+    // dev mode can end the run at the first stage's checkpoint (THIS STAGE ONLY)
+    const clear = !final && devOn('only');
+    if (final || clear) {
       state = 'goal';
       endTimer = 0;
       score += Math.floor(timeLeft) * 2000;
       sound.fanfare();
-      showMsg('GOAL!', 4000, 'pink');
+      showMsg(clear ? 'STAGE CLEAR' : 'GOAL!', 4000, 'pink');
       controls.classList.remove('active');
       confetti();
     } else {
       stageIdx++;
       const next = stages[stageIdx];
-      const bonus = TIME_BONUS[next.row];
+      const bonus = (dev.unlocked ? dev.bonus : TIME_BONUS)[next.row];
       timeLeft += bonus;
       stageTime = 0;
       sound.checkpoint();
       flash = 0.6;
-      showMsg(`CHECKPOINT +${bonus}s`, 2200, 'amber');
+      showMsg(devOff('timer') ? 'CHECKPOINT' : `CHECKPOINT +${bonus}s`, 2200, 'amber');
       setTimeout(() => {
         if (state === 'playing') showMsg(`STAGE ${next.row + 1} · ${THEMES[next.theme].name}`, 2400);
       }, 2300);
@@ -2632,8 +2662,9 @@ function updateHud() {
     const m = /^(-?)(0*)(\d+)$/.exec(sc);
     hud.score.innerHTML = m ? `<span class="z">${m[2]}</span>${m[1]}${m[3]}` : sc;
   }
-  setText(hud.time, 'time', String(Math.ceil(timeLeft)));
-  hud.time.classList.toggle('warn', timeLeft <= 10 && state === 'playing');
+  const clock = devOff('timer') && state !== 'title';
+  setText(hud.time, 'time', clock ? '--' : String(Math.ceil(timeLeft)));
+  hud.time.classList.toggle('warn', !clock && timeLeft <= 10 && state === 'playing');
   const st = stages[stageIdx];
   setText(hud.stage, 'stage', st ? `${st.row + 1}` : '1');
   setText(hud.lap, 'lap', fmtTime(stageTime));
@@ -2746,7 +2777,7 @@ async function keepAwake() {
 function startGame() {
   sound.init();
   keepAwake();
-  resetRun();
+  resetRun(true);
   state = 'countdown';
   countdown = 3;
   lastBeep = Math.ceil(countdown) + 1;
@@ -2764,23 +2795,24 @@ function startGame() {
   goLandscape();
   sound.startMusic(settings.station);
   sound.setMusic(settings.music); // pause may have faded the music out
-  showMsg(`STAGE 1 · ${THEMES[stages[0].theme].name}`, 1200);
+  showMsg(`STAGE ${stages[0].row + 1} · ${THEMES[stages[0].theme].name}`, 1200);
 }
 
 function showResults(goal) {
   state = 'results';
   sound.stopLoops();
   const final = Math.trunc(score);
-  const isBest = final > best;
+  const isBest = !devRun && final > best;
   if (isBest) {
     best = final;
     store.set('best', best);
   }
-  $('resTitle').textContent = goal ? 'GOAL!' : 'TIME UP';
+  const last = stages[stageIdx];
+  $('resTitle').textContent = !goal ? 'TIME UP' : last.row === PYRAMID.length - 1 ? 'GOAL!' : 'STAGE CLEAR';
   $('resScore').textContent = fmtScore(final);
-  $('resBest').textContent = isBest ? 'NEW BEST!' : 'BEST ' + fmtScore(best);
-  const lines = stageTimes.map((t, i) => `<div><span>STAGE ${i + 1} · ${THEMES[stages[i].theme].name}</span><span>${fmtTime(t)}</span></div>`);
-  if (!goal) lines.push(`<div><span>STAGE ${stageIdx + 1} · ${THEMES[stages[stageIdx].theme].name}</span><span>—</span></div>`);
+  $('resBest').textContent = devRun ? 'DEV RUN · NOT SCORED' : isBest ? 'NEW BEST!' : 'BEST ' + fmtScore(best);
+  const lines = stageTimes.map((t, i) => `<div><span>STAGE ${stages[i].row + 1} · ${THEMES[stages[i].theme].name}</span><span>${fmtTime(t)}</span></div>`);
+  if (!goal) lines.push(`<div><span>STAGE ${last.row + 1} · ${THEMES[last.theme].name}</span><span>—</span></div>`);
   $('resTimes').innerHTML = lines.join('');
   renderRouteMap($('resMap'));
   $('hud').classList.add('hidden');
@@ -2842,6 +2874,7 @@ function syncSettingsUI() {
   const steerLbl = 'STEER: ' + (settings.steer === 'buttons' ? 'BUTTONS' : 'TILT');
   $('optSteer').textContent = steerLbl;
   $('pSteer').textContent = steerLbl;
+  for (const id of ['optDev', 'pDev']) $(id)?.classList.toggle('hidden', !dev.unlocked);
   document.body.classList.toggle('steer-buttons', settings.steer === 'buttons');
   if (!settings.tilt) $('tiltMsg').classList.add('hidden');
 }
@@ -2855,6 +2888,137 @@ function setSteer(mode) {
   tiltSteer = 0;
   if (settings.tilt) askTilt();
   syncSettingsUI();
+}
+
+// ---------------------------------------------------------------------------
+// Dev mode screen
+// ---------------------------------------------------------------------------
+let devFrom = 'title'; // the screen DEV MODE was opened from, and goes back to
+let devTaps = [], devTyped = '';
+function unlockDev() {
+  dev.unlocked = true;
+  saveDev();
+  syncSettingsUI();
+  openDev();
+}
+function devKey(code) {
+  if (state !== 'title') return;
+  devTyped = (devTyped + (code.startsWith('Key') ? code.slice(3) : ' ')).slice(-3);
+  if (devTyped === 'DEV' && !dev.unlocked) unlockDev();
+}
+function devLogoTap() {
+  if (state !== 'title') return;
+  const now = performance.now();
+  devTaps = devTaps.filter((t) => now - t < 2500).concat(now);
+  if (devTaps.length >= 5) {
+    devTaps = [];
+    if (dev.unlocked) openDev(); else unlockDev();
+  }
+}
+function openDev() {
+  devFrom = state === 'paused' ? 'pause' : 'title';
+  renderDev();
+  showScreen('devScreen');
+}
+
+// One setting: its label, the control, and what it is by default.
+const devRow = (label, ctl, def) => `<div class="dev-row"><span class="dev-lbl">${label}</span><span class="dev-ctl">${ctl}</span><span class="dev-def">default ${def}</span></div>`;
+const devToggle = (key, on, onTxt = 'ON', offTxt = 'OFF') => `<button class="chip${on ? ' sel' : ''}" data-dev="${key}">${on ? onTxt : offTxt}</button>`;
+// (off: greyed out and can't be changed, as with the clock times while the timer is off)
+const devStepper = (key, v, off = false) => {
+  const btn = (d) => `<button class="chip dev-step" data-dev="${key}" data-d="${d}"${off ? ' disabled' : ''}>${d.replace('-', '−')}</button>`;
+  return btn('-5') + btn('-1') + `<b class="dev-val">${v}s</b>` + btn('+1') + btn('+5');
+};
+
+function renderDev() {
+  const T = (r, c) => THEMES[PYRAMID[r][c]].name;
+  let html = devRow('DEV MODE', '<button class="chip sel dev-master" data-devoff>ON</button>', 'OFF');
+  html += '<div class="section-lbl">CLOCK & ROAD</div>';
+  html += devRow('TIMER', devToggle('timer', dev.timer), devTimerDefault() ? 'ON' : 'OFF (past stage 1)');
+  html += devRow('TRAFFIC', devToggle('traffic', dev.traffic), 'ON');
+  // The start time and checkpoint times only matter with the clock running.
+  const off = !dev.timer;
+  html += `<div class="section-lbl">START & CHECKPOINT TIMES${off ? '<span class="dev-why"> · NOT USED, TIMER OFF</span>' : ''}</div>`;
+  html += `<div class="dev-timed${off ? ' off' : ''}">`;
+  html += devRow('START TIME', devStepper('start', dev.start, off), TIME_START + 's');
+  for (let r = 1; r < PYRAMID.length; r++) html += devRow(`INTO STAGE ${r + 1}`, devStepper('bonus' + r, dev.bonus[r], off), TIME_BONUS[r] + 's');
+  html += '</div>';
+  html += '<div class="section-lbl">START AT</div>';
+  html += devRow(`STAGE ${dev.row + 1}`, `<span class="dev-pick">${T(dev.row, dev.col)}</span>`, 'STAGE 1 · ' + T(0, 0));
+  const last = dev.row === PYRAMID.length - 1;
+  html += devRow('PLAY', last ? '<span class="dev-pick">TO THE GOAL</span>'
+    : devToggle('only', dev.only, 'THIS STAGE ONLY', 'ON TO THE GOAL'), 'ON TO THE GOAL');
+  $('devOpts').innerHTML = html;
+  renderStagePicker($('devMap'));
+  $('dStart').textContent = devFrom === 'pause' ? 'RESTART' : 'START';
+}
+
+// The route map as a picker: tap a stage to start the run there.
+function renderStagePicker(el) {
+  const rows = PYRAMID.length;
+  const mx = (r, c) => c - (rows - 1) / 2;
+  const my = (r) => rows - 1 - r;
+  let lines = '', nodes = '', labels = '';
+  PYRAMID.forEach((row, r) => {
+    labels = `<div class="map-lbl">${r + 1}</div>` + labels;
+    row.forEach((theme, c) => {
+      const T = THEMES[theme];
+      const sel = r === dev.row && c === dev.col;
+      nodes += `<button class="map-node ${sel ? 'cur' : 'done'}" data-row="${r}" data-col="${c}" style="left:calc(50% + ${mx(r, c)} * var(--cw));top:calc(${my(r)} * var(--rh));--s0:${T.sky[0]};--s1:${T.sky[1]};--s2:${T.sky[2]};--g:${T.grass[0]}"><span>${T.name}</span></button>`;
+      if (r < rows - 1) for (const d of [0, 1]) lines += `<line class="reach" x1="${mx(r, c)}" y1="${my(r) + 0.5}" x2="${mx(r + 1, c + d)}" y2="${my(r + 1) + 0.5}"/>`;
+    });
+  });
+  el.innerHTML = `<div class="map-lbls">${labels}</div><div class="map-tree" style="--rows:${rows}">`
+    + `<svg viewBox="${-rows / 2} 0 ${rows} ${rows}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${nodes}</div>`;
+}
+
+function devChange(btn) {
+  const key = btn.dataset.dev, d = +btn.dataset.d;
+  if (key === 'timer' || key === 'traffic' || key === 'only') dev[key] = !dev[key];
+  else if (key === 'start') dev.start = clamp(dev.start + d, 5, 999);
+  else if (key.startsWith('bonus')) { const r = +key.slice(5); dev.bonus[r] = clamp(dev.bonus[r] + d, 0, 999); }
+  if (key === 'traffic' && !dev.traffic && state === 'paused') cars = [];
+  saveDev();
+  renderDev();
+}
+function devPick(r, c) {
+  dev.row = r; dev.col = c;
+  dev.timer = devTimerDefault(); // jumping to a later stage turns the clock off (it can go back on)
+  saveDev();
+  renderDev();
+}
+
+function bindDev(on) {
+  if (new URLSearchParams(location.search).has('dev')) { dev.unlocked = true; saveDev(); }
+  document.querySelector('#title .logo')?.addEventListener('click', devLogoTap);
+  $('devScreen')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-dev], [data-row], [data-devoff]');
+    if (!b) return;
+    sound.init();
+    sound.click();
+    if (b.hasAttribute('data-devoff')) leaveDev();
+    else if (b.dataset.dev) devChange(b); else devPick(+b.dataset.row, +b.dataset.col);
+  });
+  on('optDev', openDev);
+  on('pDev', openDev);
+  on('dBack', () => showScreen(devFrom));
+  on('dStart', () => (devFrom === 'pause' ? startGame() : requestStart()));
+  on('dReset', () => {
+    Object.assign(dev, DEV_DEFAULTS, { bonus: TIME_BONUS.slice() });
+    if (state === 'paused' && !cars.length) spawnTraffic();
+    saveDev();
+    renderDev();
+  });
+}
+
+// Dev mode OFF: every setting goes back to the normal game's and the DEV buttons go. Mid-run, the
+// clock and traffic are back at once; the rest (start time, start stage) from the next start.
+function leaveDev() {
+  Object.assign(dev, DEV_DEFAULTS, { bonus: TIME_BONUS.slice(), unlocked: false });
+  saveDev();
+  if (state === 'paused' && !cars.length) spawnTraffic();
+  syncSettingsUI();
+  showScreen(devFrom);
 }
 
 function bindUI() {
@@ -2894,6 +3058,7 @@ function bindUI() {
   on('pQuit', toTitle);
   on('rAgain', startGame);
   on('rTitle', toTitle);
+  bindDev(on);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       if (state === 'playing' || state === 'countdown') togglePause();
