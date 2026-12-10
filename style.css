@@ -733,7 +733,6 @@ body.touch.portrait .rotate-lock { display: flex; }
 .dev-chip { border-color: var(--amber); }
 .dev-timed.off { opacity: .4; filter: grayscale(1); }
 .dev-timed.off .chip { box-shadow: none; }
-.dev-why { color: rgba(246, 241, 231, .7); letter-spacing: 1px; }
 .dev-ctl .dev-master { padding-left: 18px; padding-right: 18px; }
 #devMap button.map-node { padding: 0; font: inherit; cursor: pointer; }
 #devMap .map-node.cur::after { content: "START"; }

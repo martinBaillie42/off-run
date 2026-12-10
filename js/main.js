@@ -2938,7 +2938,7 @@ function renderDev() {
   html += devRow('TRAFFIC', devToggle('traffic', dev.traffic), 'ON');
   // The start time and checkpoint times only matter with the clock running.
   const off = !dev.timer;
-  html += `<div class="section-lbl">START & CHECKPOINT TIMES${off ? '<span class="dev-why"> · NOT USED, TIMER OFF</span>' : ''}</div>`;
+  html += '<div class="section-lbl">START & CHECKPOINT TIMES</div>';
   html += `<div class="dev-timed${off ? ' off' : ''}">`;
   html += devRow('START TIME', devStepper('start', dev.start, off), TIME_START + 's');
   for (let r = 1; r < PYRAMID.length; r++) html += devRow(`INTO STAGE ${r + 1}`, devStepper('bonus' + r, dev.bonus[r], off), TIME_BONUS[r] + 's');
