@@ -48,7 +48,7 @@ A hidden screen for testing. To open it, tap the OFF-RUN logo on the title scree
 
 - **Timer** on/off. It defaults to ON from stage 1 and OFF when you pick a later stage (you can turn it back on).
 - **Traffic** on/off.
-- **Start time** (normally 75 s).
+- **Start time** (normally 75 s). It and the checkpoint times are greyed out and can't be changed while the timer is off, since they aren't used then.
 - **Time added at each checkpoint**, set separately for each stage. The defaults go down by stage: +66 s into stage 2, +64 s into stage 3, +62 s into stage 4 and +60 s into stage 5.
 - **Start at**: tap any stage on the map to start the run there. **Play** is THIS STAGE ONLY (the run ends at that stage's checkpoint) or ON TO THE GOAL.
 

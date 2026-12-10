@@ -2924,8 +2924,11 @@ function openDev() {
 // One setting: its label, the control, and what it is by default.
 const devRow = (label, ctl, def) => `<div class="dev-row"><span class="dev-lbl">${label}</span><span class="dev-ctl">${ctl}</span><span class="dev-def">default ${def}</span></div>`;
 const devToggle = (key, on, onTxt = 'ON', offTxt = 'OFF') => `<button class="chip${on ? ' sel' : ''}" data-dev="${key}">${on ? onTxt : offTxt}</button>`;
-const devStepper = (key, v) => ['-5', '-1'].map((d) => `<button class="chip dev-step" data-dev="${key}" data-d="${d}">${d.replace('-', '−')}</button>`).join('')
-  + `<b class="dev-val">${v}s</b>` + ['+1', '+5'].map((d) => `<button class="chip dev-step" data-dev="${key}" data-d="${d}">${d}</button>`).join('');
+// (off: greyed out and can't be changed, as with the clock times while the timer is off)
+const devStepper = (key, v, off = false) => {
+  const btn = (d) => `<button class="chip dev-step" data-dev="${key}" data-d="${d}"${off ? ' disabled' : ''}>${d.replace('-', '−')}</button>`;
+  return btn('-5') + btn('-1') + `<b class="dev-val">${v}s</b>` + btn('+1') + btn('+5');
+};
 
 function renderDev() {
   const T = (r, c) => THEMES[PYRAMID[r][c]].name;
@@ -2933,9 +2936,13 @@ function renderDev() {
   html += '<div class="section-lbl">CLOCK & ROAD</div>';
   html += devRow('TIMER', devToggle('timer', dev.timer), devTimerDefault() ? 'ON' : 'OFF (past stage 1)');
   html += devRow('TRAFFIC', devToggle('traffic', dev.traffic), 'ON');
-  html += devRow('START TIME', devStepper('start', dev.start), TIME_START + 's');
-  html += '<div class="section-lbl">TIME ADDED AT EACH CHECKPOINT</div>';
-  for (let r = 1; r < PYRAMID.length; r++) html += devRow(`INTO STAGE ${r + 1}`, devStepper('bonus' + r, dev.bonus[r]), TIME_BONUS[r] + 's');
+  // The start time and checkpoint times only matter with the clock running.
+  const off = !dev.timer;
+  html += `<div class="section-lbl">START & CHECKPOINT TIMES${off ? '<span class="dev-why"> · NOT USED, TIMER OFF</span>' : ''}</div>`;
+  html += `<div class="dev-timed${off ? ' off' : ''}">`;
+  html += devRow('START TIME', devStepper('start', dev.start, off), TIME_START + 's');
+  for (let r = 1; r < PYRAMID.length; r++) html += devRow(`INTO STAGE ${r + 1}`, devStepper('bonus' + r, dev.bonus[r], off), TIME_BONUS[r] + 's');
+  html += '</div>';
   html += '<div class="section-lbl">START AT</div>';
   html += devRow(`STAGE ${dev.row + 1}`, `<span class="dev-pick">${T(dev.row, dev.col)}</span>`, 'STAGE 1 · ' + T(0, 0));
   const last = dev.row === PYRAMID.length - 1;
