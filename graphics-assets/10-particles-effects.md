@@ -13,4 +13,4 @@
 - [ ] Screen shake (`shake`)
 - [ ] Speed lines at top speed (`postFrame`)
 - [ ] Vignette (`postFrame`)
-- [ ] Film grain (`postFrame`)
+- [ ] Film grain (`postFrame`): switched off by `FILM_GRAIN` in style.js; the code is kept
