@@ -42,7 +42,9 @@ The title screen lets you pick one of three original radio stations and switch m
 
 ## Dev / tester mode
 
-A hidden screen for testing. To open it, tap the OFF-RUN logo on the title screen 5 times quickly, type `DEV` on the title screen, or load the page with `?dev`. It stays unlocked on that device until you press LEAVE DEV MODE, and a DEV button appears on the title screen and the pause menu. Each setting shows its default next to it:
+A hidden screen for testing. To open it, tap the OFF-RUN logo on the title screen 5 times quickly, type `DEV` on the title screen, or load the page with `?dev`. While it's on, a DEV button appears on the title screen and the pause menu. Each setting shows its default next to it:
+
+- **Dev mode** ON/OFF, at the top. Switching it OFF puts every setting back to the normal game's and hides the DEV buttons until it's unlocked again the same way. Done from the pause menu, the clock and traffic go back to normal at once, and the rest from the next start.
 
 - **Timer** on/off. It defaults to ON from stage 1 and OFF when you pick a later stage (you can turn it back on).
 - **Traffic** on/off.

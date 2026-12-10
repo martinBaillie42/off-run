@@ -180,7 +180,8 @@ const settings = {
 let best = store.get('best', 0);
 
 // Developer / tester mode, kept secret: tap the OFF-RUN logo 5 times on the title screen, type DEV
-// there, or open the page with ?dev. It stays unlocked on this device until LEAVE DEV MODE. Its
+// there, or open the page with ?dev. It stays on, on this device, until it's switched OFF
+// (which puts every setting back to the normal game's). Its
 // settings are remembered too. Runs that use any of them don't count towards the best score.
 const DEV_DEFAULTS = { timer: true, traffic: true, start: TIME_START, bonus: TIME_BONUS, row: 0, col: 0, only: false };
 const dev = (() => {
@@ -2928,7 +2929,8 @@ const devStepper = (key, v) => ['-5', '-1'].map((d) => `<button class="chip dev-
 
 function renderDev() {
   const T = (r, c) => THEMES[PYRAMID[r][c]].name;
-  let html = '<div class="section-lbl">CLOCK & ROAD</div>';
+  let html = devRow('DEV MODE', '<button class="chip sel dev-master" data-devoff>ON</button>', 'OFF');
+  html += '<div class="section-lbl">CLOCK & ROAD</div>';
   html += devRow('TIMER', devToggle('timer', dev.timer), devTimerDefault() ? 'ON' : 'OFF (past stage 1)');
   html += devRow('TRAFFIC', devToggle('traffic', dev.traffic), 'ON');
   html += devRow('START TIME', devStepper('start', dev.start), TIME_START + 's');
@@ -2983,11 +2985,12 @@ function bindDev(on) {
   if (new URLSearchParams(location.search).has('dev')) { dev.unlocked = true; saveDev(); }
   document.querySelector('#title .logo')?.addEventListener('click', devLogoTap);
   $('devScreen')?.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-dev], [data-row]');
+    const b = e.target.closest('[data-dev], [data-row], [data-devoff]');
     if (!b) return;
     sound.init();
     sound.click();
-    if (b.dataset.dev) devChange(b); else devPick(+b.dataset.row, +b.dataset.col);
+    if (b.hasAttribute('data-devoff')) leaveDev();
+    else if (b.dataset.dev) devChange(b); else devPick(+b.dataset.row, +b.dataset.col);
   });
   on('optDev', openDev);
   on('pDev', openDev);
@@ -2999,12 +3002,16 @@ function bindDev(on) {
     saveDev();
     renderDev();
   });
-  on('dLeave', () => {
-    Object.assign(dev, DEV_DEFAULTS, { bonus: TIME_BONUS.slice(), unlocked: false });
-    saveDev();
-    syncSettingsUI();
-    showScreen(devFrom);
-  });
+}
+
+// Dev mode OFF: every setting goes back to the normal game's and the DEV buttons go. Mid-run, the
+// clock and traffic are back at once; the rest (start time, start stage) from the next start.
+function leaveDev() {
+  Object.assign(dev, DEV_DEFAULTS, { bonus: TIME_BONUS.slice(), unlocked: false });
+  saveDev();
+  if (state === 'paused' && !cars.length) spawnTraffic();
+  syncSettingsUI();
+  showScreen(devFrom);
 }
 
 function bindUI() {
