@@ -132,8 +132,8 @@ const FK_TAPER = 60;        // the branch you took widens back into a full road
 const FK_RAIL = 6;          // guardrails along the gore start this far past the nose
 const LEADIN_FORK = 600;
 const TAIL = 440;
-const TIME_START = 75;
-const TIME_BONUS = [0, 66, 64, 62, 60];
+const TIME_START = 60;
+const TIME_BONUS = [0, 58, 56, 54, 52];
 const GEARS = [0, 0.16, 0.34, 0.54, 0.76, 1.0001];
 const LONG_SIDE = 960;      // scene size in drawing units (long side); the canvas is RES times that
 
@@ -2927,7 +2927,7 @@ function openDev() {
 const devRow = (label, ctl, def) => `<div class="dev-row"><span class="dev-lbl">${label}</span><span class="dev-ctl">${ctl}</span><span class="dev-def">default ${def}</span></div>`;
 const devToggle = (key, on, onTxt = 'ON', offTxt = 'OFF') => `<button class="chip${on ? ' sel' : ''}" data-dev="${key}">${on ? onTxt : offTxt}</button>`;
 // (off: greyed out and can't be changed, as with the clock times while the timer is off)
-// A time shows what ALL TIMES makes of it (75→68s) when that isn't 100%.
+// A time shows what ALL TIMES makes of it (60→54s) when that isn't 100%.
 const devStepper = (key, v, off = false, unit = 's', big = 5) => {
   const btn = (d) => `<button class="chip dev-step" data-dev="${key}" data-d="${d}"${off ? ' disabled' : ''}>${String(d).replace('-', '−')}</button>`;
   const val = unit === 's' && dev.pct !== 100 ? `${v}<i>→${devTime(v)}</i>s` : v + unit;
