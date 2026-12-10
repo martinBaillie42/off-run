@@ -1,6 +1,6 @@
 // Off-Run's art style: a mature, cel-animated anime look. Themes are colour-graded, skies get
-// painted clouds, and each frame gets speed lines, a vignette and grain. (Sprites draw their own
-// ink outlines: see inkFinish in art.js.)
+// painted clouds, and each frame gets speed lines and a vignette (film grain too, but FILM_GRAIN
+// below has it switched off). (Sprites draw their own ink outlines: see inkFinish in art.js.)
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -146,6 +146,9 @@ export function fxSky(c, theme) {
 // ---------------------------------------------------------------------------
 // Per-frame finishing
 // ---------------------------------------------------------------------------
+// Film grain over every frame. Off for now; set true to bring it back (the code below is kept).
+const FILM_GRAIN = false;
+
 let grain = null, vignette = null, vigKey = '';
 
 export function postFrame(ctx, W, H, info) {
@@ -189,8 +192,12 @@ export function postFrame(ctx, W, H, info) {
     grain = ctx.createPattern(n, 'repeat');
   }
   ctx.drawImage(vignette, 0, 0);
+  // the grain's offset is drawn from Math.random either way, so turning it off doesn't shift the
+  // seeded stream tools/shots.js builds its tracks and traffic from
+  const gx = Math.random() * 128, gy = Math.random() * 128;
+  if (!FILM_GRAIN) return;
   ctx.save();
-  ctx.translate(-Math.random() * 128, -Math.random() * 128);
+  ctx.translate(-gx, -gy);
   ctx.fillStyle = grain;
   ctx.fillRect(0, 0, W + 128, H + 128);
   ctx.restore();
