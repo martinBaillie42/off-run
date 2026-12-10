@@ -183,7 +183,7 @@ let best = store.get('best', 0);
 // there, or open the page with ?dev. It stays on, on this device, until it's switched OFF
 // (which puts every setting back to the normal game's). Its
 // settings are remembered too. Runs that use any of them don't count towards the best score.
-const DEV_DEFAULTS = { timer: true, traffic: true, start: TIME_START, bonus: TIME_BONUS, row: 0, col: 0, only: false };
+const DEV_DEFAULTS = { timer: true, traffic: true, start: TIME_START, bonus: TIME_BONUS, pct: 100, row: 0, col: 0, only: false };
 const dev = (() => {
   const d = { unlocked: false, ...DEV_DEFAULTS, ...store.get('dev', {}) };
   d.bonus = TIME_BONUS.map((v, i) => (Number.isFinite(d.bonus?.[i]) ? d.bonus[i] : v));
@@ -195,10 +195,12 @@ const devStage1 = () => !dev.row && !dev.col;
 // The timer's default: on from stage 1, off when the run starts at a later stage.
 const devTimerDefault = () => devStage1();
 function devCheats() {
-  return dev.unlocked && (!dev.timer || !dev.traffic || dev.start !== TIME_START || dev.only || !devStage1()
+  return dev.unlocked && (!dev.timer || !dev.traffic || dev.start !== TIME_START || dev.pct !== 100 || dev.only || !devStage1()
     || dev.bonus.some((v, i) => v !== TIME_BONUS[i]));
 }
 function saveDev() { store.set('dev', dev); }
+// A start or checkpoint time as the run uses it: scaled by ALL TIMES (whole seconds).
+const devTime = (v) => Math.round((v * dev.pct) / 100);
 
 
 // ---------------------------------------------------------------------------
@@ -685,7 +687,7 @@ function resetRun(play = false) {
   resetTrack(play);
   resetPedals();
   position = 0; speed = 0; playerX = 0; steerVal = 0; sideV = 0;
-  timeLeft = play && dev.unlocked ? dev.start : TIME_START; score = 0; stageIdx = 0; stageTime = 0; totalTime = 0; stageTimes = [];
+  timeLeft = play && dev.unlocked ? devTime(dev.start) : TIME_START; score = 0; stageIdx = 0; stageTime = 0; totalTime = 0; stageTimes = [];
   devRun = play && devCheats();
   crashTimer = 0; shake = 0; particles = []; bgOff = [0, 0];
   wipeT = 0; invuln = 0; wrongRun = null;
@@ -1623,7 +1625,7 @@ function checkProgress() {
     } else {
       stageIdx++;
       const next = stages[stageIdx];
-      const bonus = (dev.unlocked ? dev.bonus : TIME_BONUS)[next.row];
+      const bonus = dev.unlocked ? devTime(dev.bonus[next.row]) : TIME_BONUS[next.row];
       timeLeft += bonus;
       stageTime = 0;
       sound.checkpoint();
@@ -2925,9 +2927,11 @@ function openDev() {
 const devRow = (label, ctl, def) => `<div class="dev-row"><span class="dev-lbl">${label}</span><span class="dev-ctl">${ctl}</span><span class="dev-def">default ${def}</span></div>`;
 const devToggle = (key, on, onTxt = 'ON', offTxt = 'OFF') => `<button class="chip${on ? ' sel' : ''}" data-dev="${key}">${on ? onTxt : offTxt}</button>`;
 // (off: greyed out and can't be changed, as with the clock times while the timer is off)
-const devStepper = (key, v, off = false) => {
-  const btn = (d) => `<button class="chip dev-step" data-dev="${key}" data-d="${d}"${off ? ' disabled' : ''}>${d.replace('-', '−')}</button>`;
-  return btn('-5') + btn('-1') + `<b class="dev-val">${v}s</b>` + btn('+1') + btn('+5');
+// A time shows what ALL TIMES makes of it (75→68s) when that isn't 100%.
+const devStepper = (key, v, off = false, unit = 's', big = 5) => {
+  const btn = (d) => `<button class="chip dev-step" data-dev="${key}" data-d="${d}"${off ? ' disabled' : ''}>${String(d).replace('-', '−')}</button>`;
+  const val = unit === 's' && dev.pct !== 100 ? `${v}<i>→${devTime(v)}</i>s` : v + unit;
+  return btn('-' + big) + btn('-1') + `<b class="dev-val">${val}</b>` + btn('+1') + btn('+' + big);
 };
 
 function renderDev() {
@@ -2940,15 +2944,17 @@ function renderDev() {
   const off = !dev.timer;
   html += '<div class="section-lbl">START & CHECKPOINT TIMES</div>';
   html += `<div class="dev-timed${off ? ' off' : ''}">`;
+  html += devRow('ALL TIMES', devStepper('pct', dev.pct, off, '%', 10), '100%');
   html += devRow('START TIME', devStepper('start', dev.start, off), TIME_START + 's');
   for (let r = 1; r < PYRAMID.length; r++) html += devRow(`INTO STAGE ${r + 1}`, devStepper('bonus' + r, dev.bonus[r], off), TIME_BONUS[r] + 's');
   html += '</div>';
-  html += '<div class="section-lbl">START AT</div>';
-  html += devRow(`STAGE ${dev.row + 1}`, `<span class="dev-pick">${T(dev.row, dev.col)}</span>`, 'STAGE 1 · ' + T(0, 0));
+  $('devOpts').innerHTML = html;
+  // under the stage picker: where the run starts, and whether it carries on
+  html = devRow(`STAGE ${dev.row + 1}`, `<span class="dev-pick">${T(dev.row, dev.col)}</span>`, 'STAGE 1 · ' + T(0, 0));
   const last = dev.row === PYRAMID.length - 1;
   html += devRow('PLAY', last ? '<span class="dev-pick">TO THE GOAL</span>'
     : devToggle('only', dev.only, 'THIS STAGE ONLY', 'ON TO THE GOAL'), 'ON TO THE GOAL');
-  $('devOpts').innerHTML = html;
+  $('devStartAt').innerHTML = html;
   renderStagePicker($('devMap'));
   $('dStart').textContent = devFrom === 'pause' ? 'RESTART' : 'START';
 }
@@ -2975,6 +2981,7 @@ function renderStagePicker(el) {
 function devChange(btn) {
   const key = btn.dataset.dev, d = +btn.dataset.d;
   if (key === 'timer' || key === 'traffic' || key === 'only') dev[key] = !dev[key];
+  else if (key === 'pct') dev.pct = clamp(dev.pct + d, 10, 500);
   else if (key === 'start') dev.start = clamp(dev.start + d, 5, 999);
   else if (key.startsWith('bonus')) { const r = +key.slice(5); dev.bonus[r] = clamp(dev.bonus[r] + d, 0, 999); }
   if (key === 'traffic' && !dev.traffic && state === 'paused') cars = [];
