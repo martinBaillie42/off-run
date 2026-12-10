@@ -141,7 +141,8 @@ for (const t of THEMES) {
     // what the far asphalt reflects
     sheen: t.night ? sky : mixRgb(sky, WHITE, t.rain ? 0.2 : 0.15),
   };
-  // how strongly it reflects it: from SHEEN[0] segments ahead, and more from SHEEN[1]
+  // how strongly it reflects it: fading in to the first between SHEEN[0] and SHEEN[1] segments
+  // ahead, then with the second added between SHEEN[2] and SHEEN[3] (js/main.js)
   t.sheen = t.rain ? [0.3, 0.2] : t.night ? [0.2, 0.15] : [0.14, 0.12];
 }
 
