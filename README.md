@@ -48,9 +48,9 @@ A hidden screen for testing. To open it, tap the OFF-RUN logo on the title scree
 
 - **Timer** on/off. It defaults to ON from stage 1 and OFF when you pick a later stage (you can turn it back on).
 - **Traffic** on/off.
-- **Start time** (normally 75 s). It and the checkpoint times are greyed out and can't be changed while the timer is off, since they aren't used then.
-- **All times**: a percentage (default 100%) that scales the start time and every checkpoint time together, rounded to whole seconds. When it isn't 100%, each time shows what it becomes, e.g. 75→68s.
-- **Time added at each checkpoint**, set separately for each stage. The defaults go down by stage: +66 s into stage 2, +64 s into stage 3, +62 s into stage 4 and +60 s into stage 5.
+- **Start time** (normally 60 s). It and the checkpoint times are greyed out and can't be changed while the timer is off, since they aren't used then.
+- **All times**: a percentage (default 100%) that scales the start time and every checkpoint time together, rounded to whole seconds. When it isn't 100%, each time shows what it becomes, e.g. 60→54s.
+- **Time added at each checkpoint**, set separately for each stage. The defaults go down by stage: +58 s into stage 2, +56 s into stage 3, +54 s into stage 4 and +52 s into stage 5.
 - **Start at**: tap any stage on the map to start the run there. **Play** is THIS STAGE ONLY (the run ends at that stage's checkpoint) or ON TO THE GOAL.
 
 Timer and traffic changes made from the pause menu apply straight away. The other settings apply from the next start or restart. A run that uses any setting other than its default doesn't count towards the best score.
