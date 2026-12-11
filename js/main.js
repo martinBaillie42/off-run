@@ -672,6 +672,7 @@ let prevState = 'playing';
 let position = 0, speed = 0, playerX = 0, steerVal = 0;
 let sideV = 0; // sideways speed (road units/s)
 let timeLeft = TIME_START, score = 0, stageIdx = 0, stageTime = 0, totalTime = 0;
+let oncomingBonusShown = false;
 let stageTimes = [];
 let devRun = false; // this run uses dev settings, so it doesn't count towards the best score
 let countdown = 0, endTimer = 0, crashTimer = 0, shake = 0, flash = 0;
@@ -689,6 +690,7 @@ function resetRun(play = false) {
   resetPedals();
   position = 0; speed = 0; playerX = 0; steerVal = 0; sideV = 0;
   timeLeft = play && dev.unlocked ? devTime(dev.start) : TIME_START; score = 0; stageIdx = 0; stageTime = 0; totalTime = 0; stageTimes = [];
+  oncomingBonusShown = false;
   devRun = play && devCheats();
   crashTimer = 0; shake = 0; particles = []; bgOff = [0, 0];
   wipeT = 0; invuln = 0; wrongRun = null;
@@ -1459,6 +1461,8 @@ function update(dt) {
     const inOncomingLane = playerX >= playerSeg.el && playerX < playerSeg.sl - playerSeg.med;
     score += speed * dt * 0.012 * (inOncomingLane ? 2 : 1);
     trackWrongRun(playerSeg);
+    if (!inOncomingLane) oncomingBonusShown = false;
+    else if (!oncomingBonusShown) oncomingBonusShown = callout('ONCOMING LANE x2', 'good', -1);
     if (!devOff('timer')) timeLeft -= dt;
     if (devOff('timer')) { /* the clock is stopped */ } else if (timeLeft <= 10 && Math.ceil(timeLeft) !== Math.ceil(timeLeft + dt)) sound.tick();
     if (timeLeft <= 0) {
@@ -1532,10 +1536,10 @@ function trackWrongRun(seg) {
 }
 let nearT = 0, nearChain = 0;
 let popAt = -1e9, popPri = 0, hitCool = 0;
-// Score callout. A callout doesn't replace a more important one still showing.
+// Score callout. Returns false when a higher-priority callout takes precedence.
 function callout(text, cls, pri) {
   const now = performance.now();
-  if (now - popAt < 700 && pri < popPri) return;
+  if (now - popAt < 700 && pri < popPri) return false;
   popAt = now; popPri = pri;
   const el = $('near');
   // the chain multiplier goes on a lit chip and the points glow (the text is the game's own)
@@ -1543,6 +1547,7 @@ function callout(text, cls, pri) {
   el.className = cls;
   void el.offsetWidth;
   el.classList.add('pop');
+  return true;
 }
 
 // Near misses: points, more for oncoming cars and lorries, chained if you keep it up.
