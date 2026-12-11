@@ -64,6 +64,14 @@ python3 -m http.server 8000
 
 (The game uses ES modules, so open it through a local server rather than via `file://`.)
 
+To play on a phone on the same Wi-Fi, serve it over HTTPS instead. iOS only gives a secure page access to tilt steering and the screen wake lock:
+
+```sh
+node tools/serve-https.mjs
+```
+
+It prints an `https://` address to play at and an `http://` setup page. The first time, open the setup page on the phone and follow its three steps to trust the local certificate. After that the `https://` address just works.
+
 ## Deploy to GitHub Pages
 
 The workflow in `.github/workflows/pages.yml` deploys automatically on every push to `main`.
