@@ -182,13 +182,12 @@ let best = store.get('best', 0);
 // Developer / tester mode, kept secret: tap the OFF-RUN logo 5 times on the title screen, type DEV
 // there, or open the page with ?dev. It stays on, on this device, until it's switched OFF
 // (which puts every setting back to the normal game's). Its
-// settings are remembered too. Runs that use any of them don't count towards the best score, bar
-// the HUD switch (screens: the slim see-through screens with the speed, in place of the lettering),
-// which changes nothing in the race.
-const DEV_DEFAULTS = { timer: true, traffic: true, start: TIME_START, bonus: TIME_BONUS, pct: 100, row: 0, col: 0, only: false, screens: false };
+// settings are remembered too. Runs that use any of them don't count towards the best score.
+const DEV_DEFAULTS = { timer: true, traffic: true, start: TIME_START, bonus: TIME_BONUS, pct: 100, row: 0, col: 0, only: false };
 const dev = (() => {
   const d = { unlocked: false, ...DEV_DEFAULTS, ...store.get('dev', {}) };
   d.bonus = TIME_BONUS.map((v, i) => (Number.isFinite(d.bonus?.[i]) ? d.bonus[i] : v));
+  delete d.screens;  // the old switch between two HUDs, now gone
   return d;
 })();
 const devOn = (k) => dev.unlocked && dev[k];
@@ -2649,7 +2648,24 @@ function setText(el, key, v) {
     el.textContent = v;
   }
 }
-// The tachometer on dev mode's screens HUD lights whole LED cells, as many as the cells drawn in
+// A figure with each character in a cell of its own (a span), changed only where it changes. The
+// cells are as wide as a 0 (style.css), so the digits hold their places and the housings their size
+// whatever widths the font gives its digits. The first `unlit` cells are unlit LEDs (.z), and the
+// lap time's marks are .p.
+function setFigure(el, key, v, unlit = 0) {
+  if (lastHud[key] === v) return;
+  if (lastHud[key] === undefined) el.textContent = '';
+  lastHud[key] = v;
+  const cells = el.children;
+  while (cells.length > v.length) el.lastElementChild.remove();
+  while (cells.length < v.length) el.appendChild(document.createElement('span'));
+  for (let i = 0; i < v.length; i++) {
+    const c = cells[i], cls = i < unlit ? 'z' : v[i] === "'" || v[i] === '"' ? 'p' : '';
+    if (c.textContent !== v[i]) c.textContent = v[i];
+    if (c.className !== cls) c.className = cls;
+  }
+}
+// The tachometer lights whole LED cells, as many as the cells drawn in
 // style.css (#rev::after).
 const REV_CELLS = 16;
 // Place names in title case, as the guide signs letter them.
@@ -2660,31 +2676,23 @@ const fmtTime = (t) => {
 };
 
 function updateHud() {
-  // The score's leading zeros are unlit LEDs on dev mode's screens HUD, and the lettering doesn't
-  // show them (style.css); a minus goes next to the first digit. (A score between -1 and 0 shows 0,
-  // not -0.)
-  const sc = fmtScore(Math.trunc(score) || 0);
-  if (lastHud.score !== sc) {
-    lastHud.score = sc;
-    const m = /^(-?)(0*)(\d+)$/.exec(sc);
-    hud.score.innerHTML = m ? `<span class="z">${m[2]}</span>${m[1]}${m[3]}` : sc;
-  }
+  // The score in seven cells, padded with zeros that are unlit LEDs. A minus takes the place of the
+  // last of them. (A score between -1 and 0 shows 0, not -0.)
+  const sc = Math.trunc(score) || 0, fig = (sc < 0 ? '-' : '') + Math.abs(sc), pad = Math.max(0, 7 - fig.length);
+  setFigure(hud.score, 'score', '0'.repeat(pad) + fig, pad);
   const clock = devOff('timer') && state !== 'title';
-  setText(hud.time, 'time', clock ? '--' : String(Math.ceil(timeLeft)));
+  setFigure(hud.time, 'time', clock ? '--' : String(Math.ceil(timeLeft)));
   hud.time.classList.toggle('warn', !clock && timeLeft <= 10 && state === 'playing');
   const st = stages[stageIdx];
   setText(hud.stage, 'stage', st ? `${st.row + 1}` : '1');
   setText(hud.region, 'region', st ? titleCase(THEMES[st.theme].name) : '');
-  setText(hud.lap, 'lap', fmtTime(stageTime));
-  // the speed, gear and revs, which only dev mode's screens HUD shows
-  if (devOn('screens')) {
-    setText(hud.speed, 'speed', String(Math.round((speed / MAX) * 180)));
-    setText(hud.gear, 'gear', speed < 5 && state !== 'playing' ? 'N' : String(gear));
-    const cells = Math.round(clamp(rpm, 0, 1) * REV_CELLS);
-    if (lastHud.rev !== cells) {
-      lastHud.rev = cells;
-      hud.rev.style.clipPath = `inset(0 ${(100 - (cells * 100) / REV_CELLS).toFixed(3)}% 0 0)`;
-    }
+  setFigure(hud.lap, 'lap', fmtTime(stageTime));
+  setFigure(hud.speed, 'speed', String(Math.round((speed / MAX) * 180)));
+  setFigure(hud.gear, 'gear', speed < 5 && state !== 'playing' ? 'N' : String(gear));
+  const cells = Math.round(clamp(rpm, 0, 1) * REV_CELLS);
+  if (lastHud.rev !== cells) {
+    lastHud.rev = cells;
+    hud.rev.style.clipPath = `inset(0 ${(100 - (cells * 100) / REV_CELLS).toFixed(3)}% 0 0)`;
   }
   // fork hint
   let showFork = false;
@@ -2887,7 +2895,6 @@ function syncSettingsUI() {
   $('pSteer').textContent = steerLbl;
   for (const id of ['optDev', 'pDev']) $(id)?.classList.toggle('hidden', !dev.unlocked);
   document.body.classList.toggle('steer-buttons', settings.steer === 'buttons');
-  $('hud').classList.toggle('screens', devOn('screens')); // dev mode's other HUD
   if (!settings.tilt) $('tiltMsg').classList.add('hidden');
 }
 
@@ -2947,9 +2954,6 @@ const devStepper = (key, v, off = false, unit = 's', big = 5) => {
 function renderDev() {
   const T = (r, c) => THEMES[PYRAMID[r][c]].name;
   let html = devRow('DEV MODE', '<button class="chip sel dev-master" data-devoff>ON</button>', 'OFF');
-  // the HUD to race with: the lettering (G on the design canvas), or slim see-through screens
-  // with the speed, gear and revs (C)
-  html += devRow('HUD', devToggle('screens', dev.screens, 'C · SCREENS', 'G · LETTERING'), 'G · LETTERING');
   html += '<div class="section-lbl">CLOCK & ROAD</div>';
   html += devRow('TIMER', devToggle('timer', dev.timer), devTimerDefault() ? 'ON' : 'OFF (past stage 1)');
   html += devRow('TRAFFIC', devToggle('traffic', dev.traffic), 'ON');
@@ -2993,13 +2997,12 @@ function renderStagePicker(el) {
 
 function devChange(btn) {
   const key = btn.dataset.dev, d = +btn.dataset.d;
-  if (key === 'timer' || key === 'traffic' || key === 'only' || key === 'screens') dev[key] = !dev[key];
+  if (key === 'timer' || key === 'traffic' || key === 'only') dev[key] = !dev[key];
   else if (key === 'pct') dev.pct = clamp(dev.pct + d, 10, 500);
   else if (key === 'start') dev.start = clamp(dev.start + d, 5, 999);
   else if (key.startsWith('bonus')) { const r = +key.slice(5); dev.bonus[r] = clamp(dev.bonus[r] + d, 0, 999); }
   if (key === 'traffic' && !dev.traffic && state === 'paused') cars = [];
   saveDev();
-  if (key === 'screens') syncSettingsUI();
   renderDev();
 }
 function devPick(r, c) {
@@ -3028,7 +3031,6 @@ function bindDev(on) {
     Object.assign(dev, DEV_DEFAULTS, { bonus: TIME_BONUS.slice() });
     if (state === 'paused' && !cars.length) spawnTraffic();
     saveDev();
-    syncSettingsUI();
     renderDev();
   });
 }
@@ -3046,12 +3048,13 @@ function leaveDev() {
 function bindUI() {
   // (a button the page doesn't have is skipped, so a mismatched page and script can't stop the
   // rest of the game starting)
-  const on = (id, fn) => $(id)?.addEventListener('click', (e) => {
+  const tap = (el, fn) => el?.addEventListener('click', (e) => {
     e.preventDefault();
     sound.init();
     sound.click();
     fn(e);
   });
+  const on = (id, fn) => tap($(id), fn);
   for (const b of document.querySelectorAll('[data-station]')) {
     b.addEventListener('click', () => {
       sound.init();
@@ -3069,7 +3072,8 @@ function bindUI() {
     sound.setSfx(settings.sfx);
     syncSettingsUI();
   });
-  on('pauseBtn', togglePause);
+  // There's no pause button: a tap on any of the HUD's housings pauses.
+  for (const b of document.querySelectorAll('#hud .hud-box')) tap(b, togglePause);
   on('optMap', showMapScreen);
   on('optSteer', () => setSteer(settings.steer === 'buttons' ? 'tilt' : 'buttons'));
   on('pSteer', () => setSteer(settings.steer === 'buttons' ? 'tilt' : 'buttons'));
