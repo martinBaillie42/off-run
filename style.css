@@ -84,6 +84,11 @@ body { position: fixed; inset: 0; }
   column-gap: 12px;
   align-items: start;
 }
+/* The wrappers round the readouts (.hud-box, .hud-led) are the housings and LED faces of dev
+   mode's other HUD, further down. Here they draw nothing, and the speed, gear and revs and the
+   score's leading zeros aren't shown. */
+.hud-score, .hud-led { display: contents; }
+#speedo, #score .z { display: none; }
 /* Lit lettering, like the arches' LED screens (drawArch) without the screen: a white-hot core
    ringed (--r) in the LED's colour (--acc), then an ink outline (--o), a hard drop shadow (--d)
    and a glow (--halo), which keep it readable over any sky. Cyan by default. */
@@ -314,6 +319,137 @@ body { position: fixed; inset: 0; }
   78% { opacity: 1; transform: translateX(-50%); }
   100% { opacity: 0; transform: translateX(-50%) translateY(-4px); }
 }
+
+/* ---------------- HUD: dev mode's slim see-through screens ---------------- */
+/* The other HUD, for comparing with the lettering: DEV MODE's HUD switch puts .screens on #hud.
+   Every rule here starts #hud.screens, so the lettering above is untouched and this can go in one
+   piece. The readouts sit on slim LED screens like the arches' (drawArch), made see-through so the
+   sky shows: a slanted graphite housing with a warm rim and a lighter band along its top and an
+   ink outline, round a navy face with a faint grid of LEDs and hard sheen bands. The score's
+   housing has a signal-red edge on the left, the stage's on the right. The figures glow in the
+   arches' LED colours, the score's leading zeros unlit. The middle housing holds the timer and,
+   beside it, the speed, the gear on a lit amber chip and the revs. The callouts sit on an ink
+   plate, and the pause button is a housing like the others. */
+#hud.screens {
+  --led-face: #0e1327;
+  --led-dot: #1a2343;
+  --led-off: #27345f;
+  --led-sheen: rgba(200, 215, 255, .09);
+  --glow-c: 0 0 3px rgba(42, 232, 255, .9), 0 0 10px rgba(42, 232, 255, .45);
+}
+#hud.screens .hud-top { left: calc(var(--sal) + 14px); right: calc(var(--sar) + 14px); container-type: inline-size; }
+/* the housings */
+#hud.screens .hud-box { position: relative; z-index: 0; display: flex; align-items: center; gap: 8px; padding: 5px 10px 6px 13px; }
+#hud.screens .hud-box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(255, 205, 184, .55) 0 1px, rgba(74, 70, 88, .45) 1px 4px, rgba(43, 41, 54, .38) 4px) padding-box;
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: skewX(-14deg);
+}
+#hud.screens .hud-score { justify-self: start; }
+#hud.screens .hud-score::before { border-left: 5px solid var(--red); }
+#hud.screens .hud-mid { align-items: stretch; }
+#hud.screens .hud-stage { flex-direction: row; margin: 0 50px 0 0; }
+#hud.screens .hud-stage::before { border-right: 5px solid var(--red); }
+/* Where the stage's housing can't sit on one line beside the timer and leave the timer centred
+   over the road, its lap time goes under the name, as on the lettering. That's on most phones once
+   the notch is allowed for, so the phones' width for it is with the phone sizes, further down. The
+   widths are for the longest name, Autumn Valley, with a little to spare for other fonts. */
+@media (min-height: 431px) {
+  @container (max-width: 870px) {
+    #hud.screens .hud-stage { flex-direction: column; align-items: flex-end; gap: 2px; padding-top: 4px; padding-bottom: 5px; }
+  }
+}
+/* the LED faces */
+#hud.screens .hud-led { position: relative; z-index: 0; display: flex; flex-direction: column; justify-content: center; padding: 1px 9px; }
+#hud.screens .hud-led::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(104deg, transparent 0 10%, var(--led-sheen) 10% 26%, transparent 26% 31%, var(--led-sheen) 31% 34%, transparent 34%),
+    radial-gradient(circle, rgba(26, 35, 67, .7) 0 .8px, transparent 1.2px) 0 0 / 3px 3px,
+    rgba(14, 19, 39, .5);
+  border: 1px solid var(--ink);
+  transform: skewX(-14deg);
+}
+/* the figures, lit like the arches' screens: a hot core in a halo of the LED's colour */
+#hud.screens #score, #hud.screens #lap, #hud.screens #speed { color: var(--led-white); text-shadow: var(--glow-c); }
+#hud.screens #score { margin: 0; font-size: 22px; line-height: 1.15; }
+#hud.screens #score .z { display: inline; color: var(--led-off); text-shadow: none; }
+#hud.screens #time { min-width: 1.35em; font-size: 39px; line-height: 1; color: #ffe2a4; text-shadow: 0 0 4px rgba(255, 166, 36, .95), 0 0 14px rgba(255, 166, 36, .55); }
+#hud.screens #time.warn { color: #ffd2d6; text-shadow: 0 0 4px rgba(255, 58, 78, 1), 0 0 14px rgba(255, 58, 78, .7); }
+#hud.screens #region { font-size: 14px; text-shadow: 1px 1px 0 var(--ink); }
+#hud.screens #lap { font-size: 16px; line-height: 1.3; }
+/* the speed and the gear */
+#hud.screens #speedo { width: 140px; }
+#hud.screens .speedrow { display: flex; align-items: baseline; justify-content: flex-end; gap: 5px; }
+#hud.screens #speed { font-size: 25px; line-height: 1; font-variant-numeric: tabular-nums; }
+#hud.screens .unit { font-size: 10px; letter-spacing: 1px; color: #7fe4f3; text-shadow: 0 0 4px rgba(42, 232, 255, .5); }
+#hud.screens #gear {
+  padding: 0 5px;
+  font-size: 15px;
+  line-height: 1.25;
+  color: var(--ink);
+  background: var(--led-amber);
+  box-shadow: 0 0 0 1px var(--ink), 0 0 9px rgba(255, 166, 36, .7);
+  transform: skewX(-14deg);
+}
+/* the tachometer: a bar graph of LED cells, like the electronic meters of 1980s Japanese cars, lit
+   in flat steps of cyan, white, amber and red, with the redline's cells dimly red when off */
+#hud.screens #rev {
+  position: relative;
+  height: 7px;
+  margin: 3px 1px 1px 0;
+  background: linear-gradient(90deg, var(--led-dot) 0 81.25%, #4d1730 81.25%);
+  transform: skewX(-14deg);
+}
+#hud.screens #revFill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--led-cyan) 0 50%, #e2fbff 50% 68.75%, var(--led-amber) 68.75% 81.25%, var(--led-red) 81.25%);
+  clip-path: inset(0 100% 0 0);
+}
+/* the gaps between the cells: 16 of them, as REV_CELLS in js/main.js */
+#hud.screens #rev::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 16 - 2px), var(--led-face) calc(100% / 16 - 2px) calc(100% / 16));
+}
+/* the callouts, on an ink plate edged in the callout's colour */
+#hud.screens #near { z-index: 0; top: calc(100% + 8px); gap: 7px; padding: 3px 14px 4px; font-size: 12px; text-shadow: 1px 1px 0 var(--ink); }
+#hud.screens #near::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ink-a);
+  border: solid var(--acc);
+  border-width: 0 4px;
+  box-shadow: 0 0 0 1.5px var(--ink), 3px 3px 0 1.5px var(--ink);
+  transform: skewX(-14deg);
+}
+#hud.screens #near i { box-shadow: 0 0 8px var(--halo); }
+#hud.screens #near b { font-size: 15px; text-shadow: 0 0 3px var(--halo), 0 0 9px var(--halo); }
+/* the pause button, a housing like the others, red while pressed */
+#hud.screens #pauseBtn {
+  top: calc(var(--sat) + 8px);
+  right: calc(var(--sar) + 12px);
+  width: 42px; height: 34px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: linear-gradient(180deg, rgba(255, 205, 184, .55) 0 1px, rgba(74, 70, 88, .45) 1px 4px, rgba(43, 41, 54, .38) 4px) padding-box;
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: skewX(-14deg);
+}
+#hud.screens #pauseBtn::after { border-radius: 0; }
+#hud.screens #pauseBtn svg { width: 18px; height: 18px; stroke-width: .7; }
+#hud.screens #pauseBtn:active { border-color: var(--ink); background: var(--red) padding-box; box-shadow: 3px 3px 0 var(--ink); }
 
 /* ---------------- Touch controls ---------------- */
 #controls { position: fixed; inset: 0; z-index: 4; touch-action: none; }
@@ -658,6 +794,21 @@ body.touch.portrait .rotate-lock { display: flex; }
   #lap { font-size: 17px; }
   #near { font-size: 13px; }
   #near b { font-size: 18px; }
+  /* and dev mode's screens HUD */
+  #hud.screens .hud-box { gap: 7px; padding: 4px 9px 5px 11px; }
+  #hud.screens .hud-led { padding: 1px 8px; }
+  #hud.screens #score { font-size: 19px; }
+  #hud.screens #time { font-size: 34px; }
+  #hud.screens #region { font-size: 12px; }
+  #hud.screens #lap { font-size: 14px; }
+  #hud.screens #speedo { width: 122px; }
+  #hud.screens #speed { font-size: 22px; }
+  #hud.screens .unit { font-size: 9px; }
+  #hud.screens #gear { font-size: 13px; }
+  #hud.screens #rev { height: 6px; }
+  @container (max-width: 780px) {
+    #hud.screens .hud-stage { flex-direction: column; align-items: flex-end; gap: 2px; padding-top: 3px; padding-bottom: 4px; }
+  }
   #fork { gap: 236px; }
   .fsign { gap: 6px; padding: 4px 11px 4px 7px; font-size: 14px; }
   .fsign.r { padding: 4px 7px 4px 11px; }

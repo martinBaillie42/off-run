@@ -21,18 +21,22 @@
 
   <div id="hud" class="hidden">
     <div class="hud-top">
-      <span id="score" class="ink">0</span>
-      <div class="hud-mid">
-        <span id="time" class="ink">75</span>
+      <div class="hud-box hud-score"><div class="hud-led"><span id="score" class="ink">0</span></div></div>
+      <div class="hud-box hud-mid">
+        <div class="hud-led"><span id="time" class="ink">75</span></div>
+        <div id="speedo" class="hud-led">
+          <div class="speedrow"><span id="speed">0</span><span class="unit">MPH</span><span id="gear">1</span></div>
+          <div id="rev"><div id="revFill"></div></div>
+        </div>
         <div id="near"></div>
         <div id="fork" class="hidden">
           <div id="forkL" class="fsign"><svg viewBox="18 30 48 74" aria-hidden="true"><path class="stem" d="M42 104V54"/><path d="M26 60 42 32 58 60z"/></svg><span id="forkLn"></span></div>
           <div id="forkR" class="fsign r"><svg viewBox="18 30 48 74" aria-hidden="true"><path class="stem" d="M58 104V70L36.8 48.8"/><path d="M19.8 31.8 48.8 36.8 24.8 60.8z"/></svg><span id="forkRn"></span></div>
         </div>
       </div>
-      <div class="hud-stage">
+      <div class="hud-box hud-stage">
         <div class="stage-row"><span id="stage">1</span><span id="region" class="ink"></span></div>
-        <span id="lap" class="ink">0'00"00</span>
+        <div class="hud-led"><span id="lap" class="ink">0'00"00</span></div>
       </div>
     </div>
     <button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.4 1.6h2.7v8.8H2.4zM6.9 1.6h2.7v8.8H6.9z"/></svg></button>
