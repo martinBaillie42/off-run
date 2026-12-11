@@ -78,14 +78,17 @@ The game itself has no build step and no dependencies. Node.js (22 or later) is 
 
 ```sh
 npm ci          # install the dev tools (once, and after package-lock.json changes)
-npm run check   # run every check before committing
+npm run check   # the lint checks: run before committing
 npm run lint:js # ESLint on the JavaScript (eslint.config.mjs)
 npm run lint:md # markdownlint on the Markdown files (.markdownlint-cli2.jsonc)
+npm run smoke   # play through every stage in headless Chromium; fails on any page error
 ```
 
 Add `-- --fix` to either lint script to fix what can be fixed automatically, e.g. `npm run lint:md -- --fix`.
 
-The **Checks** workflow (`.github/workflows/ci.yml`) runs `npm run check` on every pull request, and the deploy only goes ahead if it passes. In Claude Code cloud sessions (web and mobile) the hook in `.claude/settings.json` runs `npm ci` at the start, so the checks can be run there too.
+The smoke test needs Playwright, which isn't in `package.json`: it comes preinstalled in Claude Code cloud sessions, and elsewhere you install it with `npm install --no-save playwright && npx playwright install chromium`. It's left out so that `npm ci` never replaces the cloud sessions' copy with one whose browser isn't downloaded.
+
+The **Checks** workflow (`.github/workflows/ci.yml`) runs `npm run check` and the smoke test on every pull request, and the deploy only goes ahead if both pass. Both are required before a pull request can merge into `main`. In Claude Code cloud sessions (web and mobile) the hook in `.claude/settings.json` runs `npm ci` at the start, so the checks can be run there too.
 
 ## Deploy to GitHub Pages
 

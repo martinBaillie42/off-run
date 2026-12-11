@@ -6,7 +6,8 @@
     "lint": "npm run lint:js && npm run lint:md",
     "lint:js": "eslint .",
     "lint:md": "markdownlint-cli2",
-    "check": "npm run lint"
+    "check": "npm run lint",
+    "smoke": "node tools/shots.js --smoke"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

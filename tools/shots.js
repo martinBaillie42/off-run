@@ -37,7 +37,8 @@
 //   --no-traffic   take the traffic off the road
 //   --hud          keep the HUD, which is hidden by default so it doesn't cover the road
 //
-// Needs Playwright (preinstalled in Claude Code cloud sessions). Elsewhere:
+// Needs Playwright (preinstalled in Claude Code cloud sessions), which is deliberately not in
+// package.json: npm ci would replace the preinstalled copy. Elsewhere:
 //   npm install --no-save playwright && npx playwright install chromium
 'use strict';
 const fs = require('fs');
