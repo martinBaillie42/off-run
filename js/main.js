@@ -692,9 +692,10 @@ function resetRun(play = false) {
   devRun = play && devCheats();
   crashTimer = 0; shake = 0; particles = []; bgOff = [0, 0];
   wipeT = 0; invuln = 0; wrongRun = null;
-  playerX = laneX(segments[0], 1, 0);
+  const start = findSegment(PLAYER_Z);
+  playerX = laneX(start, 1, play ? nSide(start, 1) - 1 : 0);
   pzPrev = PLAYER_Z;
-  spawnTraffic();
+  spawnTraffic(play);
 }
 
 // ---------------------------------------------------------------------------
@@ -753,10 +754,14 @@ function makeCar(z, dir) {
   };
 }
 
-function spawnTraffic() {
+function spawnTraffic(atStart = false) {
   cars = [];
   const n = trafficCount();
-  for (let i = 0; i < n; i++) cars.push(makeCar(PLAYER_Z + (40 + (i * 520) / n + Math.random() * 20) * SEG));
+  for (let i = 0; i < n; i++) {
+    const z = PLAYER_Z + (40 + (i * 520) / n + Math.random() * 20) * SEG;
+    // Start with an oncoming car close enough to pass during the countdown.
+    cars.push(makeCar(z, atStart && i === 0 ? -1 : undefined));
+  }
 }
 
 function shuffle(a) {
@@ -1243,6 +1248,7 @@ function update(dt) {
       lastBeep = n;
       if (n > 0) { sound.beep(false); showMsg(String(n), 900, 'amber'); } else { sound.beep(true); showMsg('GO!', 900); }
     }
+    updateCars(dt);
     if (countdown <= 0) state = 'playing';
     rpm = lerp(rpm, 0.15 + 0.75 * gas, dt * 4);
     sound.engine(rpm, gas, true);
