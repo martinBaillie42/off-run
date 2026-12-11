@@ -2639,7 +2639,7 @@ addEventListener('orientationchange', () => setTimeout(resize, 200));
 // ---------------------------------------------------------------------------
 // HUD + UI
 // ---------------------------------------------------------------------------
-const hud = { score: $('score'), time: $('time'), stage: $('stage'), lap: $('lap'), speed: $('speed'), gear: $('gear'), rev: $('revFill'), fork: $('fork'), forkL: $('forkL'), forkR: $('forkR'), forkLn: $('forkLn'), forkRn: $('forkRn') };
+const hud = { score: $('score'), time: $('time'), stage: $('stage'), region: $('region'), lap: $('lap'), fork: $('fork'), forkL: $('forkL'), forkR: $('forkR'), forkLn: $('forkLn'), forkRn: $('forkRn') };
 const lastHud = {};
 function setText(el, key, v) {
   if (lastHud[key] !== v) {
@@ -2647,8 +2647,6 @@ function setText(el, key, v) {
     el.textContent = v;
   }
 }
-// The tachometer lights whole LED cells, as many as the cells drawn in style.css (#rev::after).
-const REV_CELLS = 16;
 // Place names in title case, as the guide signs letter them.
 const titleCase = (s) => s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 const fmtTime = (t) => {
@@ -2657,26 +2655,14 @@ const fmtTime = (t) => {
 };
 
 function updateHud() {
-  // the score's leading zeros are unlit LEDs, and a minus lights up next to the first digit
-  const sc = fmtScore(score);
-  if (lastHud.score !== sc) {
-    lastHud.score = sc;
-    const m = /^(-?)(0*)(\d+)$/.exec(sc);
-    hud.score.innerHTML = m ? `<span class="z">${m[2]}</span>${m[1]}${m[3]}` : sc;
-  }
+  setText(hud.score, 'score', String(Math.trunc(score)));
   const clock = devOff('timer') && state !== 'title';
   setText(hud.time, 'time', clock ? '--' : String(Math.ceil(timeLeft)));
   hud.time.classList.toggle('warn', !clock && timeLeft <= 10 && state === 'playing');
   const st = stages[stageIdx];
   setText(hud.stage, 'stage', st ? `${st.row + 1}` : '1');
+  setText(hud.region, 'region', st ? titleCase(THEMES[st.theme].name) : '');
   setText(hud.lap, 'lap', fmtTime(stageTime));
-  setText(hud.speed, 'speed', String(Math.round((speed / MAX) * 180)));
-  setText(hud.gear, 'gear', speed < 5 && state !== 'playing' ? 'N' : String(gear));
-  const cells = Math.round(clamp(rpm, 0, 1) * REV_CELLS);
-  if (lastHud.rev !== cells) {
-    lastHud.rev = cells;
-    hud.rev.style.clipPath = `inset(0 ${(100 - (cells * 100) / REV_CELLS).toFixed(3)}% 0 0)`;
-  }
   // fork hint
   let showFork = false;
   if (st && state === 'playing' && !st.decided && st.row < PYRAMID.length - 1) {
