@@ -2649,6 +2649,23 @@ function setText(el, key, v) {
     el.textContent = v;
   }
 }
+// A figure with each character in a cell of its own (a span), changed only where it changes. On dev
+// mode's screens HUD the cells are as wide as a 0 (style.css), so the digits hold their places and
+// the housings their size whatever widths the font gives its digits; the lettering shows them as
+// plain text. The first `unlit` cells are unlit LEDs (.z), and the lap time's marks are .p.
+function setFigure(el, key, v, unlit = 0) {
+  if (lastHud[key] === v) return;
+  if (lastHud[key] === undefined) el.textContent = '';
+  lastHud[key] = v;
+  const cells = el.children;
+  while (cells.length > v.length) el.lastElementChild.remove();
+  while (cells.length < v.length) el.appendChild(document.createElement('span'));
+  for (let i = 0; i < v.length; i++) {
+    const c = cells[i], cls = i < unlit ? 'z' : v[i] === "'" || v[i] === '"' ? 'p' : '';
+    if (c.textContent !== v[i]) c.textContent = v[i];
+    if (c.className !== cls) c.className = cls;
+  }
+}
 // The tachometer on dev mode's screens HUD lights whole LED cells, as many as the cells drawn in
 // style.css (#rev::after).
 const REV_CELLS = 16;
@@ -2660,26 +2677,22 @@ const fmtTime = (t) => {
 };
 
 function updateHud() {
-  // The score's leading zeros are unlit LEDs on dev mode's screens HUD, and the lettering doesn't
-  // show them (style.css); a minus goes next to the first digit. (A score between -1 and 0 shows 0,
-  // not -0.)
-  const sc = fmtScore(Math.trunc(score) || 0);
-  if (lastHud.score !== sc) {
-    lastHud.score = sc;
-    const m = /^(-?)(0*)(\d+)$/.exec(sc);
-    hud.score.innerHTML = m ? `<span class="z">${m[2]}</span>${m[1]}${m[3]}` : sc;
-  }
+  // The score in seven cells, padded with zeros that are unlit LEDs on dev mode's screens HUD and that
+  // the lettering doesn't show (style.css). A minus takes the place of the last of them. (A score
+  // between -1 and 0 shows 0, not -0.)
+  const sc = Math.trunc(score) || 0, fig = (sc < 0 ? '-' : '') + Math.abs(sc), pad = Math.max(0, 7 - fig.length);
+  setFigure(hud.score, 'score', '0'.repeat(pad) + fig, pad);
   const clock = devOff('timer') && state !== 'title';
-  setText(hud.time, 'time', clock ? '--' : String(Math.ceil(timeLeft)));
+  setFigure(hud.time, 'time', clock ? '--' : String(Math.ceil(timeLeft)));
   hud.time.classList.toggle('warn', !clock && timeLeft <= 10 && state === 'playing');
   const st = stages[stageIdx];
   setText(hud.stage, 'stage', st ? `${st.row + 1}` : '1');
   setText(hud.region, 'region', st ? titleCase(THEMES[st.theme].name) : '');
-  setText(hud.lap, 'lap', fmtTime(stageTime));
+  setFigure(hud.lap, 'lap', fmtTime(stageTime));
   // the speed, gear and revs, which only dev mode's screens HUD shows
   if (devOn('screens')) {
-    setText(hud.speed, 'speed', String(Math.round((speed / MAX) * 180)));
-    setText(hud.gear, 'gear', speed < 5 && state !== 'playing' ? 'N' : String(gear));
+    setFigure(hud.speed, 'speed', String(Math.round((speed / MAX) * 180)));
+    setFigure(hud.gear, 'gear', speed < 5 && state !== 'playing' ? 'N' : String(gear));
     const cells = Math.round(clamp(rpm, 0, 1) * REV_CELLS);
     if (lastHud.rev !== cells) {
       lastHud.rev = cells;
@@ -3046,12 +3059,13 @@ function leaveDev() {
 function bindUI() {
   // (a button the page doesn't have is skipped, so a mismatched page and script can't stop the
   // rest of the game starting)
-  const on = (id, fn) => $(id)?.addEventListener('click', (e) => {
+  const tap = (el, fn) => el?.addEventListener('click', (e) => {
     e.preventDefault();
     sound.init();
     sound.click();
     fn(e);
   });
+  const on = (id, fn) => tap($(id), fn);
   for (const b of document.querySelectorAll('[data-station]')) {
     b.addEventListener('click', () => {
       sound.init();
@@ -3070,6 +3084,9 @@ function bindUI() {
     syncSettingsUI();
   });
   on('pauseBtn', togglePause);
+  // Dev mode's screens HUD has no pause button: a tap on any of its housings pauses. (They only take
+  // taps on that HUD, style.css.)
+  for (const b of document.querySelectorAll('#hud .hud-box')) tap(b, togglePause);
   on('optMap', showMapScreen);
   on('optSteer', () => setSteer(settings.steer === 'buttons' ? 'tilt' : 'buttons'));
   on('pSteer', () => setSteer(settings.steer === 'buttons' ? 'tilt' : 'buttons'));

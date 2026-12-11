@@ -329,7 +329,7 @@ body { position: fixed; inset: 0; }
    housing has a signal-red edge on the left, the stage's on the right. The figures glow in the
    arches' LED colours, the score's leading zeros unlit. The middle housing holds the timer and,
    beside it, the speed, the gear on a lit amber chip and the revs. The callouts sit on an ink
-   plate, and the pause button is a housing like the others. */
+   plate. There's no pause button: a tap on any of the housings pauses (bindUI in js/main.js). */
 #hud.screens {
   --led-face: #0e1327;
   --led-dot: #1a2343;
@@ -337,9 +337,10 @@ body { position: fixed; inset: 0; }
   --led-sheen: rgba(200, 215, 255, .09);
   --glow-c: 0 0 3px rgba(42, 232, 255, .9), 0 0 10px rgba(42, 232, 255, .45);
 }
-#hud.screens .hud-top { left: calc(var(--sal) + 14px); right: calc(var(--sar) + 14px); container-type: inline-size; }
-/* the housings */
-#hud.screens .hud-box { position: relative; z-index: 0; display: flex; align-items: center; gap: 8px; padding: 5px 10px 6px 13px; }
+#hud.screens .hud-top { left: calc(var(--sal) + 14px); right: calc(var(--sar) + 14px); }
+/* the housings, which pause the race when tapped; the fork signs under the middle one don't */
+#hud.screens .hud-box { position: relative; z-index: 0; display: flex; align-items: center; gap: 8px; padding: 5px 10px 6px 13px; pointer-events: auto; touch-action: manipulation; cursor: pointer; }
+#hud.screens #fork { pointer-events: none; }
 #hud.screens .hud-box::before {
   content: "";
   position: absolute;
@@ -353,17 +354,10 @@ body { position: fixed; inset: 0; }
 #hud.screens .hud-score { justify-self: start; }
 #hud.screens .hud-score::before { border-left: 5px solid var(--red); }
 #hud.screens .hud-mid { align-items: stretch; }
-#hud.screens .hud-stage { flex-direction: row; margin: 0 50px 0 0; }
+/* the stage's number, name and lap time always on one line: where that leaves too little room for
+   the timer to be centred, the timer gives way to the left (.hud-top) */
+#hud.screens .hud-stage { flex-direction: row; margin: 0; }
 #hud.screens .hud-stage::before { border-right: 5px solid var(--red); }
-/* Where the stage's housing can't sit on one line beside the timer and leave the timer centred
-   over the road, its lap time goes under the name, as on the lettering. That's on most phones once
-   the notch is allowed for, so the phones' width for it is with the phone sizes, further down. The
-   widths are for the longest name, Autumn Valley, with a little to spare for other fonts. */
-@media (min-height: 431px) {
-  @container (max-width: 870px) {
-    #hud.screens .hud-stage { flex-direction: column; align-items: flex-end; gap: 2px; padding-top: 4px; padding-bottom: 5px; }
-  }
-}
 /* the LED faces */
 #hud.screens .hud-led { position: relative; z-index: 0; display: flex; flex-direction: column; justify-content: center; padding: 1px 9px; }
 #hud.screens .hud-led::before {
@@ -381,8 +375,19 @@ body { position: fixed; inset: 0; }
 /* the figures, lit like the arches' screens: a hot core in a halo of the LED's colour */
 #hud.screens #score, #hud.screens #lap, #hud.screens #speed { color: var(--led-white); text-shadow: var(--glow-c); }
 #hud.screens #score { margin: 0; font-size: 22px; line-height: 1.15; }
-#hud.screens #score .z { display: inline; color: var(--led-off); text-shadow: none; }
-#hud.screens #time { min-width: 1.35em; font-size: 39px; line-height: 1; color: #ffe2a4; text-shadow: 0 0 4px rgba(255, 166, 36, .95), 0 0 14px rgba(255, 166, 36, .55); }
+#hud.screens #score .z { color: var(--led-off); text-shadow: none; }
+/* Each character of a figure is in a cell of its own (setFigure in js/main.js), and each cell but
+   the lap time's marks is as wide as a 0 and centres its digit. So the digits hold their places and
+   the housings their size as the figures change, whatever widths the font gives its digits (iOS's
+   Futura gives them different ones). The timer keeps room for two, so its last nine seconds don't
+   narrow its housing. */
+#hud.screens #score, #hud.screens #time, #hud.screens #lap, #hud.screens #speed, #hud.screens #gear { white-space: nowrap; }
+#hud.screens #score > *, #hud.screens #time > *, #hud.screens #lap > :not(.p), #hud.screens #speed > *, #hud.screens #gear > * {
+  display: inline-flex;
+  justify-content: center;
+  width: calc(1ch + 1px);
+}
+#hud.screens #time { min-width: calc(2ch + 2px); font-size: 39px; line-height: 1; color: #ffe2a4; text-shadow: 0 0 4px rgba(255, 166, 36, .95), 0 0 14px rgba(255, 166, 36, .55); }
 #hud.screens #time.warn { color: #ffd2d6; text-shadow: 0 0 4px rgba(255, 58, 78, 1), 0 0 14px rgba(255, 58, 78, .7); }
 #hud.screens #region { font-size: 14px; text-shadow: 1px 1px 0 var(--ink); }
 #hud.screens #lap { font-size: 16px; line-height: 1.3; }
@@ -436,20 +441,8 @@ body { position: fixed; inset: 0; }
 }
 #hud.screens #near i { box-shadow: 0 0 8px var(--halo); }
 #hud.screens #near b { font-size: 15px; text-shadow: 0 0 3px var(--halo), 0 0 9px var(--halo); }
-/* the pause button, a housing like the others, red while pressed */
-#hud.screens #pauseBtn {
-  top: calc(var(--sat) + 8px);
-  right: calc(var(--sar) + 12px);
-  width: 42px; height: 34px;
-  border: 2px solid var(--ink);
-  border-radius: 0;
-  background: linear-gradient(180deg, rgba(255, 205, 184, .55) 0 1px, rgba(74, 70, 88, .45) 1px 4px, rgba(43, 41, 54, .38) 4px) padding-box;
-  box-shadow: 3px 3px 0 var(--ink);
-  transform: skewX(-14deg);
-}
-#hud.screens #pauseBtn::after { border-radius: 0; }
-#hud.screens #pauseBtn svg { width: 18px; height: 18px; stroke-width: .7; }
-#hud.screens #pauseBtn:active { border-color: var(--ink); background: var(--red) padding-box; box-shadow: 3px 3px 0 var(--ink); }
+/* no pause button: the housings pause */
+#hud.screens #pauseBtn { display: none; }
 
 /* ---------------- Touch controls ---------------- */
 #controls { position: fixed; inset: 0; z-index: 4; touch-action: none; }
@@ -794,21 +787,6 @@ body.touch.portrait .rotate-lock { display: flex; }
   #lap { font-size: 17px; }
   #near { font-size: 13px; }
   #near b { font-size: 18px; }
-  /* and dev mode's screens HUD */
-  #hud.screens .hud-box { gap: 7px; padding: 4px 9px 5px 11px; }
-  #hud.screens .hud-led { padding: 1px 8px; }
-  #hud.screens #score { font-size: 19px; }
-  #hud.screens #time { font-size: 34px; }
-  #hud.screens #region { font-size: 12px; }
-  #hud.screens #lap { font-size: 14px; }
-  #hud.screens #speedo { width: 122px; }
-  #hud.screens #speed { font-size: 22px; }
-  #hud.screens .unit { font-size: 9px; }
-  #hud.screens #gear { font-size: 13px; }
-  #hud.screens #rev { height: 6px; }
-  @container (max-width: 780px) {
-    #hud.screens .hud-stage { flex-direction: column; align-items: flex-end; gap: 2px; padding-top: 3px; padding-bottom: 4px; }
-  }
   #fork { gap: 236px; }
   .fsign { gap: 6px; padding: 4px 11px 4px 7px; font-size: 14px; }
   .fsign.r { padding: 4px 7px 4px 11px; }
@@ -822,6 +800,22 @@ body.touch.portrait .rotate-lock { display: flex; }
   .res-body .times { margin: 0 0 6px; }
   .best { margin: 2px 0; font-size: 14px; }
   #title::before, #title::after, #results::before, #results::after { height: 3vh; }
+}
+/* Dev mode's screens HUD at the phone sizes, and in a window under 800 wide too: there the full
+   sizes can't keep the timer centred beside the stage's one line, and under 690 or so they run off
+   the right edge. */
+@media (max-height: 430px), (max-width: 799px) {
+  #hud.screens .hud-box { gap: 7px; padding: 4px 9px 5px 11px; }
+  #hud.screens .hud-led { padding: 1px 8px; }
+  #hud.screens #score { font-size: 19px; }
+  #hud.screens #time { font-size: 34px; }
+  #hud.screens #region { font-size: 12px; }
+  #hud.screens #lap { font-size: 14px; }
+  #hud.screens #speedo { width: 122px; }
+  #hud.screens #speed { font-size: 22px; }
+  #hud.screens .unit { font-size: 9px; }
+  #hud.screens #gear { font-size: 13px; }
+  #hud.screens #rev { height: 6px; }
 }
 
 /* Dev / tester mode (secret): settings on the left, the stage picker on the right. */
