@@ -64,7 +64,7 @@ export class AudioSys {
     try {
       // Lets iOS play audio even with the ring/silent switch on (Safari 16.4+).
       if (navigator.audioSession) navigator.audioSession.type = 'playback';
-    } catch (e) { /* ignore */ }
+    } catch { /* ignore */ }
     const ctx = (this.ctx = new AC());
     // iOS unlock: play a silent buffer inside the user gesture.
     const b = ctx.createBuffer(1, 1, 22050);

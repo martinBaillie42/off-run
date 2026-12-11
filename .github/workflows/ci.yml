@@ -1,0 +1,23 @@
+name: Checks
+
+# Runs the code quality checks (`npm run check`) on every pull request. The
+# deploy workflow (pages.yml) also calls this one and only deploys if it passes.
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check

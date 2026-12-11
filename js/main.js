@@ -20,17 +20,17 @@ if (!BUILD.startsWith('__') && new URL(import.meta.url).searchParams.get('v') !=
   (async () => {
     try {
       for (const key of await caches.keys()) await (await caches.open(key)).delete(import.meta.url);
-    } catch (e) { /* no cache storage */ }
-    let tries = 0;
+    } catch { /* no cache storage */ }
+    let tries;
     try {
       tries = +sessionStorage.getItem('offrun-stale') || 0;
       sessionStorage.setItem('offrun-stale', tries + 1);
-    } catch (e) { tries = 3; /* no storage: don't risk a reload loop */ }
+    } catch { tries = 3; /* no storage: don't risk a reload loop */ }
     if (tries < 3) setTimeout(() => location.reload(), 2000 * 2 ** tries);
   })();
   throw new Error(`stale script: build ${BUILD} on a page for ${new URL(import.meta.url).searchParams.get('v')}`);
 }
-try { sessionStorage.removeItem('offrun-stale'); } catch (e) { /* no storage */ }
+try { sessionStorage.removeItem('offrun-stale'); } catch { /* no storage */ }
 
 // Which build this is, shown small on the title and pause screens: the commit's short SHA and
 // when it was committed, in your local time. Compare it with the latest commit on main.
@@ -63,10 +63,10 @@ async function checkForUpdate() {
     try {
       if (sessionStorage.getItem('offrun-reload') === build) return;
       sessionStorage.setItem('offrun-reload', build);
-    } catch (e) { /* storage unavailable */ }
+    } catch { /* storage unavailable */ }
     // A new URL sidesteps any cached copy of index.html.
     location.replace(`./?v=${encodeURIComponent(build)}`);
-  } catch (e) { /* offline: keep running the current build */ }
+  } catch { /* offline: keep running the current build */ }
 }
 
 // The service worker keeps a copy of the game on the device so the home-screen
@@ -157,14 +157,14 @@ const store = {
     try {
       const v = localStorage.getItem('offrun.' + k);
       return v === null ? d : JSON.parse(v);
-    } catch (e) {
+    } catch {
       return d;
     }
   },
   set(k, v) {
     try {
       localStorage.setItem('offrun.' + k, JSON.stringify(v));
-    } catch (e) { /* ignore */ }
+    } catch { /* ignore */ }
   },
 };
 const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -671,7 +671,7 @@ let state = 'title'; // title | countdown | playing | paused | timeup | goal | r
 let prevState = 'playing';
 let position = 0, speed = 0, playerX = 0, steerVal = 0;
 let sideV = 0; // sideways speed (road units/s)
-let timeLeft = TIME_START, score = 0, stageIdx = 0, stageTime = 0, totalTime = 0;
+let timeLeft = TIME_START, score = 0, stageIdx = 0, stageTime = 0;
 let oncomingBonusShown = false;
 let stageTimes = [];
 let devRun = false; // this run uses dev settings, so it doesn't count towards the best score
@@ -689,7 +689,7 @@ function resetRun(play = false) {
   resetTrack(play);
   resetPedals();
   position = 0; speed = 0; playerX = 0; steerVal = 0; sideV = 0;
-  timeLeft = play && dev.unlocked ? devTime(dev.start) : TIME_START; score = 0; stageIdx = 0; stageTime = 0; totalTime = 0; stageTimes = [];
+  timeLeft = play && dev.unlocked ? devTime(dev.start) : TIME_START; score = 0; stageIdx = 0; stageTime = 0; stageTimes = [];
   oncomingBonusShown = false;
   devRun = play && devCheats();
   crashTimer = 0; shake = 0; particles = []; bgOff = [0, 0];
@@ -1169,7 +1169,7 @@ async function enableTilt() {
     addEventListener('deviceorientation', onOrient);
     tiltListening = true;
     return true;
-  } catch (e) {
+  } catch {
     return false;
   }
 }
@@ -1456,7 +1456,6 @@ function update(dt) {
 
   if (playing) {
     stageTime += dt;
-    totalTime += dt;
     const playerSeg = findSegment(position + PLAYER_Z);
     const inOncomingLane = playerX >= playerSeg.el && playerX < playerSeg.sl - playerSeg.med;
     score += speed * dt * 0.012 * (inOncomingLane ? 2 : 1);
@@ -2650,7 +2649,7 @@ function lockLandscape() {
   try {
     const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape');
     if (p && p.catch) p.catch(() => {});
-  } catch (e) { /* not supported */ }
+  } catch { /* not supported */ }
 }
 function goLandscape() {
   const el = document.documentElement;
@@ -2658,7 +2657,7 @@ function goLandscape() {
     try {
       const p = el.requestFullscreen({ navigationUI: 'hide' });
       if (p && p.then) { p.then(lockLandscape, lockLandscape); return; }
-    } catch (e) { /* not allowed */ }
+    } catch { /* not allowed */ }
   }
   lockLandscape();
 }
@@ -2818,7 +2817,7 @@ async function keepAwake() {
   try {
     wakeLock = await navigator.wakeLock.request('screen');
     wakeLock.addEventListener('release', () => { wakeLock = null; });
-  } catch (e) { wakeLock = null; }
+  } catch { wakeLock = null; }
 }
 
 function startGame() {
@@ -3153,7 +3152,7 @@ function bindUI() {
       installPrompt = null;
       try {
         if (p) await p.prompt();
-      } catch (e) { /* already used, or not allowed */ }
+      } catch { /* already used, or not allowed */ }
       installBtn.classList.add('hidden');
     });
   }

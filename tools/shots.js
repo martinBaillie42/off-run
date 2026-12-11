@@ -159,7 +159,7 @@ async function openPage(browser, o, [width, height]) {
     try {
       localStorage.setItem('offrun.music', 'false');
       localStorage.setItem('offrun.sfx', 'false');
-    } catch (e) { /* storage unavailable */ }
+    } catch { /* storage unavailable */ }
   }, o.seed);
   const page = await context.newPage();
   page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
@@ -383,7 +383,7 @@ async function main() {
   let chromium;
   try {
     ({ chromium } = require('playwright'));
-  } catch (e) {
+  } catch {
     fail('needs Playwright: npm install --no-save playwright && npx playwright install chromium');
   }
   fs.mkdirSync(o.out, { recursive: true });

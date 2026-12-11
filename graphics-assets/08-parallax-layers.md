@@ -4,7 +4,7 @@
 
 Each region has a far layer and a near one (`far` and `near` in `THEMES`), tiled along the horizon behind the road (`drawBackground` in `js/main.js`). The near layer slides faster as the road turns and is drawn about half the far one's size.
 
-### Mountains and hills
+## Mountains and hills
 
 Painted the way anime backgrounds paint distant land, to sit with the MF Ghost look (see [Style references](style-references.md)). A layer is a few ranges, one behind another, each a height map seen from the side.
 
@@ -18,7 +18,7 @@ Like the old layers, each is painted the first time its region is drawn. In a he
 
 Helpers: `landLayer` (paints a layer), `landTones` (the tones), `keyLight` (the light on a slope), `tnoise` (noise that repeats across the layer), and `LAND` (each style's ranges).
 
-### Mesas and dunes
+## Mesas and dunes
 
 The desert's land, painted the same way and lit, rimmed and hazed like the mountains. Each face of a cliff and each slope of a dune takes one flat tone, so the edges between them stay sharp.
 
@@ -33,7 +33,7 @@ In a headless browser at phone density, a layer took 15 to 135 ms, a little over
 
 Helpers: `mesaSites` (a range's mesas, buttes and spires), `mesaRows` and `duneRows` (a range of mesas or dunes in the height map), and `landLayer`, `landTones` and `LAND`, as above.
 
-### Snowy peaks and forest
+## Snowy peaks and forest
 
 The high mountains and the conifer forests at their feet, painted the same way and lit, rimmed and hazed like the mountains.
 
@@ -46,7 +46,7 @@ In a headless browser at phone density, a peaks layer took 115 to 165 ms, about 
 
 Helpers: `snowTones` (the snow's tones), and `landLayer`, `landTones` and `LAND`, as above.
 
-### Islands
+## Islands
 
 Islands out on a tropical sea, like those off Okinawa and the Yaeyamas, painted the same way and lit, rimmed and hazed like the mountains.
 
@@ -61,7 +61,7 @@ In a headless browser at phone density, the layer took 75 to 120 ms, about half 
 
 Helpers: `isleSites` (a range's islands: their coasts and heights, and which stretches are cliff and which are beach) and `isleRows` (a range of islands in the height map, and what each point is: sea, sand, the top of a cliff or land), and `landLayer`, `landTones` and `LAND`, as above.
 
-### Volcano
+## Volcano
 
 Volcano Road's volcano, erupting at night, painted the same way and lit, rimmed and hazed like the mountains.
 
@@ -77,7 +77,7 @@ In a headless browser at phone density, the layer took about 100 to 200 ms, abou
 
 Helpers: `coneRows` (the volcano in a range's height map, its lava, and the glow on the land around the lava), `ashPlume` (the plume), `lavaGlow` (the lava's soft glow, and the glow over the crater), `LAVA_T`, `LAVA_C`, `LAVA_E`, `GLOW_T` and `GLOW_C` (the lava's tones and the glow's), and `landLayer`, `landTones` and `LAND`, as above.
 
-### City skyline
+## City skyline
 
 Neon City's skyline at night, painted the way anime backgrounds paint a city after dark, to sit with the roadside buildings (see [Style references](style-references.md)). A layer is a few rows of buildings, one behind another: three in the far layer and two, nearer and bigger, in the near one.
 
@@ -97,7 +97,7 @@ In a headless browser at phone density, a far layer took 115 to 130 ms and a nea
 
 Helpers: `cityLayer` (paints a layer), `CITY` (each layer's rows), `CITY_KINDS` (the kinds of building), `CITY_GLOW` and `SHOP_LIGHTS` (the lights and how brightly they bloom), `ROOF_WORDS`, `BLADE_WORDS`, `SIGN_TUBES` and `SIGN_PANELS` (the signs), `winCover` (how much of a pixel a row of windows covers), `segDist` (a sign's strokes), and `emGlow` (the bloom).
 
-### Styles
+## Styles
 
 - [x] Mountains (with optional glowing edge): three ranges, each higher than the one in front. Their peaks are sharpened, and their faces are ridged by spurs that fan out down the slopes, so the light falls on them in angular shapes.
   - **Sunset Coast:** violet, under a pink glowing edge
