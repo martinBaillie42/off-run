@@ -1455,8 +1455,10 @@ function update(dt) {
   if (playing) {
     stageTime += dt;
     totalTime += dt;
-    score += speed * dt * 0.012;
-    trackWrongRun(findSegment(position + PLAYER_Z));
+    const playerSeg = findSegment(position + PLAYER_Z);
+    const inOncomingLane = playerX >= playerSeg.el && playerX < playerSeg.sl - playerSeg.med;
+    score += speed * dt * 0.012 * (inOncomingLane ? 2 : 1);
+    trackWrongRun(playerSeg);
     if (!devOff('timer')) timeLeft -= dt;
     if (devOff('timer')) { /* the clock is stopped */ } else if (timeLeft <= 10 && Math.ceil(timeLeft) !== Math.ceil(timeLeft + dt)) sound.tick();
     if (timeLeft <= 0) {
