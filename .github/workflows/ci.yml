@@ -1,7 +1,8 @@
 name: Checks
 
-# Runs the code quality checks (`npm run check`) on every pull request. The
-# deploy workflow (pages.yml) also calls this one and only deploys if it passes.
+# Runs the code quality checks (`npm run check`) and the smoke test on every pull
+# request. The deploy workflow (pages.yml) also calls this one and only deploys if
+# every job passes.
 on:
   pull_request:
   workflow_dispatch:
@@ -21,3 +22,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+
+  # Plays the game in headless Chromium: drives through every stage to the goal and
+  # starts again, failing on any page error (tools/shots.js --smoke).
+  smoke:
+    runs-on: ubuntu-latest
+    env:
+      # Playwright isn't in package.json, so that tools/shots.js keeps using the copy
+      # preinstalled in Claude Code cloud sessions. Pinned here so CI is repeatable.
+      PLAYWRIGHT_VERSION: 1.66.0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run smoke -- --out "$RUNNER_TEMP/smoke-shots"
