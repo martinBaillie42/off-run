@@ -91,7 +91,6 @@ const DRAW = 300;           // segments drawn
 const FOG = 5;
 const CAM_DEPTH = 1 / Math.tan(((FOV / 2) * Math.PI) / 180);
 const PLAYER_Z = CAM_H * CAM_DEPTH;
-const START_COUNTDOWN = 3;
 const MAX = 15000;          // top speed (world units / s)
 const TOP = MAX * 1.35;      // flat-out speed: MAX is the 100% mark on the speedo, gauges and effects
 const PLEN = SEG * 0.7;     // player car length (z)
@@ -714,7 +713,7 @@ function trafficCount() {
 // Is (side) of this segment a single lane, so cars on it can only queue?
 const single = (seg, side) => nSide(seg, side) === 1;
 
-function makeCar(z, dir, passIn = 0) {
+function makeCar(z, dir, reserveOuterLane = false) {
   const models = carModels();
   const m = models[Math.floor(Math.random() * models.length)];
   if (dir === undefined) dir = Math.random() < 0.42 ? -1 : 1;
@@ -722,8 +721,6 @@ function makeCar(z, dir, passIn = 0) {
   // quickest drive in the fast lane (the innermost), so dawdlers don't hold everyone up there.
   const slow = m.truck || Math.random() < 0.35;
   let base = MAX * (m.truck ? 0.28 + Math.random() * 0.1 : slow ? 0.33 + Math.random() * 0.1 : 0.42 + Math.random() * 0.22);
-  // Starting traffic is spaced by when it would pass the stationary player.
-  z -= dir * base * passIn;
   // Find a spot that's free and doesn't fill every lane; failing that, try further up the road.
   let seg = findSegment(z), lane = 0;
   for (let k = 0; k < 6 && z < (segments.length - 20) * SEG; k++, z += 2 * WALL * SEG) {
@@ -731,7 +728,7 @@ function makeCar(z, dir, passIn = 0) {
     // Where a fork's taper has cut off one side, only use the lanes that are there.
     const lanesOf = (d) => {
       // Leave the player's outer lane free for the launch.
-      const count = nSide(seg, d) - (passIn && d > 0 ? 1 : 0);
+      const count = nSide(seg, d) - (reserveOuterLane && d > 0 ? 1 : 0);
       return [...Array(count).keys()].filter((l) => laneOpen(seg, d, l, 0.6));
     };
     if (!lanesOf(dir).length) dir = -dir;
@@ -764,14 +761,14 @@ function makeCar(z, dir, passIn = 0) {
 function spawnTraffic(atStart = false) {
   cars = [];
   const n = trafficCount();
-  if (atStart) {
-    const passes = single(findSegment(PLAYER_Z), 1)
-      ? [[-1, 1.45]]
-      : [[1, -0.25], [1, 0.55], [-1, 1.45], [1, START_COUNTDOWN + 0.12]];
-    for (const [dir, passIn] of passes.slice(0, n)) cars.push(makeCar(PLAYER_Z, dir, passIn));
+  // On the starting freeway, run the same random traffic spread back past the grid.
+  const firstDistance = atStart && !single(findSegment(PLAYER_Z), 1) ? -300 : 40;
+  for (let i = 0; i < n; i++) {
+    const distance = firstDistance + (i * 520) / n + Math.random() * 20;
+    const behind = distance < 0;
+    // Cars behind the grid travel toward it in lanes that can pass the parked player.
+    cars.push(makeCar(PLAYER_Z + distance * SEG, behind ? 1 : undefined, behind));
   }
-  const remaining = n - cars.length;
-  for (let i = 0; i < remaining; i++) cars.push(makeCar(PLAYER_Z + (40 + (i * 520) / remaining + Math.random() * 20) * SEG));
 }
 
 function shuffle(a) {
@@ -1028,11 +1025,11 @@ function updateCars(dt) {
     }
     const rel = c.z - pz;
     // Cars approaching from before the first segment can still catch the player at the start.
-    const approachingStart = c.state === 'drive' && c.dir > 0 && c.z < 0;
-    const gone = (!approachingStart && rel < (c.state === 'drive' ? -40 : -20) * SEG) || rel > 650 * SEG || c.fade <= 0;
+    const enteringCourse = c.state === 'drive' && c.dir > 0 && c.z < 0;
+    const gone = (!enteringCourse && rel < (c.state === 'drive' ? -40 : -20) * SEG) || rel > 650 * SEG || c.fade <= 0;
     // When the road narrows, the extra cars go as soon as they're out of sight (behind you or in
     // the fog), instead of all squeezing into what lanes are left.
-    if ((gone || rel > UNSEEN * SEG || rel < -10 * SEG) && extra > 0) {
+    if (!enteringCourse && (gone || rel > UNSEEN * SEG || rel < -10 * SEG) && extra > 0) {
       c.remove = true; extra--; // too many for this road: drop it while it's out of sight
     } else if (gone || c.z > trackEnd - SEG * 5) {
       Object.assign(c, makeCar(pz + (DRAW - 10 + Math.random() * 120) * SEG));
@@ -2822,7 +2819,7 @@ function startGame() {
   keepAwake();
   resetRun(true);
   state = 'countdown';
-  countdown = START_COUNTDOWN;
+  countdown = 3;
   lastBeep = Math.ceil(countdown) + 1;
   showScreen(null);
   $('hud').classList.remove('hidden');
