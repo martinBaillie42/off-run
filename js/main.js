@@ -1383,11 +1383,13 @@ function update(dt) {
       if (c.state !== 'drive') continue;
       const relNow = c.z - pz, relPrev = c.zp - pzPrev;
       if (relPrev > 0 && relNow <= 0) {
+        const gap = hitGap(c);
         // Overtook a car going our way: points (once per car).
-        if (c.dir > 0 && !c.scored && Math.abs(c.offset - playerX) < 3) overtake(c);
+        if (c.dir > 0 && !c.scored && Math.abs(c.offset - playerX) < 3) {
+          overtake(c, seg, gap);
+        }
         if (c.dir < 0 && Math.abs(c.offset - playerX) < 1.2) sound.swish();
         // Threaded past it with paint to spare: near miss.
-        const gap = hitGap(c);
         if (gap >= 0 && gap < NEAR) nearMiss(c);
       }
       if (invuln > 0) continue;
@@ -1486,8 +1488,7 @@ function rearEnd(c) {
 // Hitboxes are 80% of the sprite width, except lorries, which are solid all the way across.
 const hitGap = (c) => Math.abs(c.offset - playerX) - PLAYER_W * 0.4 - c.w * (c.truck ? 0.5 : 0.4);
 
-// Points: near miss 500 (1000 for oncoming cars and lorries) x chain, overtake +100, any collision -1000.
-const PTS_PASS = 100, PTS_HIT = -1000;
+const PTS_PASS = 100, PTS_UNDERTAKE = 100, PTS_HIT = -1000;
 // Wrong-way run: get to the end of a stretch of divided road (a central reservation) driving
 // on the oncoming side of it, without hitting a vehicle. Scores per segment of it you drove the
 // wrong way; short stretches don't count.
@@ -1540,10 +1541,15 @@ function nearMiss(c) {
   callout(`NEAR MISS${nearChain > 1 ? ' x' + nearChain : ''} +${pts}`, '', 1);
 }
 
-function overtake(c) {
+function overtake(c, seg, gap) {
   c.scored = true;
   if (state !== 'playing') return;
   score += PTS_PASS;
+  const acrossFork = hasGore(seg) && c.offset <= seg.g0 && playerX >= seg.g1;
+  if (playerX > c.offset && gap >= 0 && !c.hitP && !acrossFork) {
+    score += PTS_UNDERTAKE;
+    callout(`UNDERTAKE +${PTS_UNDERTAKE}`, 'good', 0);
+  }
 }
 
 // Each collision costs points once: per car hit, and at most once a second for roadside objects.
