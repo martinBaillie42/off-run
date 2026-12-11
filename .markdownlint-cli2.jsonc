@@ -1,0 +1,9 @@
+// markdownlint config. Run with `npm run lint:md`.
+// All default rules apply except MD013: prose is written one paragraph per line.
+{
+  "config": {
+    "MD013": false
+  },
+  "globs": ["**/*.md"],
+  "ignores": ["node_modules/**", "_site/**"]
+}

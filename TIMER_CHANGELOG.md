@@ -5,7 +5,7 @@ The start time and the time added at each checkpoint (`TIME_START` and
 with the reason.
 
 | Date | Start time | Into stage 2 | Into stage 3 | Into stage 4 | Into stage 5 | Total over a full run |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-10 | 60 s | +58 s | +56 s | +54 s | +52 s | 280 s |
 | 2026-12-02 (or earlier) | 75 s | +66 s | +64 s | +62 s | +60 s | 327 s |
 

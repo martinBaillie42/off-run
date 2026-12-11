@@ -20,7 +20,7 @@ A sunset arcade road racer that runs in the browser. It uses plain HTML, CSS and
 ### Controls
 
 | | Keyboard / gamepad | iPhone (touch) |
-|---|---|---|
+| --- | --- | --- |
 | Steer | ← → / A D / stick | **Tilt** the phone, or ◀ ▶ buttons (bottom left) |
 | Gas | ↑ / W / Space / A button or RT | GAS button (round, bottom right, above BRAKE) |
 | Brake | ↓ / S / B button or LT | BRAKE button (round, bottom-right corner) |
@@ -72,15 +72,30 @@ node tools/serve-https.mjs
 
 It prints an `https://` address to play at and an `http://` setup page. The first time, open the setup page on the phone and follow its three steps to trust the local certificate. After that the `https://` address just works.
 
+## Code quality checks
+
+The game itself has no build step and no dependencies. Node.js (22 or later) is only needed for the dev tools:
+
+```sh
+npm ci          # install the dev tools (once, and after package-lock.json changes)
+npm run check   # run every check before committing
+npm run lint:js # ESLint on the JavaScript (eslint.config.mjs)
+npm run lint:md # markdownlint on the Markdown files (.markdownlint-cli2.jsonc)
+```
+
+Add `-- --fix` to either lint script to fix what can be fixed automatically, e.g. `npm run lint:md -- --fix`.
+
+The **Checks** workflow (`.github/workflows/ci.yml`) runs `npm run check` on every pull request, and the deploy only goes ahead if it passes. In Claude Code cloud sessions (web and mobile) the hook in `.claude/settings.json` runs `npm ci` at the start, so the checks can be run there too.
+
 ## Deploy to GitHub Pages
 
-The workflow in `.github/workflows/pages.yml` deploys automatically on every push to `main`.
+The workflow in `.github/workflows/pages.yml` runs the checks, then deploys, on every push to `main`.
 
 1. Merge this code into `main`.
 2. In the repo, go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
 3. Push to `main`, or run the workflow by hand from the **Actions** tab. The game will be live at `https://<user>.github.io/<repo>/`.
 
-Alternatively, choose **Deploy from a branch** and pick the branch and `/ (root)`. The site is fully static, so that works too.
+Alternatively, choose **Deploy from a branch** and pick the branch and `/ (root)`. The site is fully static, so that works too, but it skips the checks and the build stamping.
 
 ## Code layout
 
@@ -89,3 +104,4 @@ Alternatively, choose **Deploy from a branch** and pick the branch and `/ (root)
 - `js/art.js`: themes, plus procedurally drawn sprites, cars, skies and parallax layers
 - `js/audio.js`: WebAudio engine sound, sound effects and procedural music
 - `tools/shots.js`, `tools/sheet.html`: screenshots, sprite sheets and a smoke test for checking changes (see `GRAPHICS_ASSETS.md`; not deployed)
+- `package.json`, `eslint.config.mjs`, `.markdownlint-cli2.jsonc`: dev tools and their settings (not deployed)

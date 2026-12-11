@@ -17,7 +17,7 @@ The name in brackets is the function or file that draws the asset today.
 ## Asset groups
 
 | # | Group | Status |
-|---|-------|--------|
+| --- | ------- | -------- |
 | 1 | [Image files](graphics-assets/01-image-files.md): app icons | Not started |
 | 2 | [Player car](graphics-assets/02-player-car.md) | Done |
 | 3 | [Traffic vehicles](graphics-assets/03-traffic-vehicles.md) | Done |
