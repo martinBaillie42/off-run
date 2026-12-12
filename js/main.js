@@ -93,6 +93,7 @@ const CAM_DEPTH = 1 / Math.tan(((FOV / 2) * Math.PI) / 180);
 const PLAYER_Z = CAM_H * CAM_DEPTH;
 const MAX = 15000;          // top speed (world units / s)
 const TOP = MAX * 1.35;      // flat-out speed: MAX is the 100% mark on the speedo, gauges and effects
+const REAR_WIPE_SPEED = MAX * 0.25; // closing speed that turns a rear-end hit into a wipeout
 const PLEN = SEG * 0.7;     // player car length (z)
 const BARRIER_H = 380;      // central barrier height (world units)
 const BRAKE = MAX / 0.55;   // twice the old MAX / 1.1
@@ -1294,7 +1295,8 @@ function update(dt) {
   invuln = Math.max(0, invuln - dt);
 
   const seg = findSegment(position + PLAYER_Z);
-  const sp = speed / MAX;
+  const approachSpeed = speed;
+  const sp = approachSpeed / MAX;
   const turn = 2 * Math.min(sp, 1.1);
 
   // smooth digital steering
@@ -1399,8 +1401,9 @@ function update(dt) {
     for (const c of cars) {
       if (c.state !== 'drive') continue;
       const relNow = c.z - pz, relPrev = c.zp - pzPrev;
-      if (relPrev > 0 && relNow <= 0) {
-        const gap = hitGap(c);
+      const gap = hitGap(c);
+      const hit = invuln <= 0 && gap < 0 && Math.max(relNow, relPrev) > -c.len && Math.min(relNow, relPrev) < PLEN;
+      if (!hit && relPrev > 0 && relNow <= 0) {
         // Overtook a car going our way: points (once per car).
         if (c.dir > 0 && !c.scored && Math.abs(c.offset - playerX) < 3) {
           overtake(c, seg, gap);
@@ -1409,12 +1412,17 @@ function update(dt) {
         // Threaded past it with paint to spare: near miss.
         if (gap >= 0 && gap < NEAR) nearMiss(c);
       }
-      if (invuln > 0) continue;
-      if (Math.max(relNow, relPrev) <= -c.len || Math.min(relNow, relPrev) >= PLEN) continue;
-      if (hitGap(c) >= 0) continue;
+      if (!hit) continue;
       // Lorries don't give: hit one from any direction and you're the one who wipes out.
       if (c.dir < 0 || c.truck) { wipeout(c); break; }
-      if (relPrev > PLEN * 0.4 && speed > c.speed) { rearEnd(c); break; }
+      const closingSpeed = approachSpeed - c.speed;
+      if (relPrev > PLEN * 0.4 && closingSpeed > 0) {
+        // Stop at contact without moving back past the start of this step.
+        position = Math.min(position, Math.max(startZ, c.z - PLEN - PLAYER_Z));
+        if (closingSpeed >= REAR_WIPE_SPEED) wipeout(c);
+        else rearBump(c);
+        break;
+      }
       // side-swipe: bounce apart
       crashPenalty(c);
       const away = playerX < c.offset ? -1 : 1;
@@ -1424,7 +1432,7 @@ function update(dt) {
       if (scrapeT <= 0) { sound.bump(); scrapeT = 0.3; shake = 4; }
     }
   }
-  pzPrev = pz;
+  pzPrev = position + PLAYER_Z;
   hitCool = Math.max(0, hitCool - dt);
   nearT = Math.max(0, nearT - dt);
 
@@ -1472,7 +1480,7 @@ function update(dt) {
       sound.beep(false);
       controls.classList.remove('active');
     }
-    checkProgress();
+    if (state === 'playing') checkProgress();
   }
 
   // particles
@@ -1487,21 +1495,13 @@ function update(dt) {
   flash = Math.max(0, flash - dt * 2);
 }
 
-// Rear-ending a car going your way: you lose speed, they get shoved off the road.
-function rearEnd(c) {
+// A light rear-end bump slows you down and leaves the lead car in traffic.
+function rearBump(c) {
   crashPenalty(c);
-  const v = speed;
-  // A heavy hit: you drop well below the speed of the car you ran into.
-  speed = Math.min(speed * 0.2, c.speed * 0.35);
+  speed = Math.min(speed, c.speed * 0.85);
   sound.bump();
-  sound.crash();
-  shake = 10;
-  sparks(12);
-  c.state = 'knocked';
-  c.kz = Math.max(c.speed, v * 0.85);
-  const sd = c.offset >= playerX - 0.05 ? 1 : -1;
-  c.vx = sd * (2.4 + Math.random() * 1.2);
-  c.vr = sd * (2 + Math.random() * 2);
+  shake = Math.max(shake, 5);
+  sparks(6);
 }
 
 // Sideways clearance between the player's and a car's hitboxes (negative = touching).
@@ -1589,7 +1589,7 @@ function crashPenalty(c) {
 }
 const fmtScore = (v) => (v < 0 ? '-' : '') + String(Math.abs(Math.trunc(v))).padStart(7, '0');
 
-// Head-on with oncoming traffic: total wipeout.
+// A heavy traffic collision: total wipeout.
 function wipeout(c) {
   crashPenalty(c);
   sound.crash();
@@ -1637,7 +1637,7 @@ function checkProgress() {
   const final = st.row === PYRAMID.length - 1;
   // The choice is made as the camera passes the nose of the fork.
   if (!final && !st.decided && position >= st.nose * SEG) decideFork(st, onRightBranch(findSegment(pz)));
-  if (!st.passed && pz >= st.cp * SEG) {
+  if (wipeT <= 0 && !st.passed && pz >= st.cp * SEG) {
     st.passed = true;
     stageTimes.push(stageTime);
     // dev mode can end the run at the first stage's checkpoint (THIS STAGE ONLY)
