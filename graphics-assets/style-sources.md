@@ -118,14 +118,14 @@ The sources used for the [target look](style-references.md), in the order they w
   - clouds lower in the sky can be lit by less of that light
   - the vivid scarlets, oranges and reds most often colour cirrus and altocumulus, and only rarely low clouds such as stratus and stratocumulus
 
-  The NOAA page itself hasn't been read: www.spc.noaa.gov couldn't be reached from the cloud environment. The basis for a deck of altocumulus with cirrus above it, lit in warm colours and darker low down.
+  The NOAA page itself hasn't been read: `www.spc.noaa.gov` couldn't be reached from the cloud environment. The basis for a deck of altocumulus with cirrus above it, lit in warm colours and darker low down.
 - [WMO International Cloud Atlas: Colour](https://cloudatlas.wmo.int/en/appearance-of-clouds-colour.html) and [its notes on cirrus](https://cloudatlas.wmo.int/en/explanatory-remarks-and-special-clouds-cirrus.html), with [NOAA JetStream: The ten basic clouds](https://www.noaa.gov/jetstream/clouds/ten-basic-clouds). From a search summary only, which doesn't make clear which of the atlas's pages each point came from:
   - a cloud's colour depends mostly on the light falling on it, and as the sun nears the horizon its light turns from yellow through orange to red, with the sky and clouds near it following
   - the colour also varies with the cloud's height and where it is relative to the observer and the sun
   - after the sun has set, cirrus high in the sky turns yellow, then pink, red and finally grey. NOAA adds that cirrus is lit long before other clouds and fades much later.
 
   The basis for the light's colour changing with the distance from the sun, gold close to it and pink far off, and for the cirrus catching the light.
-- [Atmospheric Optics: Silver lining](https://www.atoptics.co.uk/fz264.htm). From a search summary only, which drew on this and other Atmospheric Optics pages: where a cloud is thin, as at its edge, sunlight meets only a droplet or two, so it's scattered mostly forward and the edge glows in a bright rim. Deeper in, the light is scattered many times and loses its direction. The page itself hasn't been read: www.atoptics.co.uk couldn't be reached from the cloud environment. The basis for the pale rim along the clouds' thin edges turned to the sun.
+- [Atmospheric Optics: Silver lining](https://www.atoptics.co.uk/fz264.htm). From a search summary only, which drew on this and other Atmospheric Optics pages: where a cloud is thin, as at its edge, sunlight meets only a droplet or two, so it's scattered mostly forward and the edge glows in a bright rim. Deeper in, the light is scattered many times and loses its direction. The page itself hasn't been read: `www.atoptics.co.uk` couldn't be reached from the cloud environment. The basis for the pale rim along the clouds' thin edges turned to the sun.
 - [John Muir Laws: How to draw clouds in perspective](https://johnmuirlaws.com/how-to-draw-clouds-in-perspective/) and [a Sunday Observer article](https://archives.sundayobserver.lk/2015/02/01/jun12.asp). From a search summary only:
   - distant clouds can't simply be smaller copies of near ones: draw them on ellipses that get narrower toward the horizon (Laws)
   - toward the horizon, clouds thin out, sit closer together and often blend into haze, and the nearest can be drawn larger and more clearly defined (Sunday Observer)
@@ -158,13 +158,13 @@ The sources used for the [target look](style-references.md), in the order they w
   - alcoves form in a cliff where the softer rock under it has worn away, and cliffs undercut like that collapse into the rubble of the talus slope below
   - some of the shale under the cliffs, such as the Chinle Formation's, is banded in many colours
 
-  The NPS page itself hasn't been read: www.nps.gov couldn't be reached from the cloud environment. The basis for the cliffs breaking along joints into flat faces and alcoves, the spires, and the banded shale.
+  The NPS page itself hasn't been read: `www.nps.gov` couldn't be reached from the cloud environment. The basis for the cliffs breaking along joints into flat faces and alcoves, the spires, and the banded shale.
 - [NPS: Desert varnish](https://www.nps.gov/articles/desertvarnish.htm) and [Desert varnish (Wikipedia)](https://en.wikipedia.org/wiki/Desert_varnish). From a search summary only:
   - the dark streaks down desert cliffs are desert varnish, a thin coating that builds up where water runs down the rock, along runoff streaks and into alcoves
   - manganese oxide makes it black and iron oxide red, so some cliffs are striped black, red and tan
   - it takes decades or centuries to form
 
-  The NPS page itself hasn't been read: www.nps.gov couldn't be reached from the cloud environment. The basis for the streaks of varnish, a tone darker, running down from the caprock in clusters where the runoff pours over the rim.
+  The NPS page itself hasn't been read: `www.nps.gov` couldn't be reached from the cloud environment. The basis for the streaks of varnish, a tone darker, running down from the caprock in clusters where the runoff pours over the rim.
 - [OutdoorPainter: Getting rock right in a landscape painting](https://www.outdoorpainter.com/?p=17569) and [Drawpaintacademy: How to paint atmospheric perspective](https://drawpaintacademy.com/atmospheric-perspective/). From a search summary only, which also drew on other painting demos and doesn't make clear which point came from which:
   - simplify a rock's forms to find its main planes of light and shade
   - cliff faces are rarely smooth or vertical, so don't paint them too uniform: look for the ridges and hollows across them
@@ -172,7 +172,7 @@ The sources used for the [target look](style-references.md), in the order they w
   - warm light changes the colour of red sandstone, and light from the sky puts a little blue-grey in the shadows
   - with distance, colour and brushwork should change by degrees, more for a bigger jump in space
 
-  The OutdoorPainter article itself hasn't been read: www.outdoorpainter.com couldn't be reached from the cloud environment. The basis for the cliffs' ragged faces and uneven tops, so they don't look like walls, and for the lit rock glowing orange (`warm` in `landTones`).
+  The OutdoorPainter article itself hasn't been read: `www.outdoorpainter.com` couldn't be reached from the cloud environment. The basis for the cliffs' ragged faces and uneven tops, so they don't look like walls, and for the lit rock glowing orange (`warm` in `landTones`).
 - [Pelletier et al. 2015, Journal of Geophysical Research: Earth Surface (PDF)](https://openaccess.city.ac.uk/id/eprint/12538/9/Pelletier_et_al-2015-Journal_of_Geophysical_Research-_Earth_Surface_(published)-2-25.pdf), [Dune (Wikipedia)](https://en.wikipedia.org/wiki/Dune), [Dune (encyclopedia.com)](https://www.encyclopedia.com/science/encyclopedias-almanacs-transcripts-and-maps/dune-0), [Ohio University: dunes](https://people.ohio.edu/dyer/TPE/tpe_3e/eolian_systems/dunes.html), and Britannica on [sand dunes and the wind](https://www.britannica.com/science/sand-dune/Winds) and [dune patterns](https://www.britannica.com/science/sand-dune/Dune-and-sheet-patterns). From search summaries only, which don't make clear which page each point came from, apart from those named:
   - a dune's windward (stoss) slope is gentle, about 10° to 12° and usually under 15°
   - its slip face stands near the angle of repose: Pelletier et al. measured barchans' slip faces at 32° on average, steepening to 34° before they slide
@@ -212,7 +212,7 @@ The sources used for the [target look](style-references.md), in the order they w
   - colours reflected from the ground beneath are one of the sources of light in a cloud, along with sunlight scattered through its edge and light from other clouds (Atmospheric Optics)
   - there are two lights, direct sunlight and the sky's, which pushes the warm light against the cool shadow further
 
-  The Atmospheric Optics page itself hasn't been read: www.atoptics.co.uk couldn't be reached from the cloud environment. The basis for the warm gold half-tone between the cream light and the cooler shade.
+  The Atmospheric Optics page itself hasn't been read: `www.atoptics.co.uk` couldn't be reached from the cloud environment. The basis for the warm gold half-tone between the cream light and the cooler shade.
 - [Science ABC: Why is the sky lighter closer to the horizon?](https://www.scienceabc.com/eyeopeners/why-is-the-sky-lighter-closer-to-the-horizon.html), [Atmospheric Optics: Why is the sky blue?](https://atoptics.co.uk/blog/why-is-the-sky-blue/) and [Arizona-Sonora Desert Museum: Left-over light](https://www.desertmuseum.org/books/nhsd_light.php). From a search summary only, which doesn't make clear which page each point came from, apart from the one named:
   - toward the horizon the line of sight crosses ten or more times as much air as overhead, and light scattered over and over along it turns whitish
   - dust, aerosols and moisture wash the colour out further, toward a milky white
@@ -426,7 +426,7 @@ The sources used for the [target look](style-references.md), in the order they w
   - in a study of one July, the island of Okinawa lay under the Pacific high from the 21st to the 26th, and the air was convectively unstable below about 5 km. Convective clouds mostly appeared between 11:00 and 18:00, local time
   - on a summer day with weak synoptic forcing and clear skies, thermals, rolls and the sea breeze together made a cumulus street and a distinct roll cloud (the 2010 paper). The summary didn't say where
 
-  The papers themselves haven't been read: core.ac.uk and www.jstage.jst.go.jp couldn't be reached from the cloud environment, and the summary gave neither paper's title. The basis for the lagoon's sky being a hot, sunny summer afternoon's, with fair-weather cumulus built up over the sea.
+  The papers themselves haven't been read: core.ac.uk and `www.jstage.jst.go.jp` couldn't be reached from the cloud environment, and the summary gave neither paper's title. The basis for the lagoon's sky being a hot, sunny summer afternoon's, with fair-weather cumulus built up over the sea.
 - [Sea salt aerosol (Wikipedia)](https://en.wikipedia.org/wiki/Sea_salt_aerosol) and [NOAA Storm Prediction Center: Haze over the central and eastern United States](https://www.spc.noaa.gov/publications/corfidi/haze.html), with the Science ABC page above. From a search summary only, which also drew on other pages and doesn't make clear which page each point came from, apart from the one named:
   - toward the horizon the line of sight crosses many times as much air as overhead, through the dustier, more humid air near the ground, and the scattering along it washes the blue out toward white
   - larger particles scatter all colours more evenly than the air itself does, so a hazy sky looks whitish rather than blue
@@ -723,12 +723,12 @@ The sources used for the [target look](style-references.md), in the order they w
   - clouds spread over the sky look flat, with no depth, unless they're drawn in perspective, and the farther off they are, the closer to parallel their lines should run
   - the summary found no lesson on painting streak clouds or contrails
 
-  The pages themselves haven't been read: www.clipstudio.net couldn't be reached from the cloud environment. The basis for the cirrus as lines on a plane in perspective, closer together and flatter toward the horizon.
+  The pages themselves haven't been read: `www.clipstudio.net` couldn't be reached from the cloud environment. The basis for the cirrus as lines on a plane in perspective, closer together and flatter toward the horizon.
 - [pixivision: Drawings of contrails, white lines across the sky](https://www.pixivision.net/ko/a/6483) and [a karapaia post with photographs of a contrail](https://karapaia.com/?p=32379) (Japanese). From a search summary only:
   - pixivision gathers illustrations of contrails, the streaks of water vapour from a plane's engine exhaust, which may vanish in seconds or, as conditions allow, become cloud
   - karapaia's photographs show a big contrail high up, and the photographer notes that toward the sun, against the light, the trail looks dark
 
-  The pages themselves haven't been read: www.pixivision.net couldn't be reached from the cloud environment. With the pages above, the basis for a contrail across the summer sky. It's on the far side of the sky from the sun, so it's painted lit, white.
+  The pages themselves haven't been read: `www.pixivision.net` couldn't be reached from the cloud environment. With the pages above, the basis for a contrail across the summer sky. It's on the far side of the sky from the sun, so it's painted lit, white.
 - WMO International Cloud Atlas: [Nimbostratus](https://cloudatlas.wmo.int/en/nimbostratus-ns.html), [explanatory remarks on nimbostratus](https://cloudatlas.wmo.int/en/explanatory-remarks-nimbostratus.html) and [its supplementary features and accessory clouds](https://cloudatlas.wmo.int/en/supplementary-features-and-accessory-clouds-nimbostratus.html). These three pages have been read, but not the photographs they link to, and the atlas's pages on pannus, praecipitatio and fractus couldn't be opened (the site has no page at those addresses):
   - a grey cloud layer, often dark, its look made diffuse by more or less continuously falling rain or snow, which in most cases reaches the ground. It's thick enough throughout to blot out the sun. Low, ragged clouds often occur below the layer, merged with it or not (the definition)
   - it usually looks as if lit from inside: its lower parts have lost their small droplets, so more light gets in from above than into a cloud as deep that isn't raining (the explanatory remarks)

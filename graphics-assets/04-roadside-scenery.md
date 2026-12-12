@@ -4,7 +4,7 @@
 
 Drawn by `getSprite()`; which ones appear depends on the region's `objects` list.
 
-### Trees and plants
+## Trees and plants
 
 Painted the way anime backgrounds paint trees, to sit with the MF Ghost look (see [Style references](style-references.md)). Leaves come in clumps, each built up in flat tones from the road's blue-grey shade to a lit tone, with a ragged edge between light and shade, sky caught along the tops and a sliver of warm rim light on the side away from the light. Lower clumps lie over the dark undersides of the ones above. Trunks, limbs and cactus stems are lit as if round. Like the course furniture, they're finished by `inkFinish`: an ink outline, a contact shadow, and smaller copies for when they're far off (`mipFor`). Each is drawn to real size (`RU_M` metres to a road unit), so it sits with the cars. Helpers: `plantTones` (the tones), `limb` (trunks and limbs lit as if round), `leafy` and `leafMass` (leaf clumps), and `frond`, `tierPts` and `column` (palm fronds, conifer tiers, cactus stems).
 
@@ -19,7 +19,7 @@ They're lit from the upper left in every region. Like the other roadside sprites
 - [x] Dead tree (`drawDeadTree`): about 6 m tall, a gnarled trunk splitting into bare, weathered limbs and twigs
 - [x] Wheat (`drawWheat`): a patch of ripe wheat about 1 m tall, its stalks fanning out under a crowd of slender golden ears
 
-### Rocks
+## Rocks
 
 Painted the way anime backgrounds paint rocks, to sit with the MF Ghost look (see [Style references](style-references.md)). Each boulder is built of lumps of rock, ellipsoids cut by planes, so it has flat faces and sharp edges as well as rounded ones. It's painted a pixel at a time in flat tones, from the road's blue-grey shade through the face to a lit tone. The faces turned up catch the sky, a sliver of warm rim light runs down the edge away from the light, and the ground lights the shade under the overhangs. The faces are chipped into facets, so the edge between light and shade is broken, and the sharp edges catch the light (shallow ones don't, or they'd read as glass). Cracks are dark with a lit lip, and so are the creases where one lump meets another. Like the plants they get `inkFinish` and are drawn to real size.
 
@@ -44,7 +44,7 @@ They're lit from the upper left in every region. Like the other roadside sprites
   - a tall block about 1.8 m tall, leaning over, with stones round its foot
 - [x] Lava rock, 2 variants (`drawRock(1 or 2, 'lava')`, keys `lavarock:3` and `lavarock:4`): the first two shapes in a dark crust split into plates by cracks that glow white-hot at the heart, through orange to red at the edges
 
-### Buildings and structures
+## Buildings and structures
 
 Finished like the plants (`inkFinish`) and drawn to real size, to sit with the MF Ghost look (see [Style references](style-references.md)). The buildings and pylons only stand in regions at night, so they're painted as they look then.
 
@@ -72,7 +72,7 @@ The game doesn't darken roadside sprites at night or in the rain. That's why the
 - [x] Windmill (`drawWindmill`): a Dutch stage mill like those built in Japan's flower parks. A brick base carries a stage round its waist, and a thatched octagonal body tapers up to a boat-shaped cap. It has four lattice sails 12.6 m long, their cloths furled.
 - [x] Beach umbrella, 3 variants (`drawUmbrella`): a canopy 2.2 m across, in eight panels of red and white, blue and white, or yellow and orange, as on a Japanese beach in summer. It has a scalloped valance and a leaning pole, and is seen almost from the side as a shallow dome. The dyed cloth turns warmer in the sun rather than paler (`clothTones`), so the red stays red.
 
-### Billboards (`drawBillboard`)
+## Billboards (`drawBillboard`)
 
 Finished like the buildings (`inkFinish`) and drawn to real size, to sit with the MF Ghost look (see [Style references](style-references.md)). Each is a roadside billboard (野立看板) like those in the fields along Japan's country roads:
 

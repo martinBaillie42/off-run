@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ \"$CLAUDE_CODE_REMOTE\" = \"true\" ]; then cd \"$CLAUDE_PROJECT_DIR\" && npm ci --no-audit --no-fund >/dev/null; fi",
+            "timeout": 300,
+            "statusMessage": "Installing lint tools (npm ci)"
+          }
+        ]
+      }
+    ]
+  }
+}

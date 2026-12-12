@@ -4399,7 +4399,7 @@ function drawBuilding(seed, side) {
   const V = TOWERS[seed % TOWERS.length];
   const m = BM, Fw = V.w, Hb = V.h;
   const Wm = SIGN_M + SIDE_S + Fw, Hm = Hb + V.top;
-  const W = Wm * m, H = Hm * m;
+  const H = Hm * m;
   const T = nightTones(V.col), r = rng(seed * 977 + (side > 0 ? 13 : 29));
   const C = 1 / SIDE_K - 1, X0 = SIDE_S / (1 - SIDE_K);
   const xc = (side > 0 ? SIGN_M + SIDE_S : Fw) * m, sd = side > 0 ? -1 : 1; // the front corner; which way the face along the road runs from it
@@ -4963,7 +4963,7 @@ function neonText(g, glows, text, x, y, size, w, col) {
 // lens's bloom and the faint cone of light under it take the region's neon colour. The arm
 // reaches over the road from either side, so the lamp is drawn for each (side 1 right, -1 left).
 function drawLamp(neon, side) {
-  const Wm = 5.6, Hm = 10.9, m = PM, W = Wm * m, H = Hm * m;
+  const Wm = 5.6, Hm = 10.9, m = PM, H = Hm * m;
   const px = side > 0 ? Wm - 0.7 : 0.7; // where the pole stands, from the left (m)
   const X = (x) => (px - side * x) * m, Y = (y) => H - y * m; // x m out from the pole, over the road
   const T = { face: GALV.face, lit: GALV.sky, shade: GALV.lo, deep: GALV.deep, rim: CAR.rim };
@@ -8336,7 +8336,7 @@ const SKIES = {
     },
   },
   volcano: {
-    grad: [[0, 'soot'], [0.4, 's1'], [0.56, 'smolder'], [0.7, 's2'], [0.86, 'ember'], [1, 'ember']],
+    grad: [[0, 'soot'], [0.4, 's1'], [0.56, 'smolder'], [0.7, 's2'], [0.86, 'lava'], [1, 'lava']],
     ash: {
       from: 0.44, wander: 0.07, waves: 2.2, near: 0.12, size: 0.24, deep: 0.9, jitter: [0.2, 0.2], big: 0.5, vary: 0.35, long: 1, hang: 0.85, shape: [0.3, 0.3],
       lumps: { n: [6, 9], lat: [0.3, 1], r: [0.28, 0.42], out: [0.1, 0.2], soft: 0.6, dim: 0.15 }, rag: 0.11, light: 0, amb: 0.1, tuck: 0.6, base: 0.15, flat: 0.2, each: 0.15, fall: 0.65, tones: [0.3, 0.55, 0.88], brush: 0.08, haze: [0.3, 0.5, 0.5], top: 0.88,
@@ -8445,7 +8445,7 @@ function skyNamed(theme) {
     milk: mixRgb(s1, [240, 244, 246], 0.45),
     // the volcano's: the sky overhead deepened toward a dark plum (never black), and the
     // eruption's glow on the haze along the horizon
-    soot: mixRgb(s0, [48, 16, 52], 0.5), smolder: mixRgb(s1, s2, 0.5), ember: mixRgb(s2, [255, 140, 60], 0.35),
+    soot: mixRgb(s0, [48, 16, 52], 0.5), smolder: mixRgb(s1, s2, 0.5), lava: mixRgb(s2, [255, 140, 60], 0.35),
     // the aurora's: the sky overhead deepened toward a deep blue (never black), the cold blue of
     // the moonlight around the moon, and the aurora's green glow on the sky along the horizon
     polar: mixRgb(s0, [14, 26, 78], 0.45), moonlit: mixRgb(s1, [96, 140, 220], 0.5), airglow: mixRgb(s2, [40, 140, 120], 0.3),
