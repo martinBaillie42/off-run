@@ -90,6 +90,8 @@ The smoke test needs Playwright, which isn't in `package.json`: it comes preinst
 
 The **Checks** workflow (`.github/workflows/ci.yml`) runs `npm run check` and the smoke test on every pull request, and the deploy only goes ahead if both pass. Both are required before a pull request can merge into `main`. In Claude Code cloud sessions (web and mobile) the hook in `.claude/settings.json` runs `npm ci` at the start, so the checks can be run there too.
 
+Once a month Dependabot (`.github/dependabot.yml`) opens up to two pull requests to update the dev tools and the GitHub Actions; merge them once the checks pass. It doesn't update the Playwright version pinned in `ci.yml` (`PLAYWRIGHT_VERSION`), so bump that by hand now and then.
+
 ## Deploy to GitHub Pages
 
 The workflow in `.github/workflows/pages.yml` runs the checks, then deploys, on every push to `main`.
