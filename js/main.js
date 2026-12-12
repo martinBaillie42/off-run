@@ -97,11 +97,11 @@ const PLEN = SEG * 0.7;     // player car length (z)
 const BARRIER_H = 380;      // central barrier height (world units)
 const BRAKE = MAX / 0.55;   // twice the old MAX / 1.1
 const DECEL = MAX / 7;
-const OFF_DECEL = MAX / 1.8;
-const OFF_LIMIT = MAX / 4;
+const OFF_DECEL = MAX * 1.6;
+const OFF_LIMIT = MAX * 0.15;
 const SHOULDER = 0.3;       // drivable shoulder past the road edge (paved, gravel or dirt by road and region)
-const SHOULDER_LIMIT = MAX * 0.82;
-const SHOULDER_DECEL = MAX / 5;
+const SHOULDER_LIMIT = MAX * 0.2;
+const SHOULDER_DECEL = MAX * 0.98;
 const FAST_LANE = MAX * 0.55; // only drivers at least this quick settle in the fast (innermost) lane
 const WALL = 8;             // segments: ordinary traffic never fills every lane within this distance
 const SINGLE = 0.55;        // a 2-lane road (one lane each way) carries this share of the traffic for its lanes
@@ -1294,6 +1294,7 @@ function update(dt) {
   playerX += sideV * dt;
   const slip = Math.abs(sideV - aimV); // how fast it's sliding across the way it points
 
+  const speedBeforeForces = speed;
   const accel = MAX * (0.34 - 0.24 * Math.min(sp, 1)) * 2.4;
   // Gas and brake can both be on; the brake always wins, at full strength, whatever the gas.
   // Part throttle pulls less hard and settles at a lower speed; flat out is unchanged.
@@ -1306,20 +1307,19 @@ function update(dt) {
   const slope = (seg.p2.world.y - seg.p1.world.y) / SEG;
   speed -= slope * MAX * 0.12 * dt;
 
-  // The shoulder costs a little top speed; past it is proper off-road.
+  // Carry entry speed onto rough surfaces, then shed it even under full throttle or downhill.
   const edge = offRoad(seg, playerX);
   const offroad = edge > SHOULDER;
   const shoulder = edge > 0 && !offroad;
-  if (shoulder) {
-    if (speed > SHOULDER_LIMIT) speed -= SHOULDER_DECEL * dt;
-    shake = Math.max(shake, 1.2 * sp);
-  }
   if (edge > 0) {
-    if (offroad && speed > OFF_LIMIT) speed -= OFF_DECEL * dt;
-    if (offroad && speed > 400) {
-      shake = Math.max(shake, 2 * sp);
-      if (Math.random() < 0.6) spawnDust();
-    }
+    const limit = offroad ? OFF_LIMIT : SHOULDER_LIMIT;
+    const decel = offroad ? OFF_DECEL : SHOULDER_DECEL;
+    speed = Math.min(speed, Math.max(limit, speedBeforeForces - decel * dt));
+  }
+  if (shoulder) shake = Math.max(shake, 1.2 * sp);
+  if (offroad && speed > 400) {
+    shake = Math.max(shake, 2 * sp);
+    if (Math.random() < 0.6) spawnDust();
   }
   // roadside (and gore) collisions
   for (const s of seg.sprites) {
