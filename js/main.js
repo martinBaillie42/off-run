@@ -94,6 +94,9 @@ const PLAYER_Z = CAM_H * CAM_DEPTH;
 const MAX = 15000;          // top speed (world units / s)
 const TOP = MAX * 1.35;      // flat-out speed: MAX is the 100% mark on the speedo, gauges and effects
 const PLEN = SEG * 0.7;     // player car length (z)
+const RECOVERY_TIME = 0.75;
+const COAST_TIME = 2.1;
+const SIDESWIPE_SPEED = 0.9;
 const BARRIER_H = 380;      // central barrier height (world units)
 const BRAKE = MAX / 0.55;   // twice the old MAX / 1.1
 const DECEL = MAX / 7;
@@ -677,6 +680,7 @@ let oncomingBonusShown = false;
 let stageTimes = [];
 let devRun = false; // this run uses dev settings, so it doesn't count towards the best score
 let countdown = 0, endTimer = 0, crashTimer = 0, shake = 0, flash = 0;
+let recoveryTicks = 0, recoveryDrag = 0;
 let cars = [];
 let particles = [];
 let bgOff = [0, 0];
@@ -695,6 +699,7 @@ function resetRun(play = false) {
   oncomingBonusShown = false;
   devRun = play && devCheats();
   crashTimer = 0; shake = 0; particles = []; bgOff = [0, 0];
+  recoveryTicks = 0; recoveryDrag = 0;
   wrongRun = null;
   const start = findSegment(PLAYER_Z);
   playerX = laneX(start, 1, play ? nSide(start, 1) - 1 : 0);
@@ -927,6 +932,71 @@ function updateCoastingCar(c, dt) {
   c.offset = fx(seg, c.bx);
 }
 
+function resolveCoastingCollisions(coasters, dt) {
+  const contacts = new Map();
+  for (const { car, speed: entrySpeed } of coasters) {
+    if (car.z <= car.zp) continue;
+    let first = null;
+    let contact = 1;
+    for (const target of cars) {
+      if (target === car || target.state === 'wreck' || target.fade <= 0 || contacts.get(target) === car) continue;
+      const before = target.zp - car.zp;
+      const after = target.z - car.z;
+      if (before <= -target.len) continue; // A car approaching from behind isn't being struck.
+      const longitudinal = sweepWindow(before, after, -target.len, car.len);
+      if (!longitudinal || longitudinal[0] >= contact) continue;
+      const width = hitHalfWidth(car.w, target);
+      const lateral = sweepWindow(target.offsetp - car.offsetp, target.offset - car.offset, -width, width);
+      if (!lateral) continue;
+      const entry = Math.max(longitudinal[0], lateral[0]);
+      if (entry >= Math.min(contact, longitudinal[1], lateral[1])) continue;
+      first = target;
+      contact = entry;
+    }
+    if (!first) continue;
+    contacts.set(car, first);
+
+    const relativeZ = first.zp - car.zp;
+    const impactSpeed = Math.max(car.speed, entrySpeed - car.coastDecel * dt * contact);
+    const impact = trafficImpact(first, relativeZ, car.len, impactSpeed - first.speed);
+    const alongside = relativeZ < car.len && Math.abs(first.offsetp - car.offsetp) >= hitHalfWidth(car.w, first);
+    if (impact === 'sideswipe' || (impact === 'block' && (relativeZ <= 0 || alongside))) {
+      separateCoastingCar(car, first);
+      if (impact === 'sideswipe') car.speed *= SIDESWIPE_SPEED;
+      continue;
+    }
+
+    car.z = lerp(car.zp, car.z, contact);
+    if (impact === 'block') {
+      car.z = Math.min(car.z, first.z - car.len);
+      car.speed = Math.min(car.speed, first.speed);
+    } else if (impact === 'rear-end') {
+      first.z = Math.max(car.z + car.len, lerp(first.zp, first.z, contact));
+      car.speed = Math.min(car.speed, rearEndSpeed(impactSpeed, first));
+      startCoasting(first, impactSpeed);
+    } else {
+      car.speed = Math.min(car.speed, wipeoutSpeed(impactSpeed, first));
+      if (first.truck) {
+        // An oncoming lorry keeps moving through the contact point. Clear its path sideways.
+        if (first.dir < 0 || relativeZ < car.len) separateCoastingCar(car, first);
+        else car.z = Math.min(car.z, first.z - car.len);
+      } else {
+        first.z = lerp(first.zp, first.z, contact);
+        wreckCar(first, impactSpeed);
+      }
+    }
+  }
+}
+
+function separateCoastingCar(car, target) {
+  const side = car.offsetp < target.offsetp ? -1 : 1;
+  const x = target.offset + side * (hitHalfWidth(car.w, target) + 1e-6);
+  const seg = findSegment(car.z);
+  car.bx += x - fx(seg, car.bx);
+  car.coastOffset = car.bx - laneB(seg, car.side, car.lane);
+  car.offset = x;
+}
+
 function updateWreck(c, dt) {
   c.z += c.kz * dt;
   c.kz *= Math.exp(-1.6 * dt);
@@ -944,7 +1014,7 @@ function updateWreck(c, dt) {
   if (offRoad(seg, c.offset) > 1.4) c.vx = 0;
 }
 
-function updateCars(dt) {
+function updateCars(dt, rearEnded) {
   const pz = position + PLAYER_Z;
   me.z = pz; me.offset = playerX; me.speed = speed;
   const trackEnd = segments.length * SEG;
@@ -962,10 +1032,15 @@ function updateCars(dt) {
       if (!b.truck) b.flinch = FLINCH;
     }
   }
+  const coasters = [];
   for (const c of cars) {
     c.zp = c.z;
+    c.offsetp = c.offset;
     if (c.state === 'coast') {
-      updateCoastingCar(c, dt);
+      if (c !== rearEnded && c.speed > 0) {
+        coasters.push({ car: c, speed: c.speed });
+        updateCoastingCar(c, dt);
+      }
     } else if (c.state === 'wreck') {
       updateWreck(c, dt);
     } else {
@@ -1041,6 +1116,10 @@ function updateCars(dt) {
       const ns = findSegment(c.z);
       c.offset = fx(ns, c.bx);
     }
+  }
+  // Compare both vehicles' movement before fading or recycling any traffic.
+  if (coasters.length) resolveCoastingCollisions(coasters, dt);
+  for (const c of cars) {
     if (c.state !== 'wreck') {
       // A lane closing at a fork's taper: the car fades out as the edge closes in (it took the other road).
       const ns = findSegment(c.z);
@@ -1310,6 +1389,11 @@ function update(dt) {
       sideV = 0;
     }
   }
+  const recovering = recoveryTicks > 0;
+  if (recovering) {
+    recoveryTicks--;
+    gas = 0;
+  }
   const seg = findSegment(position + PLAYER_Z);
   const approachSpeed = speed;
   const sp = approachSpeed / MAX;
@@ -1337,12 +1421,13 @@ function update(dt) {
   // Part throttle pulls less hard and settles at a lower speed; flat out is unchanged.
   if (brake > 0) speed -= BRAKE * brake * dt;
   else if (gas > 0 && speed < TOP * gas) speed += accel * (0.35 + 0.65 * gas) * dt;
-  else speed -= DECEL * dt;
+  else speed -= (recovering ? recoveryDrag : DECEL) * dt;
   braking = brake > 0.05 && speed > 0;
 
   // slope: lose a little speed uphill, gain downhill
   const slope = (seg.p2.world.y - seg.p1.world.y) / SEG;
   speed -= slope * MAX * 0.12 * dt;
+  if (recovering) speed = Math.min(speed, speedBeforeForces);
 
   // Carry entry speed onto rough surfaces, then shed it even under full throttle or downhill.
   const edge = offRoad(seg, playerX);
@@ -1415,12 +1500,13 @@ function update(dt) {
 
   // traffic collisions (swept, so fast closing speeds can't tunnel through)
   const pz = position + PLAYER_Z;
+  let rearEnded;
   if (state !== 'title') {
     for (const c of cars) {
       if (c.state === 'wreck' || c.fade <= 0) continue;
       const relNow = c.z - pz, relPrev = c.zp - pzPrev;
       const gap = hitGap(c);
-      const hit = Math.max(relNow, relPrev) > -c.len && Math.min(relNow, relPrev) < PLEN && gap < 0;
+      const hit = gap < 0 && sweepWindow(relPrev, relNow, -c.len, PLEN) !== null;
       if (c.state === 'coast') {
         const atBumper = Math.abs(relNow - PLEN) < 1e-6 && gap < 0;
         if (!hit && !atBumper) continue;
@@ -1450,13 +1536,13 @@ function update(dt) {
         if (alreadyTouching) continue;
       }
       if (!hit) continue;
-      // Lorries don't give: hit one from any direction and you're the one who wipes out.
-      if (c.dir < 0 || c.truck) { wipeout(c); break; }
-      const closingSpeed = approachSpeed - c.speed;
-      if (relPrev > PLEN * 0.4 && closingSpeed > 0) {
+      const impact = trafficImpact(c, relPrev, PLEN, approachSpeed - c.speed);
+      if (impact === 'wipeout') { wipeout(c, approachSpeed); break; }
+      if (impact === 'rear-end') {
         // Stop at contact without moving back past the start of this step.
         position = Math.min(position, Math.max(startZ, c.z - PLEN - PLAYER_Z));
         rearEnd(c, approachSpeed);
+        rearEnded = c;
         break;
       }
       // side-swipe: bounce apart
@@ -1464,7 +1550,7 @@ function update(dt) {
       const away = playerX < c.offset ? -1 : 1;
       playerX += away * 0.06;
       if (sideV * away < 0) sideV = 0;
-      speed *= 0.9;
+      speed *= SIDESWIPE_SPEED;
       if (scrapeT <= 0) { sound.bump(); scrapeT = 0.3; shake = 4; }
     }
   }
@@ -1476,7 +1562,7 @@ function update(dt) {
   if (xIn !== playerX) { playerX = xIn; sideV = 0; }
   speed = clamp(speed, 0, TOP);
 
-  updateCars(dt);
+  updateCars(dt, rearEnded);
 
   // parallax
   const travelled = (position - startZ) / SEG;
@@ -1491,7 +1577,7 @@ function update(dt) {
   const target = (gear === 1 ? 0.15 : 0.35) + 0.65 * clamp((s2 - lo) / (hi - lo), 0, 1) + (speed > MAX ? (speed - MAX) / MAX : 0);
   rpm = lerp(rpm, target, dt * 10);
   const audible = state !== 'title';
-  sound.engine(rpm, gas, audible);
+  sound.engine(rpm, recoveryTicks > 0 ? 0 : gas, audible);
   // The tyres squeal as the car slides, louder the harder it slides.
   const skidAmt = clamp((slip - SKID_SLIP) / SKID_SLIP, 0, 1);
   sound.skid(audible && !offroad ? skidAmt * s2 : 0);
@@ -1531,29 +1617,51 @@ function update(dt) {
   flash = Math.max(0, flash - dt * 2);
 }
 
-// Rear-ending a car going your way shuts off its engine and nudges it forward.
-function rearEnd(c, v) {
-  crashPenalty(c);
-  speed = Math.min(speed, v * 0.2, c.speed * 0.35);
-  sound.bump();
-  sound.crash();
-  shake = 10;
-  sparks(12);
+// A rear-ended car picks up speed from the impact and rolls with its engine off.
+function startCoasting(c, impactSpeed) {
   const seg = findSegment(c.z);
   c.side = Math.sign(c.bx) || c.side;
   c.lane = clamp(Math.floor((Math.abs(c.bx) - seg.med) / LANE), 0, nSide(seg, c.side) - 1);
   const room = Math.max(0, (LANE - c.w) / 2);
   c.coastOffset = clamp(c.bx - laneB(seg, c.side, c.lane), -room, room);
-  c.z = Math.max(c.z, position + PLAYER_Z + PLEN);
-  c.speed = lerp(c.speed, v, 0.45);
-  c.coastDecel = c.speed / 1.05;
+  c.speed = lerp(c.speed, impactSpeed, 0.65);
+  c.coastDecel = c.speed / COAST_TIME;
   c.state = 'coast';
   c.warn = 0;
 }
 
+function rearEnd(c, impactSpeed) {
+  crashPenalty(c);
+  startRecovery(rearEndSpeed(impactSpeed, c));
+  sound.bump();
+  sound.crash();
+  shake = 10;
+  sparks(12);
+  c.z = Math.max(c.z, position + PLAYER_Z + PLEN);
+  startCoasting(c, impactSpeed);
+}
+
+function trafficImpact(target, relativeZ, strikerLength, closingSpeed) {
+  if (target.state === 'coast') return 'block';
+  // Lorries don't give, regardless of direction.
+  if (target.dir < 0 || target.truck) return 'wipeout';
+  if (relativeZ > strikerLength * 0.4 && closingSpeed > 0) return 'rear-end';
+  return 'sideswipe';
+}
+
+// Portion of the tick spent inside an open interval, or null when the paths don't overlap.
+function sweepWindow(start, end, min, max) {
+  if (Math.max(start, end) <= min || Math.min(start, end) >= max) return null;
+  if (start === end) return [0, 1];
+  const enter = (min - start) / (end - start);
+  const exit = (max - start) / (end - start);
+  return [Math.max(0, Math.min(enter, exit)), Math.min(1, Math.max(enter, exit))];
+}
+
 // Sideways clearance between the player's and a car's hitboxes (negative = touching).
 // Hitboxes are 80% of the sprite width, except lorries, which are solid all the way across.
-const hitGap = (c, x = playerX) => Math.abs(c.offset - x) - PLAYER_W * 0.4 - c.w * (c.truck ? 0.5 : 0.4);
+const hitHalfWidth = (width, c) => width * 0.4 + c.w * (c.truck ? 0.5 : 0.4);
+const hitGap = (c, x = playerX) => Math.abs(c.offset - x) - hitHalfWidth(PLAYER_W, c);
 
 const PTS_PASS = 100, PTS_UNDERTAKE = 100, PTS_HIT = -1000;
 // Wrong-way run: get to the end of a stretch of divided road (a central reservation) driving
@@ -1636,21 +1744,32 @@ function crashPenalty(c) {
 }
 const fmtScore = (v) => (v < 0 ? '-' : '') + String(Math.abs(Math.trunc(v))).padStart(7, '0');
 
+const recoverySpeed = (impactSpeed, cap) => Math.min(impactSpeed * 0.01, cap);
+const rearEndSpeed = (impactSpeed, c) => recoverySpeed(impactSpeed, c.speed * 0.35);
+const wipeoutSpeed = (impactSpeed, c) => recoverySpeed(impactSpeed, c.dir > 0 ? c.speed * 0.3 : Infinity);
+
+function startRecovery(cap) {
+  speed = clamp(speed, 0, cap);
+  recoveryTicks = Math.round(RECOVERY_TIME / STEP);
+  recoveryDrag = speed / (2 * RECOVERY_TIME);
+}
+
+function wreckCar(c, impactSpeed) {
+  c.state = 'wreck';
+  c.warn = 0;
+  c.kz = impactSpeed * 0.25;
+  c.vx = -(1.4 + Math.random());
+  c.vr = 5 + Math.random() * 3;
+}
+
 // A head-on hit or lorry impact leaves the player barely moving.
-function wipeout(c) {
+function wipeout(c, impactSpeed) {
   crashPenalty(c);
   sound.crash();
   sparks(30);
   sideV = 0;
-  if (!c.truck) {
-    c.state = 'wreck';
-    c.warn = 0;
-    c.kz = speed * 0.25;
-    c.vx = -(1.4 + Math.random());
-    c.vr = 5 + Math.random() * 3;
-  }
-  // Bounce off: running into the back of something slower leaves you well below its speed.
-  speed = c.dir > 0 ? Math.min(speed * 0.03, c.speed * 0.3) : speed * 0.03;
+  if (!c.truck) wreckCar(c, impactSpeed);
+  startRecovery(wipeoutSpeed(impactSpeed, c));
 }
 
 function checkProgress() {
