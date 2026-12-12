@@ -1747,7 +1747,7 @@ function crashPenalty(c) {
 }
 const fmtScore = (v) => (v < 0 ? '-' : '') + String(Math.abs(Math.trunc(v))).padStart(7, '0');
 
-const recoverySpeed = (impactSpeed, cap) => Math.min(impactSpeed * 0.05, cap);
+const recoverySpeed = (impactSpeed, cap) => Math.min(impactSpeed * 0.10, cap);
 const rearEndSpeed = (impactSpeed, c) => recoverySpeed(impactSpeed, c.speed * 0.35);
 const wipeoutSpeed = (impactSpeed, c) => recoverySpeed(impactSpeed, c.dir > 0 ? c.speed * 0.3 : Infinity);
 
