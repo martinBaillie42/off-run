@@ -1,0 +1,20 @@
+# Dependabot version updates: once a month, at most two pull requests, one for
+# the npm dev tools and one for the GitHub Actions. Each runs the required checks
+# like any other pull request. The Playwright version pinned in
+# .github/workflows/ci.yml isn't covered: bump it by hand.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      dev-tools:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
