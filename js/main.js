@@ -1636,7 +1636,7 @@ function crashPenalty(c) {
 }
 const fmtScore = (v) => (v < 0 ? '-' : '') + String(Math.abs(Math.trunc(v))).padStart(7, '0');
 
-// A head-on hit or lorry impact drops the player's speed immediately.
+// A head-on hit or lorry impact leaves the player barely moving.
 function wipeout(c) {
   crashPenalty(c);
   sound.crash();
@@ -1650,7 +1650,7 @@ function wipeout(c) {
     c.vr = 5 + Math.random() * 3;
   }
   // Bounce off: running into the back of something slower leaves you well below its speed.
-  speed = c.dir > 0 ? Math.min(speed * 0.15, c.speed * 0.3) : speed * 0.15;
+  speed = c.dir > 0 ? Math.min(speed * 0.03, c.speed * 0.3) : speed * 0.03;
 }
 
 function checkProgress() {
