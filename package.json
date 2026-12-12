@@ -7,7 +7,8 @@
     "lint:js": "eslint .",
     "lint:md": "markdownlint-cli2",
     "check": "npm run lint",
-    "smoke": "node tools/shots.js --smoke"
+    "smoke": "node tools/shots.js --smoke",
+    "local-serve": "node tools/serve-https.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
