@@ -10,7 +10,7 @@ A sunset arcade road racer that runs in the browser. It uses plain HTML, CSS and
 - **Crashes:** hit an oncoming car, or a lorry from any direction, and you wipe out (the lorry doesn't budge). Rear-end a car going your way and you lose almost all your speed while it gets knocked off the road. Even a side-swipe costs you real speed. Scraping the central barrier slows you down.
 - **Squeezing through:** there's just room to slip between two cars in adjacent lanes, and they'll flinch aside a little as you come through. Lorries don't budge, so two side by side are a wall.
 - **Near misses:** pass a car close enough to swap paint for points. Oncoming cars and lorries are worth more, and near misses in quick succession chain into a multiplier.
-- **Scoring:** near misses 500 (1000 for oncoming cars and lorries) times the chain multiplier, +100 for each car you overtake, a wrong-way bonus for getting to the end of a stretch of divided road on the oncoming side of the central reservation without hitting a vehicle (10 points per segment of it, so a long stretch is worth thousands; very short stretches don't count), and −1000 for every collision (traffic, roadside objects, the crash cushion at a fork). You also score steadily for distance covered. The score can go below zero.
+- **Scoring:** near misses 500 (1000 for oncoming cars and lorries) times the chain multiplier, +100 for each car you overtake, another +100 for a clean pass on the right (undertaking), a wrong-way bonus for getting to the end of a stretch of divided road on the oncoming side of the central reservation without hitting a vehicle (10 points per segment of it, so a long stretch is worth thousands; very short stretches don't count), and −1000 for every collision (traffic, roadside objects, the crash cushion at a fork). You also score steadily for distance covered, at twice the rate on the oncoming side of the road. The score can go below zero.
 - **Shoulder:** carry speed across the edge line to pass about one fast car or two slower vehicles close together. Stay on the shoulder and your speed drops to 36 on the speedometer. The surface varies by road and region, from paved shoulders with rumble grooves to gravel, dirt, sand, or slush. Beyond the shoulder, you slow more quickly to 27, below the cruising speed of the slowest lorry.
 - **Routes:** before every checkpoint your side of the road physically splits in two, always into two lanes each way, so neither route is ever a single lane. To get there, either the road picks up extra lanes on the right, one at a time, until there are four your way, or the stage's second half is a 4 + 4 superhighway that arrives already wide. Which one you get varies from stage to stage. Overhead gantries show where each set of lanes goes, then a hatched gore opens between them with a crash cushion at its nose. Past it the two branches spread apart, with grass, scenery and guardrails between them, so pick your lanes before the nose. Right-hand routes are tougher. There are 5 stages and 15 themed regions.
 - **Route map:** pause (or press P) to see the full map, which reads the way you drive, from stage 1 at the bottom to the goal at the top, with each fork's left road running straight up (it carries straight on) and the right road bending away: every stage by name, painted in its region's colours, with your route so far lit, the stage you're on marked YOU, and the stages you can no longer reach faded. The title screen's **ROUTE MAP** button shows it before you start.
@@ -20,7 +20,7 @@ A sunset arcade road racer that runs in the browser. It uses plain HTML, CSS and
 ### Controls
 
 | | Keyboard / gamepad | iPhone (touch) |
-|---|---|---|
+| --- | --- | --- |
 | Steer | ← → / A D / stick | **Tilt** the phone, or ◀ ▶ buttons (bottom left) |
 | Gas | ↑ / W / Space / A button or RT | GAS button (round, bottom right, above BRAKE) |
 | Brake | ↓ / S / B button or LT | BRAKE button (round, bottom-right corner) |
@@ -64,15 +64,43 @@ python3 -m http.server 8000
 
 (The game uses ES modules, so open it through a local server rather than via `file://`.)
 
+To play on a phone on the same Wi-Fi, serve it over HTTPS instead. iOS only gives a secure page access to tilt steering and the screen wake lock:
+
+```sh
+node tools/serve-https.mjs
+```
+
+It prints an `https://` address to play at and an `http://` setup page. The first time, open the setup page on the phone and follow its three steps to trust the local certificate. After that the `https://` address just works.
+
+## Code quality checks
+
+The game itself has no build step and no dependencies. Node.js (22 or later) is only needed for the dev tools:
+
+```sh
+npm ci          # install the dev tools (once, and after package-lock.json changes)
+npm run check   # the lint checks: run before committing
+npm run lint:js # ESLint on the JavaScript (eslint.config.mjs)
+npm run lint:md # markdownlint on the Markdown files (.markdownlint-cli2.jsonc)
+npm run smoke   # play through every stage in headless Chromium; fails on any page error
+```
+
+Add `-- --fix` to either lint script to fix what can be fixed automatically, e.g. `npm run lint:md -- --fix`.
+
+The smoke test needs Playwright, which isn't in `package.json`: it comes preinstalled in Claude Code cloud sessions, and elsewhere you install it with `npm install --no-save playwright && npx playwright install chromium`. It's left out so that `npm ci` never replaces the cloud sessions' copy with one whose browser isn't downloaded.
+
+The **Checks** workflow (`.github/workflows/ci.yml`) runs `npm run check` and the smoke test on every pull request, and the deploy only goes ahead if both pass. Both are required before a pull request can merge into `main`. In Claude Code cloud sessions (web and mobile) the hook in `.claude/settings.json` runs `npm ci` at the start, so the checks can be run there too.
+
+Once a month Dependabot (`.github/dependabot.yml`) opens up to two pull requests to update the dev tools and the GitHub Actions; merge them once the checks pass. It doesn't update the Playwright version pinned in `ci.yml` (`PLAYWRIGHT_VERSION`), so bump that by hand now and then.
+
 ## Deploy to GitHub Pages
 
-The workflow in `.github/workflows/pages.yml` deploys automatically on every push to `main`.
+The workflow in `.github/workflows/pages.yml` runs the checks, then deploys, on every push to `main`.
 
 1. Merge this code into `main`.
 2. In the repo, go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
 3. Push to `main`, or run the workflow by hand from the **Actions** tab. The game will be live at `https://<user>.github.io/<repo>/`.
 
-Alternatively, choose **Deploy from a branch** and pick the branch and `/ (root)`. The site is fully static, so that works too.
+Alternatively, choose **Deploy from a branch** and pick the branch and `/ (root)`. The site is fully static, so that works too, but it skips the checks and the build stamping.
 
 ## Code layout
 
@@ -81,3 +109,4 @@ Alternatively, choose **Deploy from a branch** and pick the branch and `/ (root)
 - `js/art.js`: themes, plus procedurally drawn sprites, cars, skies and parallax layers
 - `js/audio.js`: WebAudio engine sound, sound effects and procedural music
 - `tools/shots.js`, `tools/sheet.html`: screenshots, sprite sheets and a smoke test for checking changes (see `GRAPHICS_ASSETS.md`; not deployed)
+- `package.json`, `eslint.config.mjs`, `.markdownlint-cli2.jsonc`: dev tools and their settings (not deployed)

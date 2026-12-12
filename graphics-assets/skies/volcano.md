@@ -21,7 +21,7 @@ Painted the way anime backgrounds paint the sky over an eruption at night, to si
   - **Top:** above about seven-eighths of the way up, it all sinks into the gradient's dark plum, all of it by the top.
 - **No round pouches:** on the first try the pouches were smooth half-domes. They looked like circles with hard rims, so now they're built of lumps and their outlines are roughened.
 - **Tilt:** as for the sunset, the screen's corners are filled with the gradient, and the clouds run on into them, mirrored at the sides. Above the sky's top, the corners show only the gradient's top colour. That's why the cloud sinks into it at the top: without that, its base ended there in a hard, straight edge.
-- **Other regions:** `ash` in a style's settings paints an ash cloud (see `skyAsh`), in the colours its settings give. A style without it paints as before. The gradient's `soot`, `smolder` and `ember` are the volcano's, mixed from the region's colours.
+- **Other regions:** `ash` in a style's settings paints an ash cloud (see `skyAsh`), in the colours its settings give. A style without it paints as before. The gradient's `soot`, `smolder` and `lava` are the volcano's, mixed from the region's colours.
 
 The sky was timed in a headless browser at phone density, at sizes from a phone's to a 4:3 tablet's:
 

@@ -6,7 +6,7 @@ Each region's sky is painted into a canvas as wide as the screen and as tall as 
 
 Skies were restyled a region at a time, and now every region has a `skyStyle` in `THEMES`, so each gets a sky painted the anime way (`paintSky`). The old sky (see below) is only a fallback for a region without one.
 
-### Styles
+## Styles
 
 Each finished style has its own file in `skies/`. Open only the one you are working on, and the one it builds on if you are carrying its look over.
 
@@ -40,7 +40,7 @@ Helpers:
 - `skyWisps` paints the plains' cirrus and contrail.
 - `skyNimbus` paints the rain's nimbostratus, with the scud under it and the curtains of rain hanging from it.
 
-### Regions
+## Regions
 
 - [x] **Sunset Coast:** [the sunset](skies/sunset.md) (`skyStyle: 'sunset'`)
 - [x] **Desert Dunes:** [the desert](skies/desert.md) (`skyStyle: 'desert'`)
@@ -58,7 +58,7 @@ Helpers:
 - [x] **Crystal Lake:** [the lake](skies/lake.md) (`skyStyle: 'lake'`)
 - [x] **Storm Coast:** [the rain](skies/rain.md) (`skyStyle: 'rain'`)
 
-### The old sky
+## The old sky
 
 No region uses it now, as every one has a `skyStyle`, but `drawSky` still paints it for a region without one:
 

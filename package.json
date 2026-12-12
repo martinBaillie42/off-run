@@ -1,0 +1,19 @@
+{
+  "name": "off-run",
+  "private": true,
+  "description": "Off-Run: a sunset arcade road racer for the browser. Dev tooling only; the site itself has no build step.",
+  "scripts": {
+    "lint": "npm run lint:js && npm run lint:md",
+    "lint:js": "eslint .",
+    "lint:md": "markdownlint-cli2",
+    "check": "npm run lint",
+    "smoke": "node tools/shots.js --smoke",
+    "local-serve": "node tools/serve-https.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "markdownlint-cli2": "^0.24.2"
+  }
+}

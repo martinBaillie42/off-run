@@ -20,17 +20,17 @@ if (!BUILD.startsWith('__') && new URL(import.meta.url).searchParams.get('v') !=
   (async () => {
     try {
       for (const key of await caches.keys()) await (await caches.open(key)).delete(import.meta.url);
-    } catch (e) { /* no cache storage */ }
-    let tries = 0;
+    } catch { /* no cache storage */ }
+    let tries;
     try {
       tries = +sessionStorage.getItem('offrun-stale') || 0;
       sessionStorage.setItem('offrun-stale', tries + 1);
-    } catch (e) { tries = 3; /* no storage: don't risk a reload loop */ }
+    } catch { tries = 3; /* no storage: don't risk a reload loop */ }
     if (tries < 3) setTimeout(() => location.reload(), 2000 * 2 ** tries);
   })();
   throw new Error(`stale script: build ${BUILD} on a page for ${new URL(import.meta.url).searchParams.get('v')}`);
 }
-try { sessionStorage.removeItem('offrun-stale'); } catch (e) { /* no storage */ }
+try { sessionStorage.removeItem('offrun-stale'); } catch { /* no storage */ }
 
 // Which build this is, shown small on the title and pause screens: the commit's short SHA and
 // when it was committed, in your local time. Compare it with the latest commit on main.
@@ -63,10 +63,10 @@ async function checkForUpdate() {
     try {
       if (sessionStorage.getItem('offrun-reload') === build) return;
       sessionStorage.setItem('offrun-reload', build);
-    } catch (e) { /* storage unavailable */ }
+    } catch { /* storage unavailable */ }
     // A new URL sidesteps any cached copy of index.html.
     location.replace(`./?v=${encodeURIComponent(build)}`);
-  } catch (e) { /* offline: keep running the current build */ }
+  } catch { /* offline: keep running the current build */ }
 }
 
 // The service worker keeps a copy of the game on the device so the home-screen
@@ -157,14 +157,14 @@ const store = {
     try {
       const v = localStorage.getItem('offrun.' + k);
       return v === null ? d : JSON.parse(v);
-    } catch (e) {
+    } catch {
       return d;
     }
   },
   set(k, v) {
     try {
       localStorage.setItem('offrun.' + k, JSON.stringify(v));
-    } catch (e) { /* ignore */ }
+    } catch { /* ignore */ }
   },
 };
 const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -671,7 +671,8 @@ let state = 'title'; // title | countdown | playing | paused | timeup | goal | r
 let prevState = 'playing';
 let position = 0, speed = 0, playerX = 0, steerVal = 0;
 let sideV = 0; // sideways speed (road units/s)
-let timeLeft = TIME_START, score = 0, stageIdx = 0, stageTime = 0, totalTime = 0;
+let timeLeft = TIME_START, score = 0, stageIdx = 0, stageTime = 0;
+let oncomingBonusShown = false;
 let stageTimes = [];
 let devRun = false; // this run uses dev settings, so it doesn't count towards the best score
 let countdown = 0, endTimer = 0, crashTimer = 0, shake = 0, flash = 0;
@@ -688,13 +689,15 @@ function resetRun(play = false) {
   resetTrack(play);
   resetPedals();
   position = 0; speed = 0; playerX = 0; steerVal = 0; sideV = 0;
-  timeLeft = play && dev.unlocked ? devTime(dev.start) : TIME_START; score = 0; stageIdx = 0; stageTime = 0; totalTime = 0; stageTimes = [];
+  timeLeft = play && dev.unlocked ? devTime(dev.start) : TIME_START; score = 0; stageIdx = 0; stageTime = 0; stageTimes = [];
+  oncomingBonusShown = false;
   devRun = play && devCheats();
   crashTimer = 0; shake = 0; particles = []; bgOff = [0, 0];
   wipeT = 0; invuln = 0; wrongRun = null;
-  playerX = laneX(segments[0], 1, 0);
+  const start = findSegment(PLAYER_Z);
+  playerX = laneX(start, 1, play ? nSide(start, 1) - 1 : 0);
   pzPrev = PLAYER_Z;
-  spawnTraffic();
+  spawnTraffic(play);
 }
 
 // ---------------------------------------------------------------------------
@@ -712,7 +715,7 @@ function trafficCount() {
 // Is (side) of this segment a single lane, so cars on it can only queue?
 const single = (seg, side) => nSide(seg, side) === 1;
 
-function makeCar(z, dir) {
+function makeCar(z, dir, reserveOuterLane = false) {
   const models = carModels();
   const m = models[Math.floor(Math.random() * models.length)];
   if (dir === undefined) dir = Math.random() < 0.42 ? -1 : 1;
@@ -725,7 +728,11 @@ function makeCar(z, dir) {
   for (let k = 0; k < 6 && z < (segments.length - 20) * SEG; k++, z += 2 * WALL * SEG) {
     seg = findSegment(z);
     // Where a fork's taper has cut off one side, only use the lanes that are there.
-    const lanesOf = (d) => [...Array(nSide(seg, d)).keys()].filter((l) => laneOpen(seg, d, l, 0.6));
+    const lanesOf = (d) => {
+      // Leave the player's outer lane free for the launch.
+      const count = nSide(seg, d) - (reserveOuterLane && d > 0 ? 1 : 0);
+      return [...Array(count).keys()].filter((l) => laneOpen(seg, d, l, 0.6));
+    };
     if (!lanesOf(dir).length) dir = -dir;
     const open = lanesOf(dir);
     if (!open.length) continue;
@@ -753,10 +760,17 @@ function makeCar(z, dir) {
   };
 }
 
-function spawnTraffic() {
+function spawnTraffic(atStart = false) {
   cars = [];
   const n = trafficCount();
-  for (let i = 0; i < n; i++) cars.push(makeCar(PLAYER_Z + (40 + (i * 520) / n + Math.random() * 20) * SEG));
+  // On the starting freeway, run the same random traffic spread back past the grid.
+  const firstDistance = atStart && !single(findSegment(PLAYER_Z), 1) ? -300 : 40;
+  for (let i = 0; i < n; i++) {
+    const distance = firstDistance + (i * 520) / n + Math.random() * 20;
+    const behind = distance < 0;
+    // Cars behind the grid travel toward it in lanes that can pass the parked player.
+    cars.push(makeCar(PLAYER_Z + distance * SEG, behind ? 1 : undefined, behind));
+  }
 }
 
 function shuffle(a) {
@@ -1012,10 +1026,12 @@ function updateCars(dt) {
       }
     }
     const rel = c.z - pz;
-    const gone = (c.state === 'drive' ? rel < -40 * SEG || rel > 650 * SEG : rel < -20 * SEG || rel > 650 * SEG) || c.fade <= 0;
+    // Cars approaching from before the first segment can still catch the player at the start.
+    const enteringCourse = c.state === 'drive' && c.dir > 0 && c.z < 0;
+    const gone = (!enteringCourse && rel < (c.state === 'drive' ? -40 : -20) * SEG) || rel > 650 * SEG || c.fade <= 0;
     // When the road narrows, the extra cars go as soon as they're out of sight (behind you or in
     // the fog), instead of all squeezing into what lanes are left.
-    if ((gone || rel > UNSEEN * SEG || rel < -10 * SEG) && extra > 0) {
+    if (!enteringCourse && (gone || rel > UNSEEN * SEG || rel < -10 * SEG) && extra > 0) {
       c.remove = true; extra--; // too many for this road: drop it while it's out of sight
     } else if (gone || c.z > trackEnd - SEG * 5) {
       Object.assign(c, makeCar(pz + (DRAW - 10 + Math.random() * 120) * SEG));
@@ -1153,7 +1169,7 @@ async function enableTilt() {
     addEventListener('deviceorientation', onOrient);
     tiltListening = true;
     return true;
-  } catch (e) {
+  } catch {
     return false;
   }
 }
@@ -1243,6 +1259,7 @@ function update(dt) {
       lastBeep = n;
       if (n > 0) { sound.beep(false); showMsg(String(n), 900, 'amber'); } else { sound.beep(true); showMsg('GO!', 900); }
     }
+    updateCars(dt);
     if (countdown <= 0) state = 'playing';
     rpm = lerp(rpm, 0.15 + 0.75 * gas, dt * 4);
     sound.engine(rpm, gas, true);
@@ -1383,11 +1400,13 @@ function update(dt) {
       if (c.state !== 'drive') continue;
       const relNow = c.z - pz, relPrev = c.zp - pzPrev;
       if (relPrev > 0 && relNow <= 0) {
+        const gap = hitGap(c);
         // Overtook a car going our way: points (once per car).
-        if (c.dir > 0 && !c.scored && Math.abs(c.offset - playerX) < 3) overtake(c);
+        if (c.dir > 0 && !c.scored && Math.abs(c.offset - playerX) < 3) {
+          overtake(c, seg, gap);
+        }
         if (c.dir < 0 && Math.abs(c.offset - playerX) < 1.2) sound.swish();
         // Threaded past it with paint to spare: near miss.
-        const gap = hitGap(c);
         if (gap >= 0 && gap < NEAR) nearMiss(c);
       }
       if (invuln > 0) continue;
@@ -1437,9 +1456,12 @@ function update(dt) {
 
   if (playing) {
     stageTime += dt;
-    totalTime += dt;
-    score += speed * dt * 0.012;
-    trackWrongRun(findSegment(position + PLAYER_Z));
+    const playerSeg = findSegment(position + PLAYER_Z);
+    const inOncomingLane = playerX >= playerSeg.el && playerX < playerSeg.sl - playerSeg.med;
+    score += speed * dt * 0.012 * (inOncomingLane ? 2 : 1);
+    trackWrongRun(playerSeg);
+    if (!inOncomingLane) oncomingBonusShown = false;
+    else if (!oncomingBonusShown) oncomingBonusShown = callout('ONCOMING LANE x2', 'good', -1);
     if (!devOff('timer')) timeLeft -= dt;
     if (devOff('timer')) { /* the clock is stopped */ } else if (timeLeft <= 10 && Math.ceil(timeLeft) !== Math.ceil(timeLeft + dt)) sound.tick();
     if (timeLeft <= 0) {
@@ -1486,8 +1508,7 @@ function rearEnd(c) {
 // Hitboxes are 80% of the sprite width, except lorries, which are solid all the way across.
 const hitGap = (c) => Math.abs(c.offset - playerX) - PLAYER_W * 0.4 - c.w * (c.truck ? 0.5 : 0.4);
 
-// Points: near miss 500 (1000 for oncoming cars and lorries) x chain, overtake +100, any collision -1000.
-const PTS_PASS = 100, PTS_HIT = -1000;
+const PTS_PASS = 100, PTS_UNDERTAKE = 100, PTS_HIT = -1000;
 // Wrong-way run: get to the end of a stretch of divided road (a central reservation) driving
 // on the oncoming side of it, without hitting a vehicle. Scores per segment of it you drove the
 // wrong way; short stretches don't count.
@@ -1514,10 +1535,10 @@ function trackWrongRun(seg) {
 }
 let nearT = 0, nearChain = 0;
 let popAt = -1e9, popPri = 0, hitCool = 0;
-// Score callout. A callout doesn't replace a more important one still showing.
+// Score callout. Returns false when a higher-priority callout takes precedence.
 function callout(text, cls, pri) {
   const now = performance.now();
-  if (now - popAt < 700 && pri < popPri) return;
+  if (now - popAt < 700 && pri < popPri) return false;
   popAt = now; popPri = pri;
   const el = $('near');
   // the chain multiplier goes on a lit chip and the points glow (the text is the game's own)
@@ -1525,6 +1546,7 @@ function callout(text, cls, pri) {
   el.className = cls;
   void el.offsetWidth;
   el.classList.add('pop');
+  return true;
 }
 
 // Near misses: points, more for oncoming cars and lorries, chained if you keep it up.
@@ -1540,10 +1562,15 @@ function nearMiss(c) {
   callout(`NEAR MISS${nearChain > 1 ? ' x' + nearChain : ''} +${pts}`, '', 1);
 }
 
-function overtake(c) {
+function overtake(c, seg, gap) {
   c.scored = true;
   if (state !== 'playing') return;
   score += PTS_PASS;
+  const acrossFork = hasGore(seg) && c.offset <= seg.g0 && playerX >= seg.g1;
+  if (playerX > c.offset && gap >= 0 && !c.hitP && !acrossFork) {
+    score += PTS_UNDERTAKE;
+    callout(`UNDERTAKE +${PTS_UNDERTAKE}`, 'good', 0);
+  }
 }
 
 // Each collision costs points once: per car hit, and at most once a second for roadside objects.
@@ -2622,7 +2649,7 @@ function lockLandscape() {
   try {
     const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape');
     if (p && p.catch) p.catch(() => {});
-  } catch (e) { /* not supported */ }
+  } catch { /* not supported */ }
 }
 function goLandscape() {
   const el = document.documentElement;
@@ -2630,7 +2657,7 @@ function goLandscape() {
     try {
       const p = el.requestFullscreen({ navigationUI: 'hide' });
       if (p && p.then) { p.then(lockLandscape, lockLandscape); return; }
-    } catch (e) { /* not allowed */ }
+    } catch { /* not allowed */ }
   }
   lockLandscape();
 }
@@ -2790,7 +2817,7 @@ async function keepAwake() {
   try {
     wakeLock = await navigator.wakeLock.request('screen');
     wakeLock.addEventListener('release', () => { wakeLock = null; });
-  } catch (e) { wakeLock = null; }
+  } catch { wakeLock = null; }
 }
 
 function startGame() {
@@ -3125,7 +3152,7 @@ function bindUI() {
       installPrompt = null;
       try {
         if (p) await p.prompt();
-      } catch (e) { /* already used, or not allowed */ }
+      } catch { /* already used, or not allowed */ }
       installBtn.classList.add('hidden');
     });
   }
