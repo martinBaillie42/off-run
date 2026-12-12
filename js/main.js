@@ -680,7 +680,7 @@ let oncomingBonusShown = false;
 let stageTimes = [];
 let devRun = false; // this run uses dev settings, so it doesn't count towards the best score
 let countdown = 0, endTimer = 0, crashTimer = 0, shake = 0, flash = 0;
-let recoveryTicks = 0, recoveryDrag = 0;
+let recoveryTicks = 0;
 let cars = [];
 let particles = [];
 let bgOff = [0, 0];
@@ -699,7 +699,7 @@ function resetRun(play = false) {
   oncomingBonusShown = false;
   devRun = play && devCheats();
   crashTimer = 0; shake = 0; particles = []; bgOff = [0, 0];
-  recoveryTicks = 0; recoveryDrag = 0;
+  recoveryTicks = 0;
   wrongRun = null;
   const start = findSegment(PLAYER_Z);
   playerX = laneX(start, 1, play ? nSide(start, 1) - 1 : 0);
@@ -1420,20 +1420,23 @@ function update(dt) {
   // Gas and brake can both be on; the brake always wins, at full strength, whatever the gas.
   // Part throttle pulls less hard and settles at a lower speed; flat out is unchanged.
   if (brake > 0) speed -= BRAKE * brake * dt;
-  else if (gas > 0 && speed < TOP * gas) speed += accel * (0.35 + 0.65 * gas) * dt;
-  else speed -= (recovering ? recoveryDrag : DECEL) * dt;
+  else if (!recovering) {
+    if (gas > 0 && speed < TOP * gas) speed += accel * (0.35 + 0.65 * gas) * dt;
+    else speed -= DECEL * dt;
+  }
   braking = brake > 0.05 && speed > 0;
 
-  // slope: lose a little speed uphill, gain downhill
-  const slope = (seg.p2.world.y - seg.p1.world.y) / SEG;
-  speed -= slope * MAX * 0.12 * dt;
-  if (recovering) speed = Math.min(speed, speedBeforeForces);
+  // During recovery, only braking or another impact changes the car's coasting speed.
+  if (!recovering) {
+    const slope = (seg.p2.world.y - seg.p1.world.y) / SEG;
+    speed -= slope * MAX * 0.12 * dt;
+  }
 
   // Carry entry speed onto rough surfaces, then shed it even under full throttle or downhill.
   const edge = offRoad(seg, playerX);
   const offroad = edge > SHOULDER;
   const shoulder = edge > 0 && !offroad;
-  if (edge > 0) {
+  if (edge > 0 && !recovering) {
     const limit = offroad ? OFF_LIMIT : SHOULDER_LIMIT;
     const decel = offroad ? OFF_DECEL : SHOULDER_DECEL;
     speed = Math.min(speed, Math.max(limit, speedBeforeForces - decel * dt));
@@ -1751,7 +1754,6 @@ const wipeoutSpeed = (impactSpeed, c) => recoverySpeed(impactSpeed, c.dir > 0 ? 
 function startRecovery(cap) {
   speed = clamp(speed, 0, cap);
   recoveryTicks = Math.round(RECOVERY_TIME / STEP);
-  recoveryDrag = speed / (2 * RECOVERY_TIME);
 }
 
 function wreckCar(c, impactSpeed) {
